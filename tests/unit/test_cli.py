@@ -6,18 +6,19 @@ import tomllib
 import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
-from obehy import cli, gvd, national_jdf, route_shapes
+from obehy import cli, gvd, national_czptt, national_jdf, route_shapes
 from obehy.pipeline.download import DownloadError
 from obehy.pipeline.errors import PipelineError
 from obehy.runtime_config import JrUtilRuntime, RuntimeConfig
 
 REFERENCE_DATE = date(2026, 12, 1)
+PRAGUE_TODAY = gvd.prague_today
 
 
 def _posix(path: Path) -> str:
@@ -280,6 +281,8 @@ output = "{_posix(partial / "jdf-filtered")}"
         "validation",
     ]
     assert release["compiler"]["git"]["commit"] == "abc"
+    assert release["gvd_year"] == 2027
+    assert release["extend_days"] == 0
     assert "policy" not in release
     assert set(release["packages"]) == {"jdf", "czptt"}
     assert release["packages"]["jdf"]["compiler"]["tool"] == "jrutil-rs"
@@ -349,6 +352,50 @@ def test_registry_shapes_and_disabled_options_shape_the_specification(
     assert "jdf_filtered" not in current
     run = tmp_path / "work" / "runs" / "production" / result.run_id
     assert (run / "sources" / "czptt" / "sr70" / "SR70.csv").is_file()
+
+
+def test_gvd_bridge_extends_both_sections_and_fetches_the_next_year(tmp_path: Path) -> None:
+    configs: list[national_czptt.BuildConfig] = []
+
+    def czptt_fetcher(
+        config: national_czptt.BuildConfig, destination: Path, reporter: object
+    ) -> Path:
+        configs.append(config)
+        return _czptt_fetcher(config, destination, reporter)
+
+    compiler = _Compiler()
+    result = _build(
+        cli.BuildOptions(_runtime(tmp_path), 2026, extend_days=7),
+        compiler,
+        czptt_source_fetcher=czptt_fetcher,
+    )
+
+    assert [(config.timetable_year, config.fetch_next_year) for config in configs] == [(2026, True)]
+    for section in ("czptt", "jdf"):
+        assert compiler.spec[section]["timetable_year"] == 2026
+        assert compiler.spec[section]["extend_days"] == 7
+    assert "timetable_year = 2026\nextend_days = 7\n" in compiler.spec_text
+    release = json.loads((result.root / "release.json").read_text(encoding="utf-8"))
+    assert (release["gvd_year"], release["extend_days"]) == (2026, 7)
+
+
+@pytest.mark.parametrize(
+    ("gvd_year", "moment", "extend_days"),
+    [
+        (2026, datetime(2026, 12, 5, 12, 0, tzinfo=gvd.PRAGUE), 0),
+        (2026, datetime(2026, 12, 6, 0, 0, tzinfo=gvd.PRAGUE), 7),
+        (2026, datetime(2026, 12, 12, 23, 59, tzinfo=gvd.PRAGUE), 7),
+        # An explicit year other than the GVD in effect today is never bridged.
+        (2027, datetime(2026, 12, 6, 0, 0, tzinfo=gvd.PRAGUE), 0),
+        (2025, datetime(2026, 12, 6, 0, 0, tzinfo=gvd.PRAGUE), 0),
+        (2027, datetime(2026, 12, 13, 0, 0, tzinfo=gvd.PRAGUE), 0),
+    ],
+)
+def test_only_the_gvd_in_effect_today_is_bridged(
+    monkeypatch: pytest.MonkeyPatch, gvd_year: int, moment: datetime, extend_days: int
+) -> None:
+    monkeypatch.setattr(gvd, "prague_today", PRAGUE_TODAY)
+    assert cli.bridge_extend_days(gvd_year, moment) == extend_days
 
 
 def test_failure_preserves_previous_current(tmp_path: Path) -> None:

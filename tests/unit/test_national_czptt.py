@@ -5,7 +5,8 @@ import gzip
 import io
 import json
 import zipfile
-from datetime import datetime
+from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import ClassVar, cast
 from zoneinfo import ZoneInfo
@@ -16,6 +17,8 @@ from obehy import gvd, national_czptt
 from obehy.national_czptt import BuildConfig, RemoteObject, SourceRecord
 from obehy.pipeline import download, reporting
 from obehy.pipeline.errors import PipelineError
+
+PRAGUE = ZoneInfo("Europe/Prague")
 
 
 def _no_sleep(_seconds: float) -> None:
@@ -61,6 +64,28 @@ def test_gvd_year_changes_on_second_sunday_of_december() -> None:
     assert gvd.automatic_timetable_year(datetime(2026, 7, 23, 12, 0, tzinfo=prague)) == 2026
 
 
+@pytest.mark.parametrize(
+    ("moment", "extend_days", "year"),
+    [
+        (datetime(2026, 12, 5, 12, 0, tzinfo=PRAGUE), 0, 2026),
+        (datetime(2026, 12, 5, 23, 59, tzinfo=PRAGUE), 0, 2026),
+        (datetime(2026, 12, 6, 0, 0, tzinfo=PRAGUE), 7, 2026),
+        (datetime(2026, 12, 12, 23, 59, tzinfo=PRAGUE), 7, 2026),
+        (datetime(2026, 12, 13, 0, 0, tzinfo=PRAGUE), 0, 2027),
+        (datetime(2026, 12, 20, 12, 0, tzinfo=PRAGUE), 0, 2027),
+        (datetime(2026, 7, 1, 12, 0, tzinfo=PRAGUE), 0, 2026),
+        # The window follows the Prague date, not the UTC one.
+        (datetime(2026, 12, 5, 23, 30, tzinfo=UTC), 7, 2026),
+        (datetime(2026, 12, 12, 23, 30, tzinfo=UTC), 0, 2027),
+    ],
+)
+def test_gvd_bridge_covers_the_week_before_the_cutover(
+    moment: datetime, extend_days: int, year: int
+) -> None:
+    assert gvd.bridge_extend_days(moment) == extend_days
+    assert gvd.automatic_timetable_year(moment) == year
+
+
 def test_discovery_includes_change_months_from_both_calendar_years(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -79,30 +104,101 @@ def test_discovery_includes_change_months_from_both_calendar_years(
         return listings[url]
 
     monkeypatch.setattr(national_czptt, "read_url", read_url)
-    inventory = national_czptt.discover_remote_inventory(base, 2026)
+    inventory = national_czptt.discover_remote_inventory(base, [2026])
     assert [item.relative_path for item in inventory] == [
-        "annual/JR2026.zip",
-        "changes/2025-12/old.xml.zip",
-        "changes/2026-01/new.xml.gz",
+        "2026/annual/JR2026.zip",
+        "2026/changes/2025-12/old.xml.zip",
+        "2026/changes/2026-01/new.xml.gz",
     ]
     assert all(item.bytes is None and item.last_modified is None for item in inventory)
 
 
+def _two_year_listings(base: str) -> dict[str, bytes]:
+    return {
+        f"{base}/2026/": (
+            b'<a href="JR2026.zip">annual</a><a href="2025-12/">x</a><a href="2026-12/">x</a>'
+        ),
+        f"{base}/2026/2025-12/": b'<a href="a.xml.zip">a</a>',
+        f"{base}/2026/2026-12/": b'<a href="same.xml.zip">s</a>',
+        # The portal listed the GVD 2027 archive in upper case.
+        f"{base}/2027/": b'<a href="JR2027.ZIP">annual</a><a href="2026-12/">x</a>',
+        f"{base}/2027/2026-12/": b'<a href="same.xml.zip">s</a><a href="b.xml.gz">b</a>',
+    }
+
+
+def test_discovery_of_two_years_keeps_their_paths_apart(monkeypatch: pytest.MonkeyPatch) -> None:
+    base = "https://example.test/szdc"
+    listings = _two_year_listings(base)
+    requested: list[str] = []
+
+    def read_url(url: str, **_kwargs: object) -> bytes:
+        requested.append(url)
+        return listings[url]
+
+    monkeypatch.setattr(national_czptt, "read_url", read_url)
+    inventory = national_czptt.discover_remote_inventory(base, [2026, 2027])
+
+    assert [(item.relative_path, item.url, item.kind) for item in inventory] == [
+        ("2026/annual/JR2026.zip", f"{base}/2026/JR2026.zip", "annual_zip"),
+        ("2026/changes/2025-12/a.xml.zip", f"{base}/2026/2025-12/a.xml.zip", "monthly_gzip"),
+        ("2026/changes/2026-12/same.xml.zip", f"{base}/2026/2026-12/same.xml.zip", "monthly_gzip"),
+        ("2027/annual/JR2027.ZIP", f"{base}/2027/JR2027.ZIP", "annual_zip"),
+        ("2027/changes/2026-12/b.xml.gz", f"{base}/2027/2026-12/b.xml.gz", "monthly_gzip"),
+        ("2027/changes/2026-12/same.xml.zip", f"{base}/2027/2026-12/same.xml.zip", "monthly_gzip"),
+    ]
+    assert len({item.relative_path for item in inventory}) == len(inventory)
+    # Each year folder is listed once per discovery.
+    assert requested.count(f"{base}/2026/") == requested.count(f"{base}/2027/") == 1
+
+
+@pytest.mark.parametrize(
+    ("listing", "message"),
+    [
+        (None, "timetable year 2027 is not listed"),
+        (b'<a href="2026-12/">x</a>', "JR2027.zip is missing"),
+        (b'<a href="JR2027.zip">a</a><a href="JR2027.ZIP">b</a>', "listed more than once"),
+    ],
+)
+def test_discovery_fails_closed_without_the_next_year(
+    monkeypatch: pytest.MonkeyPatch, listing: bytes | None, message: str
+) -> None:
+    base = "https://example.test/szdc"
+    listings = _two_year_listings(base)
+    if listing is None:
+        del listings[f"{base}/2027/"]
+    else:
+        listings[f"{base}/2027/"] = listing
+
+    def read_url(url: str, **_kwargs: object) -> bytes:
+        if url not in listings:
+            raise download.DownloadError(url, url, 1, "HTTP 404 Not Found")
+        return listings[url]
+
+    monkeypatch.setattr(national_czptt, "read_url", read_url)
+    with pytest.raises(PipelineError, match=message):
+        national_czptt.discover_remote_inventory(base, [2026, 2027])
+
+
 def test_ftp_source_is_rejected_with_https_mirror_guidance() -> None:
     with pytest.raises(PipelineError, match="official HTTPS mirror"):
-        national_czptt.discover_remote_inventory("ftp://ftp.example.test/root", 2026)
+        national_czptt.discover_remote_inventory("ftp://ftp.example.test/root", [2026])
 
     assert national_czptt.DEFAULT_SOURCE_BASE_URL.startswith("https://portal.cisjr.cz/")
 
 
 def _live_inventory_fixture(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, inventories: list[list[RemoteObject]]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    inventories: list[list[RemoteObject]],
+    discovered_years: list[list[int]] | None = None,
 ) -> tuple[BuildConfig, list[str], list[Path]]:
     downloads: list[str] = []
     source_roots: list[Path] = []
     discovery_calls = iter(inventories)
 
-    def discover(_base: str, _year: int) -> list[RemoteObject]:
+    def discover(_base: str, years: list[int]) -> list[RemoteObject]:
+        if discovered_years is not None:
+            discovered_years.append(list(years))
         return next(discovery_calls)
 
     monkeypatch.setattr(national_czptt, "discover_remote_inventory", discover)
@@ -204,6 +300,34 @@ def test_snapshot_sources_writes_a_reusable_source_snapshot(
         "kadr/catalog.json",
         "sr70/SR70.csv",
     ]
+
+
+def test_bridged_snapshot_holds_both_years_as_one_of_the_current_year(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    objects = [
+        RemoteObject("2026/annual/JR2026.zip", "https://example.test/a", "annual_zip"),
+        RemoteObject("2026/changes/2026-12/x.xml.zip", "https://example.test/b", "monthly_gzip"),
+        RemoteObject("2027/annual/JR2027.ZIP", "https://example.test/c", "annual_zip"),
+        RemoteObject("2027/changes/2026-12/x.xml.zip", "https://example.test/d", "monthly_gzip"),
+    ]
+    years: list[list[int]] = []
+    config, downloads, _roots = _live_inventory_fixture(
+        tmp_path, monkeypatch, [objects, objects], years
+    )
+    config = replace(config, fetch_next_year=True)
+
+    snapshot = national_czptt.snapshot_sources(
+        config, tmp_path / "snapshot", reporting.BuildReporter("off")
+    )
+
+    assert years == [[2026, 2027], [2026, 2027]]
+    assert downloads == [item.relative_path for item in objects]
+    manifest = json.loads((snapshot / "sources.json").read_text(encoding="utf-8"))
+    assert manifest["timetable_year"] == 2026
+    assert [item["relative_path"] for item in manifest["objects"]] == downloads
+    inventory = json.loads((snapshot / "inventory.json").read_text(encoding="utf-8"))
+    assert inventory["fetched_years"] == [2026, 2027]
 
 
 def test_http_downloader_gives_up_with_a_named_error(
@@ -532,8 +656,12 @@ def test_source_cache_prune_keeps_only_the_current_inventory(tmp_path: Path) -> 
 
     national_czptt._prune_source_cache(  # pyright: ignore[reportPrivateUsage]
         cache,
-        2026,
-        [RemoteObject("changes/2026-01/kept.xml.zip", "https://example.test/k", "monthly_gzip")],
+        [2026],
+        [
+            RemoteObject(
+                "2026/changes/2026-01/kept.xml.zip", "https://example.test/k", "monthly_gzip"
+            )
+        ],
     )
 
     assert [path.relative_to(cache).as_posix() for path in cache.rglob("*")] == [
@@ -542,3 +670,29 @@ def test_source_cache_prune_keeps_only_the_current_inventory(tmp_path: Path) -> 
         "2026/changes/2026-01",
         "2026/changes/2026-01/kept.xml.zip",
     ]
+
+
+def test_source_cache_prune_keeps_every_fetched_year(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    names = [
+        "2026/annual/JR2026.zip",
+        "2026/changes/2026-12/x.xml.zip",
+        "2027/annual/JR2027.ZIP",
+        "2027/changes/2026-12/x.xml.zip",
+    ]
+    for name in [*names, "2027/changes/2026-12/stale.xml.zip", "2025/annual/JR2025.zip"]:
+        path = cache / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+
+    national_czptt._prune_source_cache(  # pyright: ignore[reportPrivateUsage]
+        cache,
+        [2026, 2027],
+        [RemoteObject(name, "https://example.test/x", "monthly_gzip") for name in names],
+    )
+
+    assert (
+        sorted(path.relative_to(cache).as_posix() for path in cache.rglob("*") if path.is_file())
+        == names
+    )
+    assert not (cache / "2025").exists()

@@ -635,7 +635,8 @@ Creating or matching posts never assigns them to every call at the stop.
 
 The `obehy build` workflow runs on GitHub Actions on a schedule and on demand:
 
-1. resolve the GVD year and reference date;
+1. resolve the GVD year, the GVD bridge (the first 7 days of the next GVD when its cutover is at
+   most 7 days away) and the reference date;
 2. restore caches (OSM snapshot, routing cache) and validate the OSM manifest;
 3. download each static source, store the raw bytes by SHA-256 and record a source manifest
    (source, retrieval time, URL or method, checksum, declared version, licence);

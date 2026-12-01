@@ -57,6 +57,8 @@ GAZETTEER_FILES = (
 class BuildOptions:
     runtime: RuntimeConfig
     gvd_year: int
+    # Days of the next GVD the build also covers; `bridge_extend_days` resolves it.
+    extend_days: int = 0
     jobs: JobSetting = "auto"
     progress: ProgressMode = "auto"
     keep_work: bool = False
@@ -202,6 +204,7 @@ def _czptt_config(options: BuildOptions) -> national_czptt.BuildConfig:
         # The snapshot takes rail/SR70.csv from the geodata root, not from other/.
         geodata_root=runtime.jrunify_ext_geodata_dir,
         timetable_year=options.gvd_year,
+        fetch_next_year=options.extend_days > 0,
         source_cache_dir=(runtime.czptt_source_cache_dir if options.czptt_source_cache else None),
     )
 
@@ -218,6 +221,7 @@ def _build_spec(
     regional = {source.source_id: source.payload for source in fetched.regional}
     return static_build.BuildSpec(
         timetable_year=options.gvd_year,
+        extend_days=options.extend_days,
         czptt_snapshot=fetched.czptt,
         railway_osm=osm.railway_locations,
         czptt_output=run.partial_release / "czptt",
@@ -318,6 +322,7 @@ def _release_record(
         "run_id": run.run_id,
         "completed_at": utc_now(),
         "gvd_year": options.gvd_year,
+        "extend_days": options.extend_days,
         "options": {
             "jobs": options.jobs,
             "estimated_posts": options.estimated_posts,
@@ -466,6 +471,13 @@ def build(
         run.lock.unlink(missing_ok=True)
 
 
+def bridge_extend_days(gvd_year: int, now: datetime | None = None) -> int:
+    """The GVD bridge of a build of `gvd_year`: only the GVD in effect today is bridged."""
+
+    now = now or datetime.now(gvd.PRAGUE)
+    return gvd.bridge_extend_days(now) if gvd_year == gvd.automatic_timetable_year(now) else 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="obehy")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -523,11 +535,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         runtime = load_runtime_config(cast(Path | None, args.config))
         requested_year = cast(int | Literal["auto"], args.gvd_year)
-        gvd_year = gvd.resolve_timetable_year(requested_year)
+        now = datetime.now(gvd.PRAGUE)
+        gvd_year = gvd.resolve_timetable_year(requested_year, now)
         result = build(
             BuildOptions(
                 runtime=runtime,
                 gvd_year=gvd_year,
+                extend_days=bridge_extend_days(gvd_year, now),
                 jobs=cast(JobSetting, args.jobs),
                 progress=cast(ProgressMode, args.progress),
                 keep_work=cast(bool, args.keep_work),

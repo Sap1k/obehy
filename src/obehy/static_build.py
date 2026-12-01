@@ -66,6 +66,8 @@ class BuildSpec:
     posts: Posts | None = None
     filtered: Filtered | None = None
     shapes: RouteShapes | None = None
+    # Days of the next GVD the build also covers (the GVD bridge); written only when non-zero.
+    extend_days: int = 0
 
 
 def _value(value: Path | str | int) -> str:
@@ -100,6 +102,7 @@ def spec_text(spec: BuildSpec) -> str:
             ("snapshot", spec.czptt_snapshot),
             ("osm", spec.railway_osm),
             ("timetable_year", spec.timetable_year),
+            ("extend_days", spec.extend_days or None),
             ("output", spec.czptt_output),
         ],
     )
@@ -115,6 +118,7 @@ def spec_text(spec: BuildSpec) -> str:
             ("registry", spec.registry),
             ("route_rules", spec.route_rules),
             ("timetable_year", spec.timetable_year),
+            ("extend_days", spec.extend_days or None),
             ("reference_date", spec.reference_date.isoformat()),
             ("output", spec.jdf_output),
             ("registry_candidates", spec.registry_candidates),

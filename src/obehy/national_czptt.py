@@ -68,9 +68,12 @@ class BuildConfig:
     geodata_root: Path
     timetable_year: int | Literal["auto"] = "auto"
     source_base_url: str = DEFAULT_SOURCE_BASE_URL
+    # The GVD bridge: also fetch the next timetable year's objects. The snapshot stays one of
+    # `timetable_year`; the compiler takes what it needs of the next year by `extend_days`.
+    fetch_next_year: bool = False
     sr70: Path | None = None
     # Source objects are published once and never rewritten, so a cache keyed by relative path
-    # lets a run download only the objects published since the previous one.
+    # (`<year>/...`) lets a run download only the objects published since the previous one.
     source_cache_dir: Path | None = None
     download_connections: int = DEFAULT_DOWNLOAD_CONNECTIONS
 
@@ -102,15 +105,31 @@ def _listing_names(payload: bytes) -> list[str]:
 
 
 def _discover_url_inventory(base_url: str, timetable_year: int) -> list[RemoteObject]:
+    """The objects of one timetable year, under `<year>/annual/` and `<year>/changes/`.
+
+    Both years' folders hold a `<year>-12/` change folder, so the year prefix keeps the paths of
+    a two-year inventory apart.
+    """
+
     year_url = f"{base_url.rstrip('/')}/{timetable_year}/"
-    year_names = _listing_names(read_url(year_url))
-    annual_name = f"JR{timetable_year}.zip"
-    if annual_name not in year_names:
-        raise PipelineError(f"Annual CZPTT archive is missing from discovery: {annual_name}")
+    try:
+        year_names = _listing_names(read_url(year_url))
+    except PipelineError as error:
+        raise PipelineError(
+            f"CZPTT timetable year {timetable_year} is not listed: {year_url}: {error}"
+        ) from error
+    # The portal has listed the annual archive as `JRyyyy.ZIP` as well as `JRyyyy.zip`.
+    annual_names = [name for name in year_names if name.casefold() == f"jr{timetable_year}.zip"]
+    if len(annual_names) != 1:
+        raise PipelineError(
+            f"Annual CZPTT archive JR{timetable_year}.zip is missing from discovery or listed "
+            f"more than once: {annual_names}"
+        )
+    annual_name = annual_names[0]
     result = [
         RemoteObject(
-            relative_path=f"annual/{annual_name}",
-            url=urljoin(year_url, annual_name),
+            relative_path=f"{timetable_year}/annual/{annual_name}",
+            url=urljoin(year_url, quote(annual_name, safe="")),
             kind="annual_zip",
         )
     ]
@@ -124,7 +143,7 @@ def _discover_url_inventory(base_url: str, timetable_year: int) -> list[RemoteOb
             if filename.casefold().endswith((".xml.zip", ".xml.gz")):
                 objects.append(
                     RemoteObject(
-                        relative_path=f"changes/{month}/{filename}",
+                        relative_path=f"{timetable_year}/changes/{month}/{filename}",
                         url=urljoin(month_url, quote(filename, safe="")),
                         kind="monthly_gzip",
                     )
@@ -137,7 +156,9 @@ def _discover_url_inventory(base_url: str, timetable_year: int) -> list[RemoteOb
     return sorted(result, key=lambda item: item.relative_path)
 
 
-def discover_remote_inventory(base_url: str, timetable_year: int) -> list[RemoteObject]:
+def discover_remote_inventory(base_url: str, timetable_years: Sequence[int]) -> list[RemoteObject]:
+    """The union of the objects of `timetable_years`; any year missing fails the discovery."""
+
     scheme = urlsplit(base_url).scheme.casefold()
     if scheme == "ftp":
         raise PipelineError(
@@ -146,7 +167,8 @@ def discover_remote_inventory(base_url: str, timetable_year: int) -> list[Remote
         )
     if scheme not in {"http", "https"}:
         raise PipelineError("--source-base-url must use HTTP or HTTPS")
-    return _discover_url_inventory(base_url, timetable_year)
+    result = [item for year in timetable_years for item in _discover_url_inventory(base_url, year)]
+    return sorted(result, key=lambda item: item.relative_path)
 
 
 HttpConnection = http.client.HTTPConnection | http.client.HTTPSConnection
@@ -315,27 +337,28 @@ class _HttpSourceDownloader:
 
 
 def _prune_source_cache(
-    cache: Path, timetable_year: int, inventory: Sequence[RemoteObject]
+    cache: Path, timetable_years: Sequence[int], inventory: Sequence[RemoteObject]
 ) -> None:
-    """Drop cached objects outside the current inventory, including other timetable years."""
+    """Drop cached objects outside the current inventory, including years not fetched."""
 
     if not cache.is_dir():
         return
-    year_root = cache / str(timetable_year)
+    year_roots = {cache / str(year) for year in timetable_years}
     for entry in cache.iterdir():
-        if entry != year_root:
+        if entry not in year_roots:
             if entry.is_dir():
                 shutil.rmtree(entry)
             else:
                 entry.unlink()
-    if not year_root.is_dir():
-        return
-    keep = {year_root / item.relative_path for item in inventory}
-    for path in sorted(year_root.rglob("*"), reverse=True):
-        if path.is_file() and path not in keep:
-            path.unlink()
-        elif path.is_dir() and not any(path.iterdir()):
-            path.rmdir()
+    keep = {cache / item.relative_path for item in inventory}
+    for year_root in sorted(year_roots):
+        if not year_root.is_dir():
+            continue
+        for path in sorted(year_root.rglob("*"), reverse=True):
+            if path.is_file() and path not in keep:
+                path.unlink()
+            elif path.is_dir() and not any(path.iterdir()):
+                path.rmdir()
 
 
 def snapshot_kadr(destination: Path) -> Path:
@@ -590,9 +613,10 @@ def _download_sources(
 ) -> tuple[list[SourceRecord], Path]:
     """Download the annual and monthly CZPTT objects until the inventory stops growing."""
 
+    years = [timetable_year, timetable_year + 1] if config.fetch_next_year else [timetable_year]
     clock.start("discover-source")
     discovery_task = reporter.start("Discover CZPTT source inventory", unit="files")
-    inventory = discover_remote_inventory(config.source_base_url, timetable_year)
+    inventory = discover_remote_inventory(config.source_base_url, years)
     reporter.update(
         discovery_task,
         completed=len(inventory),
@@ -602,12 +626,7 @@ def _download_sources(
     records: list[SourceRecord] = []
     to_download = inventory
     catalog: Path | None = None
-    cache = (
-        config.source_cache_dir / str(timetable_year)
-        if config.source_cache_dir is not None
-        else None
-    )
-    downloader = _HttpSourceDownloader(sources, cache)
+    downloader = _HttpSourceDownloader(sources, config.source_cache_dir)
     worker_count = config.download_connections
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=worker_count) as executor:
@@ -657,7 +676,7 @@ def _download_sources(
 
                 clock.start("recheck-source")
                 rediscovery_task = reporter.start("Recheck CZPTT source inventory", unit="files")
-                later = discover_remote_inventory(config.source_base_url, timetable_year)
+                later = discover_remote_inventory(config.source_base_url, years)
                 reporter.update(
                     rediscovery_task,
                     completed=len(later),
@@ -687,13 +706,14 @@ def _download_sources(
         downloader.close()
     assert catalog is not None
     if config.source_cache_dir is not None:
-        _prune_source_cache(config.source_cache_dir, timetable_year, inventory)
+        _prune_source_cache(config.source_cache_dir, years, inventory)
     records.sort(key=lambda value: value.relative_path)
     write_json(
         sources / "inventory.json",
         {
             "schema_version": 1,
             "timetable_year": timetable_year,
+            "fetched_years": years,
             "objects": [asdict(value) for value in inventory],
         },
     )
@@ -713,7 +733,8 @@ def snapshot_sources(config: BuildConfig, destination: Path, reporter: Reporter)
     """Download the CZPTT inventory, KADR catalog and SR70 into a reusable source snapshot.
 
     The result is what the compiler's ``[czptt] snapshot`` reads: ``sources.json``,
-    ``annual/``, ``changes/``, ``kadr/`` and ``sr70/``.
+    ``<year>/annual/``, ``<year>/changes/``, ``kadr/`` and ``sr70/``. With
+    ``fetch_next_year`` it holds the objects of the next timetable year too.
     """
 
     destination.mkdir(parents=True, exist_ok=False)

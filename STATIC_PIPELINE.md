@@ -9,7 +9,8 @@ the jrutil-rs compiler and the serving database.
 never on the application server. It validates the configured OSM snapshot, its extracts and the
 geodata, fetches every source (national JDF, CZPTT, PID and IDS JMK GTFS), builds the compiler,
 prepares the route-shapes graph, and runs one `jrutil build` that compiles both packages with the
-same resolved GVD year, the overlays and the filtered road feed. It publishes exactly two
+same resolved GVD year (plus the first 7 days of the next GVD in the week before the cutover,
+`NATIONAL_CZPTT.md`), the overlays and the filtered road feed. It publishes exactly two
 `jrutil-production` packages under one immutable release and atomically updates `current.json` only
 after the compiler's validation, Oběhy's GTFS stop checks and the publication-eligibility check
 pass.
@@ -49,12 +50,13 @@ specification to `<run>/build.toml` and runs `jrutil build --spec <run>/build.to
 (`docs/switch.md` and `crates/jrutil/src/spec.rs` in jrutil-rs) and names every input with an
 absolute path:
 
-- `[czptt]`: the CZPTT source snapshot as fetched (`sources.json`, `annual/`, `changes/`, `kadr/`,
-  `sr70/`; the compiler orders the messages itself), the railway-location OSM extract, the GVD
-  year and the output package;
+- `[czptt]`: the CZPTT source snapshot as fetched (`sources.json`, `<year>/annual/`,
+  `<year>/changes/`, `kadr/`, `sr70/`; the compiler orders the messages itself), the
+  railway-location OSM extract, the GVD year (`timetable_year`, the GVD in effect today), during
+  the GVD bridge `extend_days = 7`, and the output package;
 - `[jdf]`: the stop catalogues (`jrunify-ext-geodata/other`), the gazetteers
   (`jrunify-ext-geodata/gazetteer`), the post-candidate OSM extract, the registry, the route
-  rules, the GVD year, the reference date and the output package; `[[jdf.exports]]` the two national exports as
+  rules, the GVD year, `extend_days` as in `[czptt]`, the reference date and the output package; `[[jdf.exports]]` the two national exports as
   downloaded;
 - `[jdf.posts]` (with `--estimated-posts`): the transit-routing base extract, the post-inference
   policy, the review reports and the routing cache (omitted with `--no-routing-cache`);
@@ -66,7 +68,8 @@ absolute path:
 
 The compiler validates every package it writes and leaves no invalid one. Each package's manifest
 names the compiler and its version and every source by ID and SHA-256; `release.json` records the
-compiler checkout (`compiler`: commit, dirty state) and the retrieval times, URLs and licences.
+compiler checkout (`compiler`: commit, dirty state), `gvd_year`, `extend_days` (0 outside the
+GVD bridge) and the retrieval times, URLs and licences.
 
 When `jrunify-ext-geodata/registry/stops.csv` exists, the specification names the registry and the
 release's `stop-registry/` directory keeps the review candidates: `stop-candidates.csv` from the

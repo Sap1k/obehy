@@ -12,13 +12,23 @@ Sunday of December in `Y-1`; for example, GVD 2026 began on 14 December 2025. Th
 `https://portal.cisjr.cz/pub/draha/celostatni/szdc`. FTP URLs are rejected with guidance to use
 the official HTTPS mirror because the FTP directory hierarchy is prohibitively slow to inventory.
 
+The GVD bridge: when the cutover is 1 to 7 Prague days away (`gvd.bridge_extend_days`), the build
+of the GVD in effect today covers the first 7 days of the next GVD too. The snapshot then holds the
+objects of both `Y/` and `Y+1/`, and the specification carries `extend_days = 7` in `[czptt]` and
+`[jdf]`. `sources.json` keeps `timetable_year = Y`. From the cutover day the build covers the new
+GVD only. An explicit `--gvd-year` is bridged only when it is the GVD in effect today. A bridged
+fetch fails if the next year's folder or its annual archive is not listed yet.
+
 Run `uv run obehy-osm build` before the build. In addition to the shared regional PBF, that
 command uses native `osmium tags-filter` to maintain a cached node-only extract of tagged railway
 stations, halts, and stops under `workdir/osm` (`railway-locations.osm.pbf`), which the
 specification names as `[czptt] osm`. Python never parses OSM objects; the build validates the
 extract against the active snapshot but never downloads, merges, or filters OSM.
 
-The snapshot contains `sources.json`, the annual/monthly objects named by that manifest,
+The snapshot contains `sources.json`, the annual/monthly objects named by that manifest
+(`<year>/annual/JRyyyy.zip` under the name the listing gives it, `JRyyyy.ZIP` included, and
+`<year>/changes/<yyyy-mm>/*`; both years' folders hold a December folder, so the year prefix keeps
+them apart),
 `inventory.json`, the KADR catalogue (`kadr/*.xml`, `kadr/catalog.json`) and `sr70/SR70.csv`
 (copied from `jrunify-ext-geodata/rail/SR70.csv`); `sources.json` also records the size and
 SHA-256 of the KADR and SR70 files. The compiler checks every object against `sources.json` before
@@ -29,9 +39,9 @@ stream through 32 persistent HTTP connections with bounded in-flight work and fi
 The ~170k change messages average
 under 1 KB, so the download is round-trip bound. Source objects are published once and never
 rewritten, so they are kept in a cross-run cache (`[paths] czptt_source_cache_dir`, default
-`<workdir>/cache/czptt-sources/<GVD year>/`): cached objects are linked instead of downloaded,
-cached entries without valid ZIP/gzip magic are re-fetched, and after the final pass the cache is
-pruned to the current inventory. `obehy build --no-czptt-source-cache`
+`<workdir>/cache/czptt-sources/`, one `<GVD year>/` folder per year): cached objects are linked
+instead of downloaded, cached entries without valid ZIP/gzip magic are re-fetched, and after the
+final pass the cache is pruned to the current inventory and the years fetched. `obehy build --no-czptt-source-cache`
 downloads everything. After each download pass, the fetch rechecks the inventory and downloads
 newly listed objects. It stops when a recheck is stable, with at most five download passes total.
 The final inventory and all downloaded objects are recorded in the snapshot. The fetch fails if the
