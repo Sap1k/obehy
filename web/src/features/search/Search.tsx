@@ -39,9 +39,11 @@ export function Search({
   const stopsOn = q.replace(/[^\p{L}\p{N}]/gu, "").length >= STOP_MIN_CHARS;
   const vehiclesOn = /[\p{L}\p{N}]/u.test(q);
   const stopResults = useQuery({
-    queryKey: ["stops", q],
+    queryKey: ["stops", q, near],
     queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/api/v1/stops", { params: { query: { q, limit: STOPS } }, signal })),
+      unwrap(
+        await api.GET("/api/v1/stops", { params: { query: { q, near, limit: STOPS } }, signal }),
+      ),
     enabled: stopsOn,
     staleTime: 5 * 60_000,
   });

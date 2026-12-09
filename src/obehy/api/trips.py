@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg.rows import DictRow
 
-from obehy.api import punctuality, schema
+from obehy.api import punctuality, schema, segments
 from obehy.api.alerts import find_alerts, trip_alerts
 from obehy.api.codes import amenities, call_flags, features, load_codes, note_groups, tristate
 from obehy.api.common import (
@@ -36,7 +36,6 @@ from obehy.api.limits import Limits
 from obehy.api.lookup_rules import can_ask
 from obehy.api.params import date_span
 from obehy.api.resolve import TripOnDate, by_key, gone, recorded_journey, trip_on
-from obehy.api.segments import on_time, percentile, run, summary
 
 router = APIRouter(tags=["trips"])
 
@@ -172,43 +171,6 @@ def trip_realtime(row: DictRow) -> schema.TripRealtime:
     )
 
 
-def _delay(actual: datetime | None, scheduled: datetime | None) -> int | None:
-    if actual is None or scheduled is None:
-        return None
-    return round((actual - scheduled).total_seconds())
-
-
-def _stops(days: list[schema.HistoryDay]) -> list[schema.HistoryStop]:
-    """Per stop, how late the journey was over the days: its departure, at its last call its
-    arrival. Stops in the call order of the latest day that calls there."""
-
-    names: dict[str, str] = {}
-    delays: defaultdict[str, list[int]] = defaultdict(list)
-    for day in days:
-        for n, call in enumerate(day.calls):
-            names.setdefault(call.location_id, call.name)
-            last = n == len(day.calls) - 1
-            delay = call.arrival_delay_s if last else call.departure_delay_s
-            if delay is not None:
-                delays[call.location_id].append(delay)
-    stops: list[schema.HistoryStop] = []
-    for location_id, name in names.items():
-        found = sorted(delays[location_id])
-        punctual = [d for d in found if on_time(d)]
-        stops.append(
-            schema.HistoryStop(
-                location_id=location_id,
-                name=name,
-                runs=len(found),
-                on_time_share=len(punctual) / len(found) if found else None,
-                median_delay_s=percentile(found, 0.5) if found else None,
-                p90_delay_s=percentile(found, 0.9) if found else None,
-                max_delay_s=found[-1] if found else None,
-            )
-        )
-    return stops
-
-
 # Before the trip itself: `/trips/{trip_id}/{service_date}` would read `history` as a date.
 @router.get(
     "/trips/{trip_id}/history",
@@ -235,6 +197,9 @@ def trip_history(
         str | None,
         Query(alias="to", description="Its last stop; the journey's last unless after `from`"),
     ] = None,
+    include: Annotated[
+        str | None, Query(description="`calls` adds how late each day was at each of its stops")
+    ] = None,
 ) -> schema.TripHistory:
     realtime_cache(response, limits)
     start, end = date_span(
@@ -258,45 +223,40 @@ def trip_history(
                 source_vehicle_id=r["source_vehicle_id"],
                 fleet_number=r["fleet_number"],
                 public_label=r["public_label"],
-                physical=r["physical"],
             )
         )
     seen: dict[date, tuple[str, bool]] = {}  # per service date: its trip, whether cancelled
-    calls: defaultdict[date, list[schema.HistoryCall]] = defaultdict(list)
+    calls: defaultdict[date, list[segments.Call]] = defaultdict(list)
     for r in snap.all("trip_history", keyed):
         seen.setdefault(r["service_date"], (r["trip_id"], r["cancelled"]))
         calls[r["service_date"]].append(
-            schema.HistoryCall(
-                location_id=r["location_id"],
-                name=r["name"],
-                scheduled_arrival=r["scheduled_arrival"],
-                scheduled_departure=r["scheduled_departure"],
-                actual_arrival=r["actual_arrival"],
-                actual_departure=r["actual_departure"],
-                arrival_delay_s=_delay(r["actual_arrival"], r["scheduled_arrival"]),
-                departure_delay_s=_delay(r["actual_departure"], r["scheduled_departure"]),
-                arrival_estimated=bool(r["arrival_inferred"]),
-                departure_estimated=bool(r["departure_inferred"]),
+            segments.Call(
+                r["location_id"],
+                r["name"],
+                segments.delay(
+                    r["scheduled_arrival"], r["actual_arrival"], bool(r["arrival_inferred"])
+                ),
+                segments.delay(
+                    r["scheduled_departure"], r["actual_departure"], bool(r["departure_inferred"])
+                ),
             )
         )
+    stops = segments.stops([calls[day] for day in seen])
+    ids = [s.location_id for s in stops]
+    first = last = ""
+    if ids:
+        first = board if board in ids[:-1] else ids[0]
+        last = alight if alight in ids[ids.index(first) + 1 :] else ids[-1]
     days = [
         schema.HistoryDay(
             service_date=day,
             trip_id=trip,
             cancelled=cancelled,
             worked_by=worked_by.get(day, []),
-            calls=calls[day],
+            segment=segments.run(calls[day], first, last, each=include == "calls"),
         )
         for day, (trip, cancelled) in seen.items()
     ]
-    stops = _stops(days)
-    segment: schema.HistorySegment | None = None
-    if stops:
-        ids = [s.location_id for s in stops]
-        first = board if board in ids[:-1] else ids[0]
-        last = alight if alight in ids[ids.index(first) + 1 :] else ids[-1]
-        days = [d.model_copy(update={"segment": run(d, first, last)}) for d in days]
-        segment = summary(days, first, last)
     return schema.TripHistory(
         **envelope(snap),
         trip_id=trip_id,
@@ -306,7 +266,7 @@ def trip_history(
         days=days,
         cancelled=sum(d.cancelled for d in days),
         stops=stops,
-        segment=segment,
+        segment=segments.summary(days, first, last) if ids else None,
     )
 
 

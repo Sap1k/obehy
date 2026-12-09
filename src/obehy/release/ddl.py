@@ -81,13 +81,14 @@ BASE_DERIVED_TABLES = (
 )
 DERIVED_TABLES = (
     *BASE_DERIVED_TABLES,
-    # Migration 0023: the modes of the lines with a passenger call at each location, but a
-    # station's replacement buses where it has trains.
+    # Migrations 0023 and 0030: the modes of the lines with a passenger call at each location,
+    # but a station's replacement buses where it has trains; and how many such calls.
     Table(
         "location_mode",
         (
             Column("location_id", "text", not_null=True),
             Column("mode", "text", not_null=True),
+            Column("calls", "integer", not_null=True),
         ),
         primary_key=("location_id", "mode"),
         derived=True,

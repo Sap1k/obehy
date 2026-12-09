@@ -19,6 +19,12 @@ class Limits:
     search_min_chars: int
     search_limit: int
     search_limit_max: int
+    rank_just: float
+    rank_whole: float
+    rank_start: float
+    rank_order: float
+    rank_near: float
+    rank_near_km: float
     stops_bbox_max_deg2: float
     stops_bbox_limit: int
     near_radius_m: int
@@ -30,6 +36,7 @@ class Limits:
     departures_limit: int
     departures_limit_max: int
     board_stops_max: int
+    board_via: int
     lines_search_limit: int
     lines_search_limit_max: int
     line_patterns: int
@@ -76,6 +83,12 @@ def load_limits(path: Path = LIMITS) -> Limits:
         search_min_chars=int(stops["search_min_chars"]),
         search_limit=int(stops["search_limit"]),
         search_limit_max=int(stops["search_limit_max"]),
+        rank_just=float(stops["rank_just"]),
+        rank_whole=float(stops["rank_whole"]),
+        rank_start=float(stops["rank_start"]),
+        rank_order=float(stops["rank_order"]),
+        rank_near=float(stops["rank_near"]),
+        rank_near_km=float(stops["rank_near_km"]),
         stops_bbox_max_deg2=float(stops["bbox_max_deg2"]),
         stops_bbox_limit=int(stops["bbox_limit"]),
         near_radius_m=int(stops["near_radius_m"]),
@@ -87,6 +100,7 @@ def load_limits(path: Path = LIMITS) -> Limits:
         departures_limit=int(departures["limit"]),
         departures_limit_max=int(departures["limit_max"]),
         board_stops_max=int(departures["stops_max"]),
+        board_via=int(departures["via"]),
         lines_search_limit=int(lines["search_limit"]),
         lines_search_limit_max=int(lines["search_limit_max"]),
         line_patterns=int(lines["patterns"]),

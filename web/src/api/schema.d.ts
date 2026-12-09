@@ -1256,6 +1256,11 @@ export interface components {
              */
             location_id: string;
             /**
+             * Origin
+             * @description Where it comes from, on an arrivals board
+             */
+            origin?: string | null;
+            /**
              * Platform
              * @description The scheduled platform, track or post code.
              */
@@ -1305,6 +1310,11 @@ export interface components {
             /** Trip Short Name */
             trip_short_name: string | null;
             vehicle?: components["schemas"]["TripVehicle"] | null;
+            /**
+             * Via
+             * @description The main stops on its way on (on an arrivals board, on its way here), in order: the busiest, other towns' first; without the board's own town in their names
+             */
+            via?: string[];
         };
         /** Departures */
         Departures: {
@@ -1552,37 +1562,15 @@ export interface components {
         };
         /** HistoryCall */
         HistoryCall: {
-            /** Actual Arrival */
-            actual_arrival: string | null;
-            /** Actual Departure */
-            actual_departure: string | null;
-            /** Arrival Delay S */
-            arrival_delay_s: number | null;
-            /**
-             * Arrival Estimated
-             * @description The arrival was not seen but inferred: passed in a gap in the vehicle's positions it was about as late on either side of, or just next to its last fix
-             */
-            arrival_estimated: boolean;
-            /** Departure Delay S */
-            departure_delay_s: number | null;
-            /**
-             * Departure Estimated
-             * @description The departure was inferred (see arrival_estimated), e.g. at a first stop the vehicle was first seen just past
-             */
-            departure_estimated: boolean;
+            /** @description As the rider meets it: leaving, at the end arriving */
+            delay: components["schemas"]["HistoryDelay"];
             /** Location Id */
             location_id: string;
             /** Name */
             name: string;
-            /** Scheduled Arrival */
-            scheduled_arrival: string | null;
-            /** Scheduled Departure */
-            scheduled_departure: string | null;
         };
         /** HistoryDay */
         HistoryDay: {
-            /** Calls */
-            calls: components["schemas"]["HistoryCall"][];
             /**
              * Cancelled
              * @description A source cancelled it and no vehicle was seen running it
@@ -1599,7 +1587,7 @@ export interface components {
             trip_id: string;
             /**
              * Worked By
-             * @description The vehicles that worked it, per source report (two reports of one vehicle share its `vehicle_id`), with what follows it to its oběh
+             * @description The vehicles that worked it, per source report (two reports of one vehicle share its `vehicle_id`); none where no source names them (trains, the metro)
              */
             worked_by: components["schemas"]["HistoryVehicle"][];
         };
@@ -1607,7 +1595,7 @@ export interface components {
         HistoryDelay: {
             /**
              * Delay Min
-             * @description In shown minutes against the whole-minute schedule
+             * @description Shown minutes late (actual less scheduled, each cut to the minute)
              */
             delay_min: number | null;
             /** Delay S */
@@ -1663,21 +1651,11 @@ export interface components {
          */
         HistorySegmentRun: {
             /**
-             * Delays
-             * @description Each call of the segment's delay as the rider meets it (its departure, at the end its arrival), in call order
+             * Calls
+             * @description Each of its calls, with `include=calls`
              */
-            delays: components["schemas"]["HistoryDelay"][];
+            calls?: components["schemas"]["HistoryCall"][] | null;
             end: components["schemas"]["HistoryDelay"];
-            /**
-             * First Call
-             * @description Index into the day's `calls` where the segment starts
-             */
-            first_call: number;
-            /**
-             * Last Call
-             * @description Index where it ends
-             */
-            last_call: number;
             start: components["schemas"]["HistoryDelay"];
             worst: components["schemas"]["HistoryDelay"];
         };
@@ -1713,7 +1691,8 @@ export interface components {
         };
         /**
          * HistoryVehicle
-         * @description A source's report of a vehicle that worked the journey that day.
+         * @description A source's report of a vehicle that worked the journey that day. Its oběh that day can be
+         *     followed (`/circulations?source_vehicle_id=`).
          */
         HistoryVehicle: {
             /**
@@ -1725,9 +1704,10 @@ export interface components {
             fleet_number: string | null;
             /**
              * Physical
-             * @description The source's ID names a physical vehicle on the journey's mode: its oběh that day can be followed (`/circulations?source_vehicle_id=`)
+             * @default true
+             * @constant
              */
-            physical: boolean;
+            physical: true;
             /** Public Label */
             public_label: string | null;
             /** Source */
@@ -4201,13 +4181,13 @@ export interface operations {
     stops_api_v1_stops_get: {
         parameters: {
             query?: {
-                /** @description Name, regardless of case and diacritics */
+                /** @description Name; its words may be cut short */
                 q?: string | null;
                 /** @description minlon,minlat,maxlon,maxlat */
                 bbox?: string | null;
-                /** @description lat,lon; nearest first */
+                /** @description lat,lon; with q, favours the near */
                 near?: string | null;
-                /** @description Metres around `near` */
+                /** @description Metres around `near`, without q */
                 radius?: number | null;
                 limit?: number | null;
             };
@@ -4297,6 +4277,8 @@ export interface operations {
                 from?: string | null;
                 /** @description Its last stop; the journey's last unless after `from` */
                 to?: string | null;
+                /** @description `calls` adds how late each day was at each of its stops */
+                include?: string | null;
             };
             header?: never;
             path: {

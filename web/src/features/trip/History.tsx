@@ -183,9 +183,8 @@ function Delay({ delay }: { delay: HistoryDelay | undefined }) {
 
 function DayRow({ day, open, onToggle }: { day: HistoryDay; open: boolean; onToggle: () => void }) {
   const run = day.segment;
-  const calls = run ? day.calls.slice(run.first_call, run.last_call + 1) : [];
-  const vehicle = day.worked_by.find((v) => v.physical) ?? day.worked_by[0];
-  const name = vehicle?.display_name;
+  const calls = run?.calls ?? [];
+  const vehicle = day.worked_by[0];
   return (
     <li className={classes.day} data-open={open || undefined}>
       <UnstyledButton
@@ -211,7 +210,7 @@ function DayRow({ day, open, onToggle }: { day: HistoryDay; open: boolean; onTog
         )}
       </UnstyledButton>
       <span className={classes.vehicle}>
-        {vehicle?.physical ? (
+        {vehicle && (
           <Link
             to="/obehy"
             search={{
@@ -223,24 +222,22 @@ function DayRow({ day, open, onToggle }: { day: HistoryDay; open: boolean; onTog
             className={classes.vehicleLink}
             title="Oběh vozu ten den"
           >
-            {name}
+            {vehicle.display_name}
           </Link>
-        ) : (
-          (name ?? "")
         )}
       </span>
-      {open && run && <Calls calls={calls} delays={run.delays} />}
+      {open && <Calls calls={calls} />}
     </li>
   );
 }
 
-function Calls({ calls, delays }: { calls: HistoryCall[]; delays: HistoryDelay[] }) {
+function Calls({ calls }: { calls: HistoryCall[] }) {
   return (
     <ol className={classes.calls}>
       {calls.map((c, i) => (
         <li key={`${c.location_id}:${i}`} className={classes.call}>
           <span className={classes.callName}>{c.name}</span>
-          <Delay delay={delays[i]} />
+          <Delay delay={c.delay} />
         </li>
       ))}
     </ol>

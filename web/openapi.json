@@ -1557,6 +1557,18 @@
             "title": "Location Id",
             "type": "string"
           },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where it comes from, on an arrivals board",
+            "title": "Origin"
+          },
           "platform": {
             "anyOf": [
               {
@@ -1684,6 +1696,14 @@
                 "type": "null"
               }
             ]
+          },
+          "via": {
+            "description": "The main stops on its way on (on an arrivals board, on its way here), in order: the busiest, other towns' first; without the board's own town in their names",
+            "items": {
+              "type": "string"
+            },
+            "title": "Via",
+            "type": "array"
           }
         },
         "required": [
@@ -2245,61 +2265,9 @@
       },
       "HistoryCall": {
         "properties": {
-          "actual_arrival": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actual Arrival"
-          },
-          "actual_departure": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actual Departure"
-          },
-          "arrival_delay_s": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Arrival Delay S"
-          },
-          "arrival_estimated": {
-            "description": "The arrival was not seen but inferred: passed in a gap in the vehicle's positions it was about as late on either side of, or just next to its last fix",
-            "title": "Arrival Estimated",
-            "type": "boolean"
-          },
-          "departure_delay_s": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Departure Delay S"
-          },
-          "departure_estimated": {
-            "description": "The departure was inferred (see arrival_estimated), e.g. at a first stop the vehicle was first seen just past",
-            "title": "Departure Estimated",
-            "type": "boolean"
+          "delay": {
+            "$ref": "#/components/schemas/HistoryDelay",
+            "description": "As the rider meets it: leaving, at the end arriving"
           },
           "location_id": {
             "title": "Location Id",
@@ -2308,56 +2276,18 @@
           "name": {
             "title": "Name",
             "type": "string"
-          },
-          "scheduled_arrival": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scheduled Arrival"
-          },
-          "scheduled_departure": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scheduled Departure"
           }
         },
         "required": [
           "location_id",
           "name",
-          "scheduled_arrival",
-          "scheduled_departure",
-          "actual_arrival",
-          "actual_departure",
-          "arrival_delay_s",
-          "departure_delay_s",
-          "arrival_estimated",
-          "departure_estimated"
+          "delay"
         ],
         "title": "HistoryCall",
         "type": "object"
       },
       "HistoryDay": {
         "properties": {
-          "calls": {
-            "items": {
-              "$ref": "#/components/schemas/HistoryCall"
-            },
-            "title": "Calls",
-            "type": "array"
-          },
           "cancelled": {
             "description": "A source cancelled it and no vehicle was seen running it",
             "title": "Cancelled",
@@ -2384,7 +2314,7 @@
             "type": "string"
           },
           "worked_by": {
-            "description": "The vehicles that worked it, per source report (two reports of one vehicle share its `vehicle_id`), with what follows it to its oběh",
+            "description": "The vehicles that worked it, per source report (two reports of one vehicle share its `vehicle_id`); none where no source names them (trains, the metro)",
             "items": {
               "$ref": "#/components/schemas/HistoryVehicle"
             },
@@ -2396,8 +2326,7 @@
           "service_date",
           "trip_id",
           "cancelled",
-          "worked_by",
-          "calls"
+          "worked_by"
         ],
         "title": "HistoryDay",
         "type": "object"
@@ -2413,7 +2342,7 @@
                 "type": "null"
               }
             ],
-            "description": "In shown minutes against the whole-minute schedule",
+            "description": "Shown minutes late (actual less scheduled, each cut to the minute)",
             "title": "Delay Min"
           },
           "delay_s": {
@@ -2534,26 +2463,23 @@
       "HistorySegmentRun": {
         "description": "A day's run over the requested segment: the delay as the rider meets it where they\nboard (the departure) and get off (the arrival), and the largest at any of its stops.",
         "properties": {
-          "delays": {
-            "description": "Each call of the segment's delay as the rider meets it (its departure, at the end its arrival), in call order",
-            "items": {
-              "$ref": "#/components/schemas/HistoryDelay"
-            },
-            "title": "Delays",
-            "type": "array"
+          "calls": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HistoryCall"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Each of its calls, with `include=calls`",
+            "title": "Calls"
           },
           "end": {
             "$ref": "#/components/schemas/HistoryDelay"
-          },
-          "first_call": {
-            "description": "Index into the day's `calls` where the segment starts",
-            "title": "First Call",
-            "type": "integer"
-          },
-          "last_call": {
-            "description": "Index where it ends",
-            "title": "Last Call",
-            "type": "integer"
           },
           "start": {
             "$ref": "#/components/schemas/HistoryDelay"
@@ -2563,12 +2489,9 @@
           }
         },
         "required": [
-          "first_call",
-          "last_call",
           "start",
           "end",
-          "worst",
-          "delays"
+          "worst"
         ],
         "title": "HistorySegmentRun",
         "type": "object"
@@ -2649,7 +2572,7 @@
         "type": "object"
       },
       "HistoryVehicle": {
-        "description": "A source's report of a vehicle that worked the journey that day.",
+        "description": "A source's report of a vehicle that worked the journey that day. Its oběh that day can be\nfollowed (`/circulations?source_vehicle_id=`).",
         "properties": {
           "display_name": {
             "description": "Its fleet number, else the registry's label, else the source's ID",
@@ -2669,7 +2592,8 @@
             "title": "Fleet Number"
           },
           "physical": {
-            "description": "The source's ID names a physical vehicle on the journey's mode: its oběh that day can be followed (`/circulations?source_vehicle_id=`)",
+            "const": true,
+            "default": true,
             "title": "Physical",
             "type": "boolean"
           },
@@ -2703,7 +2627,6 @@
           "source_vehicle_id",
           "fleet_number",
           "public_label",
-          "physical",
           "display_name"
         ],
         "title": "HistoryVehicle",
@@ -8448,7 +8371,7 @@
         "operationId": "stops_api_v1_stops_get",
         "parameters": [
           {
-            "description": "Name, regardless of case and diacritics",
+            "description": "Name; its words may be cut short",
             "in": "query",
             "name": "q",
             "required": false,
@@ -8461,7 +8384,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Name, regardless of case and diacritics",
+              "description": "Name; its words may be cut short",
               "title": "Q"
             }
           },
@@ -8484,7 +8407,7 @@
             }
           },
           {
-            "description": "lat,lon; nearest first",
+            "description": "lat,lon; with q, favours the near",
             "in": "query",
             "name": "near",
             "required": false,
@@ -8497,12 +8420,12 @@
                   "type": "null"
                 }
               ],
-              "description": "lat,lon; nearest first",
+              "description": "lat,lon; with q, favours the near",
               "title": "Near"
             }
           },
           {
-            "description": "Metres around `near`",
+            "description": "Metres around `near`, without q",
             "in": "query",
             "name": "radius",
             "required": false,
@@ -8516,7 +8439,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Metres around `near`",
+              "description": "Metres around `near`, without q",
               "title": "Radius"
             }
           },
@@ -8725,6 +8648,24 @@
               ],
               "description": "Its last stop; the journey's last unless after `from`",
               "title": "To"
+            }
+          },
+          {
+            "description": "`calls` adds how late each day was at each of its stops",
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`calls` adds how late each day was at each of its stops",
+              "title": "Include"
             }
           }
         ],

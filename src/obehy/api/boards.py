@@ -122,6 +122,20 @@ def _board(
         },
     ):
         vehicles.setdefault((v["trip_id"], v["service_date"]), trip_vehicle(v))
+    ways = {
+        (w["trip_id"], w["service_date"], w["sequence"]): w
+        for w in snap.all(
+            "board_ways",
+            {
+                "trip_ids": [r["trip_id"] for r in rows],
+                "service_dates": [r["service_date"] for r in rows],
+                "sequences": [r["sequence"] for r in rows],
+                "locations": [r["location_id"] for r in rows],
+                "arrivals": arrivals,
+                "via": limits.board_via,
+            },
+        )
+    }
     board = [
         schema.Departure(
             trip_id=r["trip_id"],
@@ -131,6 +145,8 @@ def _board(
             line=line(r),
             trip_short_name=r["trip_short_name"],
             headsign=r["headsign"],
+            origin=(way := ways[r["trip_id"], r["service_date"], r["sequence"]])["origin"],
+            via=way["via"],
             scheduled=r["scheduled"],
             estimated=r["estimated"],
             **asdict(

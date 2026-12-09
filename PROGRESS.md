@@ -313,6 +313,12 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-09** — API: boards say where an arrival comes from and the main stops a trip goes by
+  (`origin`, `via`); `/stops?q=` ranks by how busy a stop is (`location_mode.calls`, migration
+  0030, a few minutes on prod) and takes `near`; trip history counts on time by shown minutes
+  like a board, names only real vehicles and leaves the calls out (`include=calls`). Unit, DB
+  and vitest pass; speed and ranking on the national release not yet seen. Deploy before the
+  app that sends `q` with `near`.
 - **2026-11-27** — IDS JMK vehicles are no longer followed as oběhy (`[vehicles] physical`
   false): the GTFS-RT names trips too unreliably (IDSJMK-Q9). Positions, binding and alerts are
   unchanged. The map's API would bind literally (`docs/sources/ids-jmk.md`); KORDIS JMK is to be

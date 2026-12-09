@@ -59,6 +59,18 @@
   font-weight: 500;
 }
 
+.meta > * {
+  flex: none;
+}
+
+.meta > .via {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Step-free: the timetable's sign, as the timetable prints it. */
 .access {
   display: inline-flex;

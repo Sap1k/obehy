@@ -123,7 +123,7 @@ export function useTripHistory(tripId: string, enabled: boolean, segment: Histor
           // Every day history keeps: the API's default.
           params: {
             path: { trip_id: tripId },
-            query: { from: segment.from, to: segment.to },
+            query: { from: segment.from, to: segment.to, include: "calls" },
           },
           signal,
         }),

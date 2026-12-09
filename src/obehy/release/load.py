@@ -302,10 +302,10 @@ def _derive(connection: psycopg.Connection, load_id: int) -> None:
     connection.execute(sql.SQL("TRUNCATE {}").format(name("shape_point")))
     connection.execute(
         sql.SQL(
-            "INSERT INTO {location_mode} (location_id, mode) "
-            "SELECT DISTINCT c.location_id, r.mode FROM {trip_call} c "
+            "INSERT INTO {location_mode} (location_id, mode, calls) "
+            "SELECT c.location_id, r.mode, count(*) FROM {trip_call} c "
             "JOIN {trip} t ON t.trip_id = c.trip_id JOIN {route} r ON r.route_id = t.route_id "
-            "WHERE c.passenger_service"
+            "WHERE c.passenger_service GROUP BY c.location_id, r.mode"
         ).format(
             location_mode=name("location_mode"),
             trip_call=name("trip_call"),

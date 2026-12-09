@@ -610,6 +610,10 @@ def test_stop_search_ignores_case_and_diacritics(client: TestClient) -> None:
         "Česká Lípa,,aut.nádr."
     ]
     assert [s["name"] for s in _get(client, "/stops", q="zakupy")["stops"]] == ["Zákupy"]
+    # A word cut short, in the question or in the name.
+    for text in ("ceska lipa hl.n.", "česká lípa hlavní nádraží", "lip hl"):
+        assert [s["name"] for s in _get(client, "/stops", q=text)["stops"]] == ["Česká Lípa hl.n."]
+    assert _get(client, "/stops", q="lipa xy")["stops"] == []
     problem = _get(client, "/stops", 422, q="x")
     assert problem["status"] == 422 and "letters" in problem["detail"]
 
@@ -980,7 +984,10 @@ def test_stops_near_a_point_nearest_first(client: TestClient) -> None:
     assert [s["location_id"] for s in near] == ["jdf:stop:1", "czptt:location:CZ54000"]
     assert near[0]["distance_m"] == 0 and 300 < near[1]["distance_m"] < 500
     assert _get(client, "/stops", near="50.68,14.54", radius=100)["stops"][1:] == []
-    _get(client, "/stops", 422, near="50.68,14.54", q="lipa")
+    # Both: the name, with how far each is.
+    (found,) = _get(client, "/stops", near="50.68,14.54", q="aut")["stops"]
+    assert (found["location_id"], found["distance_m"]) == ("jdf:stop:1", 0)
+    _get(client, "/stops", 422, near="50.68,14.54", bbox="14.5,50.6,14.6,50.7")
 
 
 def test_arrivals_never_at_the_first_call(client: TestClient) -> None:
@@ -988,8 +995,77 @@ def test_arrivals_never_at_the_first_call(client: TestClient) -> None:
     assert _times(board["arrivals"]) == [
         ("jdf:trip:1", "2026-10-06T06:15:00+02:00", "2026-10-06T06:25:00+02:00", "predicted")
     ]
+    assert [(d["origin"], d["via"]) for d in board["arrivals"]] == [("Česká Lípa,,aut.nádr.", [])]
     first = _get(client, "/stop-places/jdf:stop:1/arrivals", start="2026-10-06T05:50:00+02:00")
     assert first["arrivals"] == []
+
+
+def test_a_board_says_where_a_train_comes_from_and_goes_by(client: TestClient) -> None:
+    # Mimoň is on the run's second part: it comes from the first part's start, by Zákupy (where
+    # the parts meet) and not by the railway point between.
+    mimon = _get(
+        client,
+        "/stop-places/czptt:location:CZ54003/arrivals",
+        start="2026-10-07T06:10:00+02:00",
+    )["arrivals"]
+    assert [(d["origin"], d["via"]) for d in mimon] == [("Česká Lípa hl.n.", ["Zákupy"])]
+    lipa = _get(
+        client,
+        "/stop-places/czptt:location:CZ54000/departures",
+        start="2026-10-07T06:00:00+02:00",
+    )["departures"]
+    assert [(d["origin"], d["via"]) for d in lipa] == [(None, [])]
+
+
+def test_the_busiest_stops_rank_first_and_are_what_a_trip_goes_by(
+    connection: psycopg.Connection, database_url: str, tmp_path: Path
+) -> None:
+    # Of five stops between, the three named are each other town's busiest, then the busiest
+    # left, in the order of the way; the board's own town goes unsaid.
+    rows = jdf_rows()
+    template = next(s for s in rows["location"] if s["location_id"] == "jdf:stop:2")
+    call = rows["trip_call"][0] | {
+        "boarding_point_id": None,
+        "route_stop_id": None,
+        "dropoff_type": 0,
+    }
+    names = (
+        "Lípa,Start",
+        "Lípa,Pole",
+        "Lípa,Náměstí",
+        "Bor,Pole",
+        "Bor,Náměstí",
+        "Cvikov,Škola",
+        "Žitava,Konec",
+    )
+    rows["location"] += [
+        template | {"location_id": f"s{n}", "name": name, "municipality_name": name.split(",")[0]}
+        for n, name in enumerate(names)
+    ]
+    for trip, stops in (("long", range(7)), ("busy", (2, 4))):
+        rows["trip"].append(rows["trip"][0] | {"trip_id": trip})
+        for n, stop in enumerate(stops):
+            at = 7 * 3600 + 60 * n
+            rows["trip_call"].append(
+                call
+                | {"trip_id": trip, "sequence": n + 1, "location_id": f"s{stop}"}
+                | {"scheduled_arrival": at, "scheduled_departure": at}
+            )
+    load_release(
+        connection, write_release(tmp_path, "run-via", jdf=rows), CONTRACT, report=lambda _: None
+    )
+    activation.activate(connection, CONTRACT, "run-via")
+    with TestClient(create_app(database_url)) as client:
+        start = "2026-10-05T06:50:00+02:00"
+        (out,) = _get(client, "/stop-places/s0/departures", start=start)["departures"]
+        (back,) = _get(client, "/stop-places/s6/arrivals", start=start)["arrivals"]
+        found = [s["name"] for s in _get(client, "/stops", q="namesti")["stops"]]
+        whole = [s["name"] for s in _get(client, "/stops", q="pole lipa")["stops"]]  # in any order
+    assert out["via"] == ["Náměstí", "Bor,Náměstí", "Cvikov,Škola"]
+    assert back["origin"] == "Lípa,Start"
+    assert back["via"] == ["Lípa,Náměstí", "Bor,Náměstí", "Cvikov,Škola"]
+    assert found == ["Bor,Náměstí", "Lípa,Náměstí"]
+    assert whole == ["Lípa,Pole"]
 
 
 def test_a_board_of_several_stops_pages_with_a_cursor(client: TestClient) -> None:
@@ -1140,33 +1216,22 @@ def test_a_trips_history_with_how_late_it_was_per_stop(client: TestClient) -> No
         ("duk:1001", "duk", "1001", "1001", True),
         ("duk:1001", "mpvnet", "4U1 2345", "1001", True),
     ]
-    # The arrival at Nový Bor was inferred, not seen.
-    assert [(c["departure_estimated"], c["arrival_estimated"]) for c in day["calls"]] == [
-        (False, False),
-        (False, True),
-    ]
-    assert [(c["departure_delay_s"], c["arrival_delay_s"]) for c in day["calls"]] == [
-        (120, None),
-        (None, 60),
-    ]
     # Departure delays, at the terminus the arrival's.
     assert [
         (s["location_id"], s["runs"], s["on_time_share"], s["median_delay_s"], s["p90_delay_s"])
         for s in history["stops"]
     ] == [("jdf:stop:1", 1, 1.0, 120, 120), ("jdf:stop:2", 1, 1.0, 60, 60)]
     assert history["cancelled"] == 0
-    # The whole journey by default: from its departure to its (inferred) arrival.
-    assert day["segment"] == {
-        "first_call": 0,
-        "last_call": 1,
-        "start": {"delay_s": 120, "delay_min": 2, "punctuality": "on_time", "estimated": False},
-        "end": {"delay_s": 60, "delay_min": 1, "punctuality": "on_time", "estimated": True},
-        "worst": {"delay_s": 120, "delay_min": 2, "punctuality": "on_time", "estimated": False},
-        "delays": [
-            {"delay_s": 120, "delay_min": 2, "punctuality": "on_time", "estimated": False},
-            {"delay_s": 60, "delay_min": 1, "punctuality": "on_time", "estimated": True},
-        ],
-    }
+    # The whole journey by default: from its departure to its arrival, which was inferred, not
+    # seen. Each stop's only when asked for.
+    left = {"delay_s": 120, "delay_min": 2, "punctuality": "on_time", "estimated": False}
+    arrived = {"delay_s": 60, "delay_min": 1, "punctuality": "on_time", "estimated": True}
+    assert day["segment"] == {"start": left, "end": arrived, "worst": left, "calls": None}
+    (whole,) = _get(client, "/trips/jdf:trip:1/history", include="calls", **span)["days"]
+    assert whole["segment"]["calls"] == [
+        {"location_id": "jdf:stop:1", "name": "Česká Lípa,,aut.nádr.", "delay": left},
+        {"location_id": "jdf:stop:2", "name": "Nový Bor,,nám.", "delay": arrived},
+    ]
     assert history["segment"] == {
         "start_location_id": "jdf:stop:1",
         "end_location_id": "jdf:stop:2",

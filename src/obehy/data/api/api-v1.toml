@@ -12,6 +12,16 @@ statement_timeout_s = 20
 search_min_chars = 2
 search_limit = 20
 search_limit_max = 50
+# How well a match ranks: the logarithm of how many passenger calls it has (a station with the
+# stop in front of it together), plus these: its name is just the words asked; holds each whole
+# (rather than starting or abbreviating one); starts with the first; has them in that order.
+# With `near`, less `rank_near` times the logarithm of 1 + its distance over `rank_near_km`.
+rank_just = 2.0
+rank_whole = 1.5
+rank_start = 1.0
+rank_order = 1.0
+rank_near = 1.0
+rank_near_km = 5
 # Viewport queries: the largest bbox in square degrees (about a district) and the most stops.
 bbox_max_deg2 = 0.5
 bbox_limit = 2000
@@ -32,6 +42,8 @@ limit = 40
 limit_max = 200
 # A board of several stop places at once takes at most this many.
 stops_max = 10
+# The most stops a row says it goes by.
+via = 3
 
 [vehicles]
 # Positions older than this are not shown (the realtime policy's default stale_after_s).

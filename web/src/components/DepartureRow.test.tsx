@@ -34,6 +34,14 @@ describe("DepartureRow", () => {
     expect(row.getByTitle(`Nástupiště ${first.platform}`)).toBeInTheDocument();
   });
 
+  it("says by what stops it goes, and where an arrival comes from", () => {
+    const first = { ...rows[0]!, origin: "Praha hlavní nádraží", via: ["Kralupy", "Lovosice"] };
+    const row = renderRow(first);
+    expect(row.getByText("Praha hlavní nádraží")).toBeInTheDocument();
+    expect(row.queryByText(first.headsign!)).toBeNull();
+    expect(row.getByText("přes Kralupy – Lovosice")).toBeInTheDocument();
+  });
+
   it("marks a step-free trip as the API says", () => {
     const first = { ...rows[0]!, vehicle: null };
     expect(

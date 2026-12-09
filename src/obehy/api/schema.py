@@ -319,6 +319,14 @@ class Departure(BaseModel):
     line: Line
     trip_short_name: str | None
     headsign: str | None
+    origin: str | None = Field(
+        default=None, description="Where it comes from, on an arrivals board"
+    )
+    via: list[str] = Field(
+        default_factory=list,
+        description="The main stops on its way on (on an arrivals board, on its way here), in "
+        "order: the busiest, other towns' first; without the board's own town in their names",
+    )
     scheduled: Time
     estimated: Time | None
     delay_min: int | None = Field(
@@ -952,37 +960,16 @@ class LineTrips(Envelope):
     trips: list[LineTrip]
 
 
-class HistoryCall(BaseModel):
-    location_id: str
-    name: str
-    scheduled_arrival: Time | None
-    scheduled_departure: Time | None
-    actual_arrival: Time | None
-    actual_departure: Time | None
-    arrival_delay_s: int | None
-    departure_delay_s: int | None
-    arrival_estimated: bool = Field(
-        description="The arrival was not seen but inferred: passed in a gap in the vehicle's "
-        "positions it was about as late on either side of, or just next to its last fix"
-    )
-    departure_estimated: bool = Field(
-        description="The departure was inferred (see arrival_estimated), e.g. at a first stop "
-        "the vehicle was first seen just past"
-    )
-
-
 class HistoryVehicle(BaseModel):
-    """A source's report of a vehicle that worked the journey that day."""
+    """A source's report of a vehicle that worked the journey that day. Its oběh that day can be
+    followed (`/circulations?source_vehicle_id=`)."""
 
     vehicle_id: str
     source: str
     source_vehicle_id: str
     fleet_number: str | None
     public_label: str | None
-    physical: bool = Field(
-        description="The source's ID names a physical vehicle on the journey's mode: its oběh "
-        "that day can be followed (`/circulations?source_vehicle_id=`)"
-    )
+    physical: Literal[True] = True
 
     @computed_field(description="Its fleet number, else the registry's label, else the source's ID")
     @property
@@ -992,7 +979,9 @@ class HistoryVehicle(BaseModel):
 
 class HistoryDelay(BaseModel):
     delay_s: int | None
-    delay_min: int | None = Field(description="In shown minutes against the whole-minute schedule")
+    delay_min: int | None = Field(
+        description="Shown minutes late (actual less scheduled, each cut to the minute)"
+    )
     punctuality: Punctuality = Field(description="Its band; unknown when not measured")
     estimated: bool = Field(
         description="Inferred rather than seen (passed out of sight, or the nearest delay "
@@ -1000,18 +989,21 @@ class HistoryDelay(BaseModel):
     )
 
 
+class HistoryCall(BaseModel):
+    location_id: str
+    name: str
+    delay: HistoryDelay = Field(description="As the rider meets it: leaving, at the end arriving")
+
+
 class HistorySegmentRun(BaseModel):
     """A day's run over the requested segment: the delay as the rider meets it where they
     board (the departure) and get off (the arrival), and the largest at any of its stops."""
 
-    first_call: int = Field(description="Index into the day's `calls` where the segment starts")
-    last_call: int = Field(description="Index where it ends")
     start: HistoryDelay
     end: HistoryDelay
     worst: HistoryDelay
-    delays: list[HistoryDelay] = Field(
-        description="Each call of the segment's delay as the rider meets it (its departure, at "
-        "the end its arrival), in call order"
+    calls: list[HistoryCall] | None = Field(
+        default=None, description="Each of its calls, with `include=calls`"
     )
 
 
@@ -1033,9 +1025,8 @@ class HistoryDay(BaseModel):
     cancelled: bool = Field(description="A source cancelled it and no vehicle was seen running it")
     worked_by: list[HistoryVehicle] = Field(
         description="The vehicles that worked it, per source report (two reports of one vehicle "
-        "share its `vehicle_id`), with what follows it to its oběh"
+        "share its `vehicle_id`); none where no source names them (trains, the metro)"
     )
-    calls: list[HistoryCall]
     segment: HistorySegmentRun | None = Field(
         default=None, description="The run over the requested segment; None if not called at both"
     )

@@ -10,7 +10,8 @@ import classes from "./DepartureRow.module.css";
 
 export const rowClasses = classes;
 
-/** One row of a board (Figma "Departure row"): time, line, destination, platform. Offline, the
+/** One row of a board (Figma "Departure row"): time, line, where it goes (an arrival: where it
+ * comes from) and by what stops, platform. Offline, the
  * last answer's times read neutral, as when stale. The parent makes it a link. */
 export function DepartureRow({
   departure,
@@ -28,6 +29,7 @@ export function DepartureRow({
   );
   const airConditioned = departure.vehicle?.traits?.air_conditioning === true;
   const access = departure.step_free;
+  const via = departure.via ?? [];
   const hasAlert = (departure.alert_ids?.length ?? 0) > 0;
   return (
     <>
@@ -39,7 +41,7 @@ export function DepartureRow({
       </span>
       <span className={classes.main}>
         <span className={classes.headsign}>
-          {departure.headsign ?? departure.line.long_name ?? ""}
+          {departure.origin ?? departure.headsign ?? departure.line.long_name ?? ""}
         </span>
         <span className={classes.meta}>
           {departure.trip_short_name && <span>{departure.trip_short_name}</span>}
@@ -57,6 +59,7 @@ export function DepartureRow({
               className={classes.alert}
             />
           )}
+          {via.length > 0 && <span className={classes.via}>přes {via.join(" – ")}</span>}
         </span>
       </span>
       <span className={classes.platform}>

@@ -43,14 +43,16 @@ def stops(
     response: Response,
     snap: SnapshotDep,
     limits: LimitsDep,
-    q: Annotated[str | None, Query(description="Name, regardless of case and diacritics")] = None,
+    q: Annotated[str | None, Query(description="Name; its words may be cut short")] = None,
     bbox: Annotated[str | None, Query(description="minlon,minlat,maxlon,maxlat")] = None,
-    near: Annotated[str | None, Query(description="lat,lon; nearest first")] = None,
-    radius: Annotated[int | None, Query(ge=1, description="Metres around `near`")] = None,
+    near: Annotated[str | None, Query(description="lat,lon; with q, favours the near")] = None,
+    radius: Annotated[
+        int | None, Query(ge=1, description="Metres around `near`, without q")
+    ] = None,
     limit: Annotated[int | None, Query(ge=1)] = None,
 ) -> schema.Stops | Response:
-    if sum(v is not None for v in (q, bbox, near)) != 1:
-        raise ParameterError("give exactly one of q, bbox and near")
+    if (bbox is not None) == (q is not None or near is not None):
+        raise ParameterError("give q, near or both, or bbox alone")
     cached = static_cache(request, response, snap, limits)
     if cached is not None:
         return cached
@@ -58,12 +60,19 @@ def stops(
         words = search_words(q)
         if sum(len(w) for w in words) < limits.search_min_chars:
             raise ParameterError(f"q needs at least {limits.search_min_chars} letters or digits")
+        point = (None, None) if near is None else parse_near(near)
         rows = snap.all(
             "stops_search",
             {
                 "words": words,
-                "first": words[0],
-                "text": " ".join(words),
+                "lat": point[0],
+                "lon": point[1],
+                "just": limits.rank_just,
+                "whole": limits.rank_whole,
+                "start": limits.rank_start,
+                "order": limits.rank_order,
+                "near": limits.rank_near,
+                "near_m": limits.rank_near_km * 1000,
                 "limit": min(limit or limits.search_limit, limits.search_limit_max),
             },
         )
