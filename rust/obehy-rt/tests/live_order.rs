@@ -30,6 +30,8 @@ use obehy_rt::worker::order::{Released, Reorder, Sequencer};
 use obehy_sources::Decoders;
 
 const ARCHIVE: &str = "../rt-data/rt-raw";
+/// DÚK's manifest when the archive was recorded (before TMD).
+const MANIFEST: &str = "rust/obehy-rt/tests/fixtures/portabo/duk.toml";
 const DAY: Date = Date::ymd(2026, 10, 6);
 const SINCE: &str = "2026-10-06T05:00:00+00:00";
 const UNTIL: &str = "2026-10-06T05:05:00+00:00";
@@ -72,7 +74,9 @@ fn at(text: &str) -> Instant {
 /// The channels and their decoders.
 fn decoders() -> (Vec<Channel>, Arc<Decoders>) {
     let paths = Paths::discover().unwrap();
-    let sources = load_sources(&paths.sources(), &RECORDER_FILTERS).unwrap();
+    let mut sources = load_sources(&paths.sources(), &RECORDER_FILTERS).unwrap();
+    sources.retain(|s| s.source != "duk");
+    sources.extend(load_sources(&repo().join(MANIFEST), &RECORDER_FILTERS).unwrap());
     let package = paths.root.join("src/obehy");
     let files = |name: &str| std::fs::read_to_string(package.join(name)).map_err(|e| e.to_string());
     let decoders = Decoders::new(&sources, &files).unwrap();

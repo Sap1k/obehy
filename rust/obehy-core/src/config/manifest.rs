@@ -32,7 +32,7 @@ pub const CAPABILITIES: [&str; 12] = [
     "composition",
 ];
 /// The recorder's payload filters (`record.FILTERS`): what a channel's `filter` may name.
-pub const RECORDER_FILTERS: [&str; 2] = ["arriva-express", "dpmd"];
+pub const RECORDER_FILTERS: [&str; 3] = ["arriva-express", "dpmd", "tmd"];
 
 /// A request header whose value is a named secret.
 #[derive(Debug, Clone, PartialEq, Eq)]

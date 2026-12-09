@@ -44,6 +44,8 @@ use tokio_postgres::{Config, NoTls};
 
 const RELEASE: &str = "data/releases/20261014T065758Z-d732b1d05827";
 const ARCHIVE: &str = "../rt-data/rt-raw";
+/// DÚK's manifest when the archive was recorded (before TMD).
+const MANIFEST: &str = "rust/obehy-rt/tests/fixtures/portabo/duk.toml";
 const DAY: Date = Date::ymd(2026, 10, 6);
 const SINCE: &str = "2026-10-06T05:00:00+00:00";
 const UNTIL: &str = "2026-10-06T05:01:30+00:00";
@@ -158,7 +160,7 @@ fn load_release(names: &[String]) -> String {
 /// and the lines of those without one, as the runner asks the index for them.
 fn subset_plan() -> serde_json::Value {
     let paths = Paths::discover().unwrap();
-    let sources = load_sources(&paths.sources(), &RECORDER_FILTERS).unwrap();
+    let sources = load_sources(&repo().join(MANIFEST), &RECORDER_FILTERS).unwrap();
     let channels: Vec<Channel> = sources
         .iter()
         .flat_map(|s| s.channels.clone())
@@ -347,7 +349,7 @@ struct Setup {
 /// DÚK's manifest pointed at the stub, polled every 50 ms.
 fn setup(dir: &Path, url: &str) -> Setup {
     let paths = Paths::discover().unwrap();
-    let text = std::fs::read_to_string(paths.sources().join("duk.toml")).unwrap();
+    let text = std::fs::read_to_string(repo().join(MANIFEST)).unwrap();
     let text = text
         .replace(
             "https://tabule.portabo.cz/api/v1-tabule/cis/GetTraffic/0",

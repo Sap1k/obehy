@@ -6,8 +6,8 @@ from obehy.realtime.replay_report import fleet
 
 
 def test_duk_fleets() -> None:
-    assert fleet("duk", "401234", "jdf") == "duk/teplice"
-    assert fleet("duk", "301234", "jdf") == "duk/dpmul"
+    assert fleet("dcuk", "TP315", "jdf") == "dcuk/teplice"
+    assert fleet("dcuk", "UL813", "jdf") == "dcuk/dpmul"
     assert fleet("duk", "1234", "jdf") == "duk/duk"
     assert fleet("duk", "x", "jdf") == "duk/duk"
     assert fleet("duk", "1234", "czptt") == "duk/train"

@@ -21,6 +21,7 @@ use crate::gtfs_rt_alerts::AlertFeed;
 use crate::gtfs_rt_vehicles::VehicleFeed;
 use crate::mapping::{CompileError, Context, Files, Mapping};
 use crate::reader::json::Value;
+use crate::tmd::Extraordinaries;
 use crate::{pid_infotexts, sz_tabule};
 
 /// How one channel decodes.
@@ -31,6 +32,7 @@ pub enum Decoder {
     GtfsRtVehicles(Box<VehicleFeed>),
     GtfsRtAlerts(Box<AlertFeed>),
     PidInfotexts,
+    TmdExtraordinaries(Box<Extraordinaries>),
     CdComposition,
 }
 
@@ -58,6 +60,9 @@ impl Decoder {
                 keys: gtfs_rt(decode, "gtfs-rt-alerts")?.clone(),
             })),
             Some(CodeDecoder::PidInfotexts) => Decoder::PidInfotexts,
+            Some(CodeDecoder::TmdExtraordinaries) => {
+                Decoder::TmdExtraordinaries(Box::new(Extraordinaries::new(source, channel, files)?))
+            }
             Some(CodeDecoder::CdComposition) => Decoder::CdComposition,
         })
     }
@@ -144,7 +149,7 @@ impl Decoders {
     pub fn is_alert_channel(&self, source: &str, channel: &str) -> bool {
         matches!(
             self.get(source, channel),
-            Some(Decoder::GtfsRtAlerts(_) | Decoder::PidInfotexts)
+            Some(Decoder::GtfsRtAlerts(_) | Decoder::PidInfotexts | Decoder::TmdExtraordinaries(_))
         )
     }
 
@@ -193,6 +198,7 @@ impl Decoders {
         match self.get(source, channel) {
             Some(Decoder::GtfsRtAlerts(a)) => a.decode(body),
             Some(Decoder::PidInfotexts) => pid_infotexts::decode_infotexts(body, received_at),
+            Some(Decoder::TmdExtraordinaries(t)) => t.decode(body, received_at),
             _ => Err(PayloadError::new(format!(
                 "{source}/{channel} is no alert channel"
             ))),

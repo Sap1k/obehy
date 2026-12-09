@@ -3,7 +3,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDB9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -17,7 +17,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -26,7 +26,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogNDAwMTMyLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMzo1Nzo1OSswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDAsICJMYXN0QWN0aXZpdHlEVCI6ICIyMDI2LTEwLTA1VDIxOjU3OjU5KzAyOjAwIn1dfQ==",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+NDAwMTMyPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjM6NTc6NTkrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjxhOkxhc3RBY3Rpdml0eURUPjIwMjYtMTAtMDVUMjE6NTc6NTkrMDI6MDA8L2E6TGFzdEFjdGl2aXR5RFQ+PC9hOlBUVmVoaWNsZXMuTWVtYmVyPjwvYTpJdGVtTGlzdD48YTpSZXN1bHQ+U3VjY2VzczwvYTpSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzcG9uc2U+PC9zOkJvZHk+PC9zOkVudmVsb3BlPg==",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -40,7 +40,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:59+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"400132\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -49,7 +49,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogMjA2MTEsICJEZWxheSI6IDIsICJMaW5lSUQiOiA0ODYsICJSb3V0ZUlEIjogMTUzLCAiTG9uZ2l0dWRlIjogMTMuODcwOTgsICJMYXRpdHVkZSI6IDUwLjY3OTQ3LCAiQXJyaXZhbERUIjogIjE5NzAtMDEtMDFUMDI6MDA6MDArMDI6MDAiLCAiQ0lTTGluZUlEIjogMCwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMzo1MDo0NCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDAsICJMYXN0QWN0aXZpdHlEVCI6ICIyMDI2LTEwLTA1VDIxOjUxOjAyKzAyOjAwIn1dfQ==",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+MjA2MTE8L2E6SUQ+PGE6RGVsYXk+MjwvYTpEZWxheT48YTpMaW5lSUQ+NDg2PC9hOkxpbmVJRD48YTpSb3V0ZUlEPjE1MzwvYTpSb3V0ZUlEPjxhOkxvbmdpdHVkZT4xMy44NzA5ODwvYTpMb25naXR1ZGU+PGE6TGF0aXR1ZGU+NTAuNjc5NDc8L2E6TGF0aXR1ZGU+PGE6QXJyaXZhbERUPjE5NzAtMDEtMDFUMDI6MDA6MDArMDI6MDA8L2E6QXJyaXZhbERUPjxhOkNJU0xpbmVJRD4wPC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjM6NTA6NDQrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjxhOkxhc3RBY3Rpdml0eURUPjIwMjYtMTAtMDVUMjE6NTE6MDIrMDI6MDA8L2E6TGFzdEFjdGl2aXR5RFQ+PC9hOlBUVmVoaWNsZXMuTWVtYmVyPjwvYTpJdGVtTGlzdD48YTpSZXN1bHQ+U3VjY2VzczwvYTpSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzcG9uc2U+PC9zOkJvZHk+PC9zOkVudmVsb3BlPg==",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -63,7 +63,7 @@
 "feed": "czptt",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:50:44+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"20611\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -72,7 +72,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1MDowMCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDAsICJMYXN0QWN0aXZpdHlEVCI6ICIyMDI2LTEwLTA1VDIxOjU3OjQ4KzAyOjAwIn1dfQ==",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTA6MDArMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjxhOkxhc3RBY3Rpdml0eURUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6TGFzdEFjdGl2aXR5RFQ+PC9hOlBUVmVoaWNsZXMuTWVtYmVyPjwvYTpJdGVtTGlzdD48YTpSZXN1bHQ+U3VjY2VzczwvYTpSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzcG9uc2U+PC9zOkJvZHk+PC9zOkVudmVsb3BlPg==",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -86,7 +86,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:50:00+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -95,7 +95,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMTk3MC0wMS0wMVQwMjowMDowMCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDB9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjE5NzAtMDEtMDFUMDI6MDA6MDArMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -109,7 +109,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": null,
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -118,7 +118,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDF9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4xPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -132,7 +132,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -141,7 +141,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDJ9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4yPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -155,7 +155,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"pre_trip\"}]}"
 }
 ]
@@ -164,7 +164,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDN9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4zPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -178,7 +178,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"pre_trip\"}]}"
 }
 ]
@@ -187,7 +187,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDMsICJUT0RlcGFydHVyZURUIjogIjIwMjYtMTAtMTFUMDA6NTQ6MDArMDI6MDAifV19",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4zPC9hOlN0YXRlPjxhOlRPRGVwYXJ0dXJlRFQ+MjAyNi0xMC0xMVQwMDo1NDowMCswMjowMDwvYTpUT0RlcGFydHVyZURUPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -201,7 +201,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"pre_trip\"},{\"t\":\"source_departure\",\"at\":\"2026-10-10T22:54:00+00:00\"}]}"
 }
 ]
@@ -210,7 +210,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDAsICJUT0RlcGFydHVyZURUIjogIjE5NzAtMDEtMDFUMDA6MDA6MDAifV19",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjxhOlRPRGVwYXJ0dXJlRFQ+MTk3MC0wMS0wMVQwMDowMDowMDwvYTpUT0RlcGFydHVyZURUPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -224,7 +224,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -233,7 +233,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDI1NX1dfQ==",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4yNTU8L2E6U3RhdGU+PC9hOlBUVmVoaWNsZXMuTWVtYmVyPjwvYTpJdGVtTGlzdD48YTpSZXN1bHQ+U3VjY2VzczwvYTpSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzcG9uc2U+PC9zOkJvZHk+PC9zOkVudmVsb3BlPg==",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -244,7 +244,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogMzAwMTIzLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4NTMwMSwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDB9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+MzAwMTIzPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTg1MzAxPC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -258,7 +258,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"300123\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"585301:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -267,7 +267,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogMjAwOTIsICJEZWxheSI6IDIsICJMaW5lSUQiOiA0ODYsICJSb3V0ZUlEIjogMjgwMTUsICJMb25naXR1ZGUiOiAxMy44NzA5OCwgIkxhdGl0dWRlIjogNTAuNjc5NDcsICJBcnJpdmFsRFQiOiAiMTk3MC0wMS0wMVQwMjowMDowMCswMjowMCIsICJDSVNMaW5lSUQiOiAwLCAiR1BTUG9zaXRpb25EVCI6ICIyMDI2LTEwLTA1VDIxOjU3OjQ4KzAyOjAwIiwgIkF6aW11dCI6IDguMCwgIlN0YXRlIjogMH1dfQ==",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+MjAwOTI8L2E6SUQ+PGE6RGVsYXk+MjwvYTpEZWxheT48YTpMaW5lSUQ+NDg2PC9hOkxpbmVJRD48YTpSb3V0ZUlEPjI4MDE1PC9hOlJvdXRlSUQ+PGE6TG9uZ2l0dWRlPjEzLjg3MDk4PC9hOkxvbmdpdHVkZT48YTpMYXRpdHVkZT41MC42Nzk0NzwvYTpMYXRpdHVkZT48YTpBcnJpdmFsRFQ+MTk3MC0wMS0wMVQwMjowMDowMCswMjowMDwvYTpBcnJpdmFsRFQ+PGE6Q0lTTGluZUlEPjA8L2E6Q0lTTGluZUlEPjxhOkdQU1Bvc2l0aW9uRFQ+MjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMDwvYTpHUFNQb3NpdGlvbkRUPjxhOkF6aW11dD44LjA8L2E6QXppbXV0PjxhOlN0YXRlPjA8L2E6U3RhdGU+PC9hOlBUVmVoaWNsZXMuTWVtYmVyPjwvYTpJdGVtTGlzdD48YTpSZXN1bHQ+U3VjY2VzczwvYTpSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzcG9uc2U+PC9zOkJvZHk+PC9zOkVudmVsb3BlPg==",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -281,7 +281,7 @@
 "feed": "czptt",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"20092\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"28015\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -290,7 +290,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDMsICJMb25naXR1ZGUiOiAxMy44NzA5OCwgIkxhdGl0dWRlIjogNTAuNjc5NDcsICJBcnJpdmFsRFQiOiAiMTk3MC0wMS0wMVQwMjowMDowMCswMjowMCIsICJDSVNMaW5lSUQiOiA2MjYsICJHUFNQb3NpdGlvbkRUIjogIjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDAiLCAiQXppbXV0IjogOC4wLCAiU3RhdGUiOiAwfV19",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4zPC9hOlJvdXRlSUQ+PGE6TG9uZ2l0dWRlPjEzLjg3MDk4PC9hOkxvbmdpdHVkZT48YTpMYXRpdHVkZT41MC42Nzk0NzwvYTpMYXRpdHVkZT48YTpBcnJpdmFsRFQ+MTk3MC0wMS0wMVQwMjowMDowMCswMjowMDwvYTpBcnJpdmFsRFQ+PGE6Q0lTTGluZUlEPjYyNjwvYTpDSVNMaW5lSUQ+PGE6R1BTUG9zaXRpb25EVD4yMDI2LTEwLTA1VDIxOjU3OjQ4KzAyOjAwPC9hOkdQU1Bvc2l0aW9uRFQ+PGE6QXppbXV0PjguMDwvYTpBemltdXQ+PGE6U3RhdGU+MDwvYTpTdGF0ZT48L2E6UFRWZWhpY2xlcy5NZW1iZXI+PC9hOkl0ZW1MaXN0PjxhOlJlc3VsdD5TdWNjZXNzPC9hOlJlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXNwb25zZT48L3M6Qm9keT48L3M6RW52ZWxvcGU+",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -304,7 +304,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"000626:3\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -313,7 +313,7 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMjo1ODowMCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDB9XX0=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjI6NTg6MDArMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -327,7 +327,7 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": null,
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
@@ -336,14 +336,14 @@
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "e30=",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PC9hOkl0ZW1MaXN0PjxhOlJlc3VsdD5FcnJvcjwvYTpSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdD48L0dldEFjdHVhbFZlaGljbGVzUmVzcG9uc2U+PC9zOkJvZHk+PC9zOkVudmVsb3BlPg==",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
 "request": null,
 "error": {
 "class": "PayloadError",
-"message": "payload lacks VehicleList"
+"message": "no successful GetActualVehiclesResult"
 }
 },
 {
@@ -357,14 +357,14 @@
 "request": null,
 "error": {
 "class": "PayloadError",
-"message": "not JSON: Expecting value: line 1 column 1 (char 0)"
+"message": "not XML"
 }
 },
 {
 "kind": "facts",
 "source": "duk",
 "channel": "vehicles",
-"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogODEwLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDAsICJIYXNMb3dmbG9vciI6IHRydWUsICJpc0FpckNvbmRpdGlvbmVkIjogbnVsbH1dfQ==",
+"body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9lbnZlbG9wZS8iPjxzOkJvZHk+PEdldEFjdHVhbFZlaGljbGVzUmVzcG9uc2UgeG1sbnM9Imh0dHA6Ly90ZW1wdXJpLm9yZy8iPjxHZXRBY3R1YWxWZWhpY2xlc1Jlc3VsdCB4bWxuczphPSJodHRwOi8vc2NoZW1hcy5kYXRhY29udHJhY3Qub3JnLzIwMDQvMDcvVE1EQXBpIiB4bWxuczppPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYS1pbnN0YW5jZSI+PGE6SXRlbUxpc3Q+PGE6UFRWZWhpY2xlcy5NZW1iZXI+PGE6SUQ+ODEwPC9hOklEPjxhOkRlbGF5PjI8L2E6RGVsYXk+PGE6TGluZUlEPjQ4NjwvYTpMaW5lSUQ+PGE6Um91dGVJRD4xNTM8L2E6Um91dGVJRD48YTpMb25naXR1ZGU+MTMuODcwOTg8L2E6TG9uZ2l0dWRlPjxhOkxhdGl0dWRlPjUwLjY3OTQ3PC9hOkxhdGl0dWRlPjxhOkFycml2YWxEVD4xOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwPC9hOkFycml2YWxEVD48YTpDSVNMaW5lSUQ+NTgyNDg2PC9hOkNJU0xpbmVJRD48YTpHUFNQb3NpdGlvbkRUPjIwMjYtMTAtMDVUMjE6NTc6NDgrMDI6MDA8L2E6R1BTUG9zaXRpb25EVD48YTpBemltdXQ+OC4wPC9hOkF6aW11dD48YTpTdGF0ZT4wPC9hOlN0YXRlPjxhOkhhc0xvd2Zsb29yPnRydWU8L2E6SGFzTG93Zmxvb3I+PGE6aXNBaXJDb25kaXRpb25lZCBpOm5pbD0idHJ1ZSIvPjwvYTpQVFZlaGljbGVzLk1lbWJlcj48L2E6SXRlbUxpc3Q+PGE6UmVzdWx0PlN1Y2Nlc3M8L2E6UmVzdWx0PjwvR2V0QWN0dWFsVmVoaWNsZXNSZXN1bHQ+PC9HZXRBY3R1YWxWZWhpY2xlc1Jlc3BvbnNlPjwvczpCb2R5PjwvczpFbnZlbG9wZT4=",
 "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 "received_at": 1791230282000000,
 "skew": 1200000000,
@@ -378,8 +378,54 @@
 "feed": "jdf",
 "received_at": "2026-10-05T19:58:02+00:00",
 "observed_at": "2026-10-05T19:57:48+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"810\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"},{\"t\":\"vehicle_attribute\",\"a\":\"low_floor\",\"value\":\"true\"}]}"
+}
+]
+},
+{
+"kind": "facts",
+"source": "dcuk",
+"channel": "vehicles",
+"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogNDAwMTMyLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4MjQ4NiwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMzo1Nzo1OSswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDAsICJMYXN0QWN0aXZpdHlEVCI6ICIyMDI2LTEwLTA1VDIxOjU3OjU5KzAyOjAwIn1dfQ==",
+"sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+"received_at": 1791230282000000,
+"skew": 1200000000,
+"request": null,
+"result": [
+{
+"source": "dcuk",
+"channel": "vehicles",
+"item": 0,
+"sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+"feed": "jdf",
+"received_at": "2026-10-05T19:58:02+00:00",
+"observed_at": "2026-10-05T19:57:59+00:00",
+"decoder_version": 1,
+"facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"TP132\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"582486:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
+}
+]
+},
+{
+"kind": "facts",
+"source": "dcuk",
+"channel": "vehicles",
+"body": "eyJWZWhpY2xlTGlzdCI6IFt7IklEIjogMzAwMTIzLCAiRGVsYXkiOiAyLCAiTGluZUlEIjogNDg2LCAiUm91dGVJRCI6IDE1MywgIkxvbmdpdHVkZSI6IDEzLjg3MDk4LCAiTGF0aXR1ZGUiOiA1MC42Nzk0NywgIkFycml2YWxEVCI6ICIxOTcwLTAxLTAxVDAyOjAwOjAwKzAyOjAwIiwgIkNJU0xpbmVJRCI6IDU4NTMwMSwgIkdQU1Bvc2l0aW9uRFQiOiAiMjAyNi0xMC0wNVQyMTo1Nzo0OCswMjowMCIsICJBemltdXQiOiA4LjAsICJTdGF0ZSI6IDB9XX0=",
+"sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+"received_at": 1791230282000000,
+"skew": 1200000000,
+"request": null,
+"result": [
+{
+"source": "dcuk",
+"channel": "vehicles",
+"item": 0,
+"sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+"feed": "jdf",
+"received_at": "2026-10-05T19:58:02+00:00",
+"observed_at": "2026-10-05T19:57:48+00:00",
+"decoder_version": 1,
+"facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"UL123\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"585301:153\"},{\"t\":\"position\",\"lat\":50.67947,\"lon\":13.87098,\"bearing\":8.0},{\"t\":\"delay\",\"s\":120,\"ref\":\"unknown\"},{\"t\":\"source_state\",\"code\":\"running\"}]}"
 }
 ]
 },

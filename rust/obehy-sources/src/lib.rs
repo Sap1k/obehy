@@ -20,6 +20,7 @@ pub mod pid_infotexts;
 pub mod reader;
 pub mod registry;
 pub mod sz_tabule;
+pub mod tmd;
 pub mod value;
 
 pub use error::PayloadError;

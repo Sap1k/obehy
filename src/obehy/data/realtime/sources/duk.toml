@@ -1,9 +1,11 @@
-# DÚK vehicle positions (docs/sources/duk.md). Buses go to jdf, trains (CISLineID = 0) to czptt.
+# DÚK from TMD, the Ústí Region's dispatching system (docs/sources/duk.md): buses to jdf, trains
+# (CISLineID = 0) to czptt. SOAP over plain HTTP, no login. City buses are not in it (DUK-Q21):
+# they are dcuk.toml's.
 source = "duk"
 manifest_version = 1
 # The public feed list (obehy release feed-list) names the source by these.
-title = "DÚK vehicle positions (Ústecký kraj)"
-covers = "DÚK regional buses and trains, Teplice city buses; Ústí nad Labem city buses (DPmÚL) only in part. Positions, and delays measured from GPS against the timetable."
+title = "DÚK (TMD)"
+covers = "DÚK regional buses and trains. Positions, and delays measured from GPS against the timetable."
 
 
 # Which vehicle IDs are physical vehicles, by mode (oběhy follow only those):
@@ -16,9 +18,14 @@ name = "vehicles"
 poll = { kind = "interval", seconds = 15 }
 backoff = { after_failures = 5, max_s = 300 }
 timeout_s = 20
-request = { method = "GET", url = "https://tabule.portabo.cz/api/v1-tabule/cis/GetTraffic/0" }
 feeds = ["jdf", "czptt"]
 capabilities = ["vehicle_key", "trip_key", "position", "delay", "source_state"]
+
+[channel.request]
+method = "POST"
+url = "http://provoz.kr-ustecky.cz:7500/Open/PublicTransport"
+headers = { content-type = "text/xml; charset=utf-8", soapaction = '"http://tempuri.org/IPublicTransport/GetActualVehicles"' }
+body = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetActualVehicles xmlns="http://tempuri.org/"/></s:Body></s:Envelope>'
 
 [channel.semantics]
 pre_trip_delay_is_elapsed = true  # DUK-Q14
@@ -26,26 +33,29 @@ pre_trip_after_end_is_stale = true  # DUK-Q15
 
 # How a payload becomes facts (Rust worker; docs/RUST_PORT.md "Config-driven sources").
 [channel.decode]
-version = 4
-reader = "json"
-entities = "VehicleList"
-errors = { entities = "payload lacks VehicleList" }
+version = 5
+reader = "xml"
+entities = "Body.GetActualVehiclesResponse.GetActualVehiclesResult.ItemList"
+errors = { entities = "no successful GetActualVehiclesResult" }
 skip = { state = 255 }
 feed = { by = "line", cases = [{ match = 0, value = "czptt" }, { value = "jdf" }] }  # DUK-Q8
 observed_at = { value = "fix_time", fresh = true }
 fact = [
-  { t = "vehicle_key", id = "{id}" },  # DUK-Q7
+  { t = "vehicle_key", id = "{id}" },
   { t = "trip_key", by = "line", cases = [
     { match = 0, ns = "czptt:train_number", key = "{trip}" },  # DUK-Q8
     { ns = "cis:line_trip", key = "{line:06d}:{trip:d}" },  # DUK-Q9
   ] },
   { t = "position", lat = "lat", lon = "lon", bearing = "bearing?", zero_is_none = true, needs_time = true },
-  { t = "delay", s = "delay", scale = 60, ref = "unknown" },
+  { t = "delay", s = "delay", scale = 60, ref = "unknown" },  # DUK-Q22
   { t = "source_state", code = { by = "state", cases = [{ match = [2, 3], value = "pre_trip" }, { value = "running" }] } },  # DUK-Q5
   { t = "vehicle_attribute", a = "low_floor", value = "low_floor" },
-  { t = "vehicle_attribute", a = "air_conditioning", value = "air" },
   { t = "source_departure", at = "departure" },  # DUK-Q18
 ]
+
+# A failed call is no empty list of vehicles.
+[channel.decode.document]
+result = { path = "Body.GetActualVehiclesResponse.GetActualVehiclesResult.Result", regex = "^Success$", required = "payload" }
 
 [channel.decode.values]
 state = { path = "State", as = "py_int", required = true }
@@ -59,7 +69,61 @@ fix_time = { fn = "offset_applied_twice", quirk = "DUK-Q1", value = "gps", text 
 lat = { path = "Latitude", as = "number" }
 lon = { path = "Longitude", as = "number" }
 bearing = { path = "Azimut", as = "number", none = [0] }  # DUK-Q13
-delay = { path = "Delay", as = "int" }
+delay = { path = "Delay", as = "integer" }
 low_floor = { path = "HasLowfloor", as = "bool" }
-air = { path = "isAirConditioned", as = "bool" }
 departure = { path = "TODepartureDT", as = "iso", invalid = "fail", none_before = "1971-01-01T00:00:00+00:00" }  # DUK-Q2
+
+# Cancelled trips, by the trip alone. Recorded, live on no feed until DUK-Q25 is settled.
+[[channel]]
+name = "cancellations"
+poll = { kind = "interval", seconds = 60 }
+backoff = { after_failures = 5, max_s = 600 }
+timeout_s = 20
+feeds = ["jdf", "czptt"]
+live_feeds = []
+capabilities = ["trip_key"]
+
+[channel.request]
+method = "POST"
+url = "http://provoz.kr-ustecky.cz:7500/Open/PublicTransport"
+headers = { content-type = "text/xml; charset=utf-8", soapaction = '"http://tempuri.org/IPublicTransport/GetCanceledRoutes"' }
+body = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetCanceledRoutes xmlns="http://tempuri.org/"/></s:Body></s:Envelope>'
+
+[channel.decode]
+version = 1
+reader = "xml"
+entities = "Body.GetCanceledRoutesResponse.GetCanceledRoutesResult.ItemList"
+errors = { entities = "no successful GetCanceledRoutesResult" }
+feed = { by = "line", cases = [{ match = 0, value = "czptt" }, { value = "jdf" }] }  # DUK-Q8
+fact = [
+  { t = "trip_key", by = "line", cases = [
+    { match = 0, ns = "czptt:train_number", key = "{trip}" },
+    { ns = "cis:line_trip", key = "{line:06d}:{trip:d}" },
+  ] },
+  { t = "trip_cancelled" },
+]
+
+[channel.decode.document]
+result = { path = "Body.GetCanceledRoutesResponse.GetCanceledRoutesResult.Result", regex = "^Success$", required = "payload" }
+
+[channel.decode.values]
+line = { path = "CISLineID", as = "py_int", required = true }
+trip = { path = "RouteID", as = "py_int", required = true }
+
+# Closures and incidents (DUK-Q23), recorded without the files attached to them. Not decoded
+# until real entries have been seen; then: reader = "xml", decoder = "tmd-extraordinaries".
+[[channel]]
+name = "alerts"
+poll = { kind = "interval", seconds = 300 }
+backoff = { after_failures = 5, max_s = 900 }
+timeout_s = 60
+feeds = ["jdf", "czptt"]
+live_feeds = []
+capabilities = ["alert"]
+filter = "tmd"
+
+[channel.request]
+method = "POST"
+url = "http://provoz.kr-ustecky.cz:7500/Open/PublicTransport"
+headers = { content-type = "text/xml; charset=utf-8", soapaction = '"http://tempuri.org/IPublicTransport/GetExtraordinaries"' }
+body = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetExtraordinaries xmlns="http://tempuri.org/"/></s:Body></s:Envelope>'

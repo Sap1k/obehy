@@ -81,6 +81,7 @@ pub struct GtfsRtKeys {
 #[serde(rename_all = "kebab-case")]
 pub enum Reader {
     Json,
+    Xml,
     Html,
     GtfsRt,
 }
@@ -93,6 +94,7 @@ pub enum CodeDecoder {
     GtfsRtVehicles,
     PidInfotexts,
     CdComposition,
+    TmdExtraordinaries,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

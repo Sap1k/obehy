@@ -1578,6 +1578,23 @@ def test_a_trip_has_only_the_severe_alerts_of_its_stops(
     assert [a["alert_id"] for a in trip["alerts"]] == ["pid:infotext-1", "pid:alert-1"]
 
 
+def test_an_alert_can_name_our_own_stop(client: TestClient, connection: psycopg.Connection) -> None:
+    named = ("jdf:stop:1", "jdf:stop:none")
+    closure = replace(
+        _INFOTEXT,
+        source="duk",
+        channel="alerts",
+        alert_id="lockout-1",
+        entities=tuple(("stop", "obehy:location", stop) for stop in named),
+    )
+    write_alerts(connection, [closure])
+    found = _get(client, "/alerts", stop="jdf:stop:1")["alerts"]
+    assert "duk:lockout-1" in [a["alert_id"] for a in found]
+    debug = _get(client, "/debug/alerts")["alerts"]
+    (entities,) = [a["entities"] for a in debug if a["alert_id"] == "lockout-1"]
+    assert [e["targets"] for e in entities] == [[{"feed": "jdf", "id": "jdf:stop:1"}], []]
+
+
 def test_a_withdrawn_alert_leaves_lists_until_the_jobs_delete_it(
     client: TestClient, connection: psycopg.Connection
 ) -> None:

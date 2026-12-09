@@ -11,7 +11,7 @@ from typing import Any, cast
 
 import psycopg
 
-from obehy.reference import duk_register, pid_vehicles, station_pairs, vehicle_list
+from obehy.reference import duk_register, duk_stops, pid_vehicles, station_pairs, vehicle_list
 from obehy.reference.dataset import Dataset
 from obehy.reference.load import load_dataset
 from obehy.reference.registry import REGISTRY_CHANNEL
@@ -62,11 +62,19 @@ def add_parsers(commands: Any) -> None:
     )
     fetcher.add_argument("--import-every", type=int, default=200)
     fetcher.add_argument("--database-url")
+    matcher = reference_commands.add_parser(
+        "match-duk-stops", help="match DÚK's stop nodes to a release's stops, for review"
+    )
+    matcher.add_argument("--release", type=Path, required=True, help="a fetched release")
+    matcher.add_argument("--stations", type=Path, help="a saved GetStations answer")
+    matcher.add_argument("--output", type=Path, default=duk_stops.SHIPPED)
 
 
 def run(args: argparse.Namespace) -> int:
     if args.ref_command == "fetch":
         return _fetch(args)
+    if args.ref_command == "match-duk-stops":
+        return duk_stops.run(args)
     name = cast(str, args.dataset)
     config = cast(Path | None, args.config)
     try:

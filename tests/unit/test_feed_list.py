@@ -31,7 +31,7 @@ def test_feed_list_names_every_feed_of_the_release(tmp_path: Path) -> None:
     assert '<a href="cz-czptt-gtfs.zip">cz-czptt-gtfs.zip</a>' in page
     assert "2.5 MB" in page and release.name in page
     assert "built 9. 10. 2026 05:51" in page
-    assert "<h2>Realtime sources</h2>" in page and "DÚK vehicle positions" in page
+    assert "<h2>Realtime sources</h2>" in page and "DCÚK (city buses)" in page
 
 
 def test_realtime_sources_come_from_the_connector_manifests(tmp_path: Path) -> None:
@@ -42,6 +42,7 @@ def test_realtime_sources_come_from_the_connector_manifests(tmp_path: Path) -> N
     feeds = {row["source"]: row["feeds"] for row in feed_list(release)["realtime_sources"]}
 
     assert feeds["duk"] == ["cz-jdf-gtfs-rt.pb", "cz-czptt-gtfs-rt.pb"]
+    assert feeds["dcuk"] == ["cz-jdf-gtfs-rt.pb"]
     assert feeds["sz-mapa"] == ["cz-czptt-gtfs-rt.pb"]
     assert feeds["mpvnet"] == ["cz-jdf-gtfs-rt.pb", "cz-czptt-gtfs-rt.pb"]
     assert feeds["iredo"] == feeds["idsok"] == ["cz-jdf-gtfs-rt.pb", "cz-czptt-gtfs-rt.pb"]

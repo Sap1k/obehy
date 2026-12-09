@@ -157,10 +157,9 @@ class ReplayReport:
         return document
 
 
-# The fleets the bound shares are counted by: DÚK's own buses, Teplice and Ústí city buses and
-# its trains (docs/sources/duk.md), MPV net's buses and trains, PID's modes.
-_DUK_TEPLICE = range(400000, 410000)
-_DUK_DPMUL = range(300000, 310000)
+# The fleets the bound shares are counted by: DÚK's buses and trains, Teplice and Ústí city
+# buses (docs/sources/duk.md), MPV net's buses and trains, PID's modes.
+_DCUK_CITIES = {"TP": "teplice", "UL": "dpmul"}
 _PID_MODES = {
     0: "tram",
     1: "metro",
@@ -178,10 +177,9 @@ def fleet(source: str, vehicle: str, feed: str) -> str:
     if source == "duk":
         if feed == "czptt":
             return "duk/train"
-        number = int(vehicle) if vehicle.isdigit() else -1
-        if number in _DUK_TEPLICE:
-            return "duk/teplice"
-        return "duk/dpmul" if number in _DUK_DPMUL else "duk/duk"
+        return "duk/duk"
+    if source == "dcuk":
+        return f"dcuk/{_DCUK_CITIES.get(vehicle[:2], 'other')}"
     if source == "mpvnet":
         return "mpvnet/train" if feed == "czptt" else "mpvnet/bus"
     if source == "pid":

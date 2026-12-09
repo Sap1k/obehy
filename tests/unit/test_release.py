@@ -171,6 +171,7 @@ def test_shipped_migrations_are_contiguous() -> None:
         "trip_current",
         "shape_point_emptied",
         "location_calls",
+        "alert_location",
     ]
 
 

@@ -65,6 +65,7 @@ def test_every_manifest_loads(path: Path) -> None:
 def test_sources_and_lookups_of_the_shipped_manifests() -> None:
     sources = {source.source: source for source in load_sources()}
     assert sources["duk"].live_feeds == ("jdf", "czptt")
+    assert sources["dcuk"].live_feeds == ("jdf",)
     assert sources["mpvnet"].live_feeds == ("jdf", "czptt")
     assert sources["iredo"].live_feeds == sources["idsok"].live_feeds == ("jdf", "czptt")
     assert sources["ids-jmk"].live_feeds == ("jdf", "czptt")

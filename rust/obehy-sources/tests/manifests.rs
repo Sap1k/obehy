@@ -73,7 +73,9 @@ fn every_shipped_decode_section_compiles() {
     let files = |name: &str| std::fs::read_to_string(package.join(name)).map_err(|e| e.to_string());
     let decoders = Decoders::new(&sources, &files).unwrap();
     for (source, channel, version) in [
-        ("duk", "vehicles", Some(4)),
+        ("duk", "vehicles", Some(5)),
+        ("duk", "cancellations", Some(1)),
+        ("dcuk", "vehicles", Some(1)),
         ("pid", "vehicles", Some(4)),
         ("pid", "alerts", None),
         ("sz-mapa", "trains", Some(3)),
@@ -134,7 +136,7 @@ id = { path = "id", as = "text", required = true }
         ),
         ("fact = [{ t = \"no_such_fact\" }]", "unknown fact type"),
         ("skipp = { a = 1 }", "unknown section key"),
-        ("reader = \"xml\"", "unknown reader"),
+        ("reader = \"yaml\"", "unknown reader"),
     ] {
         let key = bad.split(' ').next().unwrap();
         let text = base

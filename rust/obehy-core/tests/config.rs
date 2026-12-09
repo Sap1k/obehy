@@ -29,16 +29,16 @@ fn policy_text() -> String {
 #[test]
 fn policy_resolves_modes_and_journey_keys() {
     let policy = Policy::from_toml(&policy_text()).unwrap();
-    assert_eq!(policy.version, "20");
+    assert_eq!(policy.version, "21");
     assert_eq!(policy.warm_replay.mode, WarmReplayMode::Vehicles);
     assert_eq!(policy.time.max_delay_s.get("rail"), 14400.0);
     assert_eq!(policy.time.max_delay_s.get("bus"), 7200.0);
     assert_eq!(policy.progress.max_speed_mps.get("rail"), 45.0);
     assert_eq!(policy.retention.longest_raw_days(), 14);
-    assert_eq!(policy.rail.rank("pid"), 1);
-    assert_eq!(policy.rail.rank("mpvnet"), 2);
-    assert_eq!(policy.rail.rank("sz-mapa"), 5);
-    assert_eq!(policy.rail.rank("dpmd"), 6);
+    assert_eq!(policy.rail.rank("pid"), 2);
+    assert_eq!(policy.rail.rank("mpvnet"), 3);
+    assert_eq!(policy.rail.rank("sz-mapa"), 6);
+    assert_eq!(policy.rail.rank("dpmd"), 7);
     let keys = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
         pairs
             .iter()
@@ -123,8 +123,11 @@ fn shipped_manifests_load() {
         names,
         [
             "arriva-express/buses",
+            "dcuk/vehicles",
             "dpmd/vehicles",
             "duk/vehicles",
+            "duk/cancellations",
+            "duk/alerts",
             "ids-jmk/vehicles",
             "ids-jmk/alerts",
             "idsok/vehicles",
@@ -189,6 +192,11 @@ fn shipped_manifests_load() {
     assert_eq!(arriva.headers["x-enviroment"], "client");
     assert!(sz.url.contains("OsVlaky") && sz.proxied && !duk.proxied && !arriva.proxied);
     assert!(duk.live_feeds.is_none() && duk.is_live("czptt"));
+    // Recorded only, until their meaning is known (DUK-Q25, DUK-Q23).
+    for recorded in [by("duk/cancellations"), by("duk/alerts")] {
+        assert!(!recorded.is_live("jdf") && !recorded.is_live("czptt"));
+    }
+    assert_eq!(by("dcuk/vehicles").feeds, ["jdf"]);
     assert!(idol.live_feeds.is_none() && idol.is_live("jdf") && idol.is_live("czptt"));
     assert_eq!(
         (duk.interval_s, duk.backoff_after, duk.max_backoff_s),
@@ -362,7 +370,13 @@ fn every_shipped_decode_section_loads() {
     let sources = manifest::load_sources(&dir, &RECORDER_FILTERS).expect("manifests load");
     for source in &sources {
         for channel in &source.channels {
-            assert!(channel.decode.is_some(), "{} has no decode", channel.name());
+            let recorded_only = channel.name() == "duk/alerts";
+            assert_eq!(
+                channel.decode.is_none(),
+                recorded_only,
+                "{} has no decode",
+                channel.name()
+            );
         }
         for lookup in &source.lookups {
             assert!(

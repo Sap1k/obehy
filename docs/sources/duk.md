@@ -1,16 +1,66 @@
-# Source dossier: DÚK vehicle list (`duk`)
+# Source dossier: DÚK (`duk`) and its region's city buses (`dcuk`)
+
+Two sources since 2026-12-09 (`sources/duk.toml`, `sources/dcuk.toml`):
+
+- **`duk`** is TMD, the Ústí Region's dispatching system: DÚK buses and trains, the cancelled
+  trips and the alerts.
+- **`dcuk`** is DCÚK's public vehicle list, which was all of `duk` before. It lists the same DÚK
+  vehicles and, unlike TMD, the city buses of Ústí (DPmÚL) and Teplice; only those are taken
+  (DUK-Q21). Vehicles archived and circulations learned before the switch are under their old IDs
+  (`duk:300813`, now `dcuk:UL813`).
+
+Both lists carry the same vehicle fields, so the sections on fields, matching and quirks below
+hold for both.
 
 Status: **field meanings from the provider's documentation, checked against a 25-hour capture
 (2026-10-05 21:58 to 2026-10-06 22:44 local, 5,945 polls) replayed against release
 `20261006T194555Z-06c0829d89aa` (serving schema 5.0).** Terms of use are still to be recorded.
 
-## Endpoint
+## TMD (`duk`)
+
+"Popis TMD API – DÚK" v1.09 (PDF from the provider). SOAP 1.1:
+
+```text
+POST http://provoz.kr-ustecky.cz:7500/Open/PublicTransport
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "http://tempuri.org/IPublicTransport/<method>"
+```
+
+| Method | Channel | Every | Content |
+|---|---|---|---|
+| `GetActualVehicles` | `duk/vehicles` | 15 s | about 260 vehicles, 170 kB, answered in 0.1 s |
+| `GetCanceledRoutes` | `duk/cancellations` | 60 s | cancelled trips; recorded only (DUK-Q25) |
+| `GetExtraordinaries` | `duk/alerts` | 5 min | incidents, closures, permanent changes; recorded only, without the files attached to them (recorder filter `tmd`) |
+| `GetStations` (`/Open/Stations`, `IStations`) | – | by hand | 3,504 stop nodes with their posts |
+
+No login is asked for, and port 7500 has no HTTPS. The documentation's "Secure" interface is a
+future extension: `/Secure` and `/Open` are 404 on 443. Every answer carries a `Result`;
+anything but `Success` is a failed poll.
+
+Compared live with DCÚK's list on 2026-12-09 at 19:01: the same 200 DÚK buses with the same fixes
+and delays, three trains more (60), no city bus, no `isAirConditioned`.
+
+### Alerts
+
+The decoder `tmd-extraordinaries` is built but not yet named in the manifest: one real entry has
+been seen. A line's alert shows on its every trip and a stop's on its boards, so an alert informs
+as little as it can (DUK-Q23).
+
+- **Lines** are public numbers (`525`); `src/obehy/data/realtime/duk-lines.csv` gives the CIS lines
+  (the DÚK lines of `jrunify-ext-geodata/routes/presentation.csv` and those seen running). An
+  unlisted number stays unresolved under `duk:line`, visible in `/debug`.
+- **Stops** are TMD's nodes; `src/obehy/data/realtime/duk-stops.csv` gives our stop, the alert's
+  target as `obehy:location` (`rt.alert_target`). `obehy ref match-duk-stops --release <dir>`
+  matches the nodes anew, keeping the rows marked `manual`: 3,290 of 3,504 match. The rest are
+  mostly technical points, border crossings and places no line of ours serves.
+
+## DCÚK (`dcuk`)
 
 ```text
 GET https://tabule.portabo.cz/api/v1-tabule/cis/GetTraffic/0
 ```
 
-No authentication. `obehy rt record` polls it every 15 s (channel `duk/vehicles`); the response
+No authentication. Polled every 15 s (channel `dcuk/vehicles`); the response
 is about 20–65 KB depending on the time of day. In the capture 5,944 of 5,945 polls succeeded (one
 read timeout), with a median response time of 57 ms. Every poll returns a different payload, so
 upstream freshness is measured per vehicle: a running vehicle's `GPSPositionDT` changes every
@@ -180,8 +230,8 @@ the trip's later stops, and must not trigger events for them.
 
 ## Cancellations
 
-None: a vehicle reports what it runs, `State` takes only 0–3 and 255 (1.44 M entries of
-2026-10-06), and no field marks a trip cancelled.
+TMD's `GetCanceledRoutes` (DUK-Q25). The vehicle lists have none: a vehicle reports what it runs,
+`State` takes only 0–3 and 255 (1.44 M entries of 2026-10-06).
 
 ## Time and delay semantics
 
@@ -218,7 +268,7 @@ Each quirk is handled where stated and has a scenario test named after its ID
 | DUK-Q4 | vehicles keep the previous trip's key while parked or positioning, overnight too | yesterday's instance fails the date window: `not_in_service`; never extends the old trip |
 | DUK-Q5 | State 2/3: the trip has not started; an empty run may pass the trip's later stops | pre-trip: forecast assignment only, no progress or events |
 | DUK-Q6 | `Delay` mixes arrival and departure reference and jumps by the dwell slack; ≤ −30 is garbage; `30xxxx`/`40xxxx` are unsigned | weak constraint spanning both events; values ≤ −30 discarded |
-| DUK-Q7 | `30`/`40` prefixes cannot be stripped to a register number | the prefixed `ID` is the vehicle key |
+| DUK-Q7 | `30`/`40` prefixes cannot be stripped to a register number | the vehicle key names the city: `UL813` for `300813`, `TP315` for `400315` |
 | DUK-Q8 | `20xxx` entries are trains: `ID` names a train, `CISLineID = 0`, `RouteID` = train number | `TripKey(czptt:train_number)`; not a vehicle for circulations |
 | DUK-Q9 | `CISLineID` is an integer without leading zeros | connector pads it to 6 digits |
 | DUK-Q10 | lines missing from the national export (`522588`, `599894`, `626`) | unmatched, shown as such; a static data gap, not a matching problem |
@@ -232,6 +282,12 @@ Each quirk is handled where stated and has a scenario test named after its ID
 | DUK-Q18 | the onboard unit misses a departure: State 3 all through the trip, `TODepartureDT` already the same departure on the next run day, `StationNode` frozen (vehicle 177, 2026-10-10: `582803:206` of 00:54 driven about 3 min late, `TODepartureDT` 2026-10-11 00:54) | running once, after the scheduled start, the source plans the same wall-clock departure on a later day and the vehicle is on the trip's path past the first stop; the source delay stays ignored while it says State 2/3, delays come from GPS. Applies to every source: a vehicle driving its trip is never left without realtime |
 | DUK-Q19 | DPmÚL vehicles never send a pre-trip state: State 0 (running) also while laying over at the terminus under the next trip, on a stand past the static first stop (vehicle 300813, 2026-10-06: `595081:54` of 10:31 from 09:48 on, at Brná 300 m along the path, leaving at 10:31) | before the scheduled start a running state starts the trip only while the vehicle waits at the first stop or once it is seen moving along the path past it; standing beyond the first stop, it waits for its time. Applies to every source: an early departure is observed, never assumed |
 | DUK-Q20 | Teplice night line 119 (`585119`) reports the bus's run as `RouteID` (1–5), not the trip number, and repeats each bus up to 6 times per response with different `qride_tripID` suffixes (`…-10693-3-893` … `-992`, apparently the duty's trips in the operator's numbering). The evening buses never match (Saturday 2026-10-10: runs 3–5 against timetable trips 21/22/25/26); the 03:49/03:52 buses match only because runs 1 and 2 equal trips 1 and 2. MDTP's own GTFS has the line's schedule wrong too | taken literally: `not_in_service`, no realtime. Not handled; reported upstream (via DCÚK to MDTP) |
+| DUK-Q21 | TMD has no city bus: its `ID` is 16-bit, and no `30xxxx`/`40xxxx` vehicle is listed | `dcuk` takes the six-digit IDs of DCÚK's list and nothing else, so no vehicle is in both |
+| DUK-Q22 | TMD's `Delay` is whole minutes; its documentation says seconds (equal to DCÚK's for every common vehicle, 2026-12-09) | read as minutes |
+| DUK-Q23 | an alert lists its lines and stops whatever its weight: the one seen names line 525 for five months over a closure "without a greater restriction" | an incident (`ExtraordinaryList`) informs its stops, else its lines; a planned closure (`LockoutList`) its stops only, since the timetable already has it; a permanent change nothing. Each line and stop counts within its own validity. Never `SEVERE`. An alert informing nothing is only in `/alerts` |
+| DUK-Q24 | TMD's `LineID` is the public number, the last three digits of the CIS line, and two CIS lines can share it (650, 415) | `duk-lines.csv`; an alert informs every line the number names |
+| DUK-Q25 | `CanceledDT` is unexplained: on 2026-12-09 `512439:116` (15:58–16:12) was cancelled from 16:11, `512439:115` (15:44–15:57) from 16:38, both still listed at 19:04. An entry kept overnight would cancel the next day's trip | recorded, live on no feed, until a few weekdays have been recorded |
+| DUK-Q26 | `CanceledDT` and an alert's `BeginDT`/`EndDT` are local times without an offset | read as Prague time |
 
 ## Open questions
 

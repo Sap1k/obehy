@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use obehy_core::config::decode::{
     ByValue, Case, Decode, FactBody, FactGroups, FactSpec, Gate, Guard, Invalid, Match, OrChoice,
-    Required, Root, Rule, Scalar, Selector, ValueRule, ValueSpec,
+    Reader, Required, Root, Rule, Scalar, Selector, ValueRule, ValueSpec,
 };
 use obehy_core::model::{
     Delay, DelayReference, Destination, Fact, Feed, Interval, LineRef, NextPoint, NextStopName,
@@ -32,6 +32,7 @@ use crate::error::PayloadError;
 use crate::krovak::Transformer;
 use crate::normalize::{self, Norm};
 use crate::reader::json::{self, Value};
+use crate::reader::xml;
 use crate::value::{Val, float_int, matches};
 
 /// What a decoder needs besides the body: reception, the policy's clock skew.
@@ -571,6 +572,7 @@ pub type Files<'a> = &'a dyn Fn(&str) -> Result<String, String>;
 #[derive(Debug, Clone)]
 pub struct Mapping {
     pub version: i64,
+    xml: bool,
     root: Option<Root>,
     non_empty: bool,
     json_error: String,
@@ -1132,13 +1134,17 @@ impl Mapping {
         }
         Ok(Mapping {
             version,
+            xml: decode.reader == Reader::Xml,
             root: decode.root,
             non_empty: decode.non_empty,
             json_error: decode
                 .errors
                 .json
                 .clone()
-                .unwrap_or_else(|| "not JSON".into()),
+                .unwrap_or_else(|| match decode.reader {
+                    Reader::Xml => "not XML".into(),
+                    _ => "not JSON".into(),
+                }),
             root_error: decode
                 .errors
                 .root
@@ -1179,7 +1185,10 @@ impl Mapping {
         channel: &str,
         ctx: &Context,
     ) -> Result<Vec<Observation>, PayloadError> {
-        let document = json::parse(body, &self.json_error)?;
+        let document = match self.xml {
+            true => xml::parse(body, &self.json_error)?,
+            false => json::parse(body, &self.json_error)?,
+        };
         match self.root {
             Some(Root::Object) if !document.is_object() => {
                 return Err(PayloadError::new(&self.root_error));
@@ -1190,7 +1199,12 @@ impl Mapping {
             },
             _ => {}
         }
-        let Some(Value::Array(entities)) = lookup(&document, &self.entities) else {
+        let entities = match lookup(&document, &self.entities) {
+            Some(list) if self.xml => xml::items(list),
+            Some(Value::Array(list)) => Some(list.iter().collect()),
+            _ => None,
+        };
+        let Some(entities) = entities else {
             return Err(PayloadError::new(&self.entities_error));
         };
         let mut base: Vec<Option<Val>> = vec![None; self.slots];
@@ -1209,7 +1223,7 @@ impl Mapping {
         let mut out: Vec<(usize, Observation)> = Vec::new();
         let mut selected: Vec<Vec<(usize, Vec<Option<Val>>)>> =
             vec![Vec::new(); self.profiles.len()];
-        'entities: for (item, entity) in entities.iter().enumerate() {
+        'entities: for (item, entity) in entities.into_iter().enumerate() {
             if !entity.is_object() {
                 continue;
             }

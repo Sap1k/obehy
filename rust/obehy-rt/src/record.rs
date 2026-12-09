@@ -83,6 +83,11 @@ fn dpmd(body: &[u8]) -> Result<Filtered, FilterError> {
     connector(obehy_sources::dpmd::recorded, body)
 }
 
+/// TMD's alerts without the files attached to them.
+fn tmd(body: &[u8]) -> Result<Filtered, FilterError> {
+    connector(obehy_sources::tmd::recorded, body)
+}
+
 /// The recorder's filters by name (`record.FILTERS`).
 #[derive(Debug, Clone, Default)]
 pub struct Filters(pub BTreeMap<String, PayloadFilter>);
@@ -94,6 +99,7 @@ impl Filters {
         let filters = BTreeMap::from([
             ("arriva-express".to_owned(), filter(1, arriva_express as _)),
             ("dpmd".to_owned(), filter(1, dpmd as _)),
+            ("tmd".to_owned(), filter(1, tmd as _)),
         ]);
         debug_assert!(
             filters

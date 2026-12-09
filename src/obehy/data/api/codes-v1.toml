@@ -67,7 +67,8 @@ park_and_ride = { group = "facility", icon = "park_and_ride", en = "Park and rid
 # Realtime sources by name, for showing where data came from.
 [sources]
 "pid" = { cs = "PID", en = "PID" }
-"duk" = { cs = "DÚK", en = "DÚK" }
+"duk" = { cs = "DÚK (TMD)", en = "DÚK (TMD)" }
+"dcuk" = { cs = "DCÚK (MHD)", en = "DCÚK (city buses)" }
 "dpmd" = { cs = "DPMD", en = "DPMD" }
 "mpvnet" = { cs = "MPVnet", en = "MPVnet" }
 "arriva-express" = { cs = "Arriva", en = "Arriva" }

@@ -313,6 +313,15 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-09** — DÚK from TMD (SOAP, the new `xml` reader; `docs/sources/duk.md`): buses and
+  trains as before, plus cancelled trips and alerts, both recorded only until a few weekdays have
+  shown what they mean (DUK-Q23, Q25). The city buses stay on DCÚK's list as the source `dcuk`,
+  vehicles named `UL813`/`TP315`; policy v21. TMD's stops matched to ours (3,290 of 3,504,
+  `duk-stops.csv`) for the alerts; migration 0031 lets an alert name our own stop. Pinned corpus
+  streams rewritten (the policy version, the `dcuk` `physical_vehicles` row). fmt, clippy, Rust
+  and Python unit tests pass, a 70 s live recording without errors; database tests skipped. The
+  warm replay of the first start cannot decode the polls archived as `duk` before the switch.
+  Next: the recorded cancellations and alerts.
 - **2026-12-09** — API: boards say where an arrival comes from and the main stops a trip goes by
   (`origin`, `via`); `/stops?q=` ranks by how busy a stop is (`location_mode.calls`, migration
   0030, a few minutes on prod) and takes `near`; trip history counts on time by shown minutes

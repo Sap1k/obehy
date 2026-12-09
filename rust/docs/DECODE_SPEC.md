@@ -42,6 +42,8 @@ the sections below remain the design record.
 ## 1. Per source / channel
 
 ### duk / vehicles (declarative + DUK-Q1)
+From TMD (`reader = "xml"`) since 2026-12-09; as below for DCÚK's list, whose city buses are
+`dcuk / vehicles`.
 ```toml
 [channel.decode]
 version = 4
@@ -362,9 +364,12 @@ Only `document[0]` is read (arriva_express.py:79).
 
 ## 2. Readers, filters, normalizers
 
-Readers: `json` (§4.1), `html` (sz-tabule), `gtfs-rt` (the GTFS-RT code decoders).
+Readers: `json` (§4.1), `xml` (TMD's SOAP, as the values JSON is read as: local names, `nil` is
+null, `true`/`false` booleans, other text strings; `entities` names the list element, whose
+children are the entities), `html` (sz-tabule), `gtfs-rt` (the GTFS-RT code decoders).
 Recorder filters (reader options; byte-identical because sha256 depends on them): `arriva-express`
-(arriva_express.py:44-70), `dpmd` (JS literal reader + `recorded`, dpmd.py:62-222).
+(arriva_express.py:44-70), `dpmd` (JS literal reader + `recorded`, dpmd.py:62-222), `tmd` (alerts
+without their attached files).
 
 | fn | quirk | semantics (replaces) |
 |---|---|---|
@@ -518,7 +523,7 @@ Where the code moved away from the sketch above:
   `moving_bearing` has `needs` (Python reads the arrow only for a position it keeps);
   `mpvnet_record` makes one record value (`rec.kind`, `rec.<n>`).
 - Code decoders: `decoder = "sz-tabule" | "gtfs-rt-vehicles" | "gtfs-rt-alerts" |
-  "pid-infotexts" | "cd-composition"` (ČD under `[lookup.decode]`); `version` is only for
+  "pid-infotexts" | "tmd-extraordinaries" | "cd-composition"` (ČD under `[lookup.decode]`); `version` is only for
   facts. The GTFS-RT ones read `keys`, `gtfs-rt-vehicles` also a plain `feed` and
   `label_attribute`.
 

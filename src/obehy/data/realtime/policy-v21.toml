@@ -9,10 +9,10 @@
 # for every mode: the floor at now per mode, v17 terminals: terminal_radius_m and standing_m,
 # v18 one rule per concept: [journey], constants moved here from the code, v19 MPV net, IREDO and
 # IDSOK trains lead the rail position before SŽ, and keyless inference takes the scheduled time
-# at the next stop, v20 two weeks of history and six hours of rt.observation).
+# at the next stop, v20 two weeks of history and six hours of rt.observation, v21 the city buses as dcuk).
 # Every value is required; code holds no defaults. Per-mode tables need a `default` entry and
 # may override it per route mode (bus, trolleybus, tram, metro, rail, water, cable, funicular).
-policy_version = "20"
+policy_version = "21"
 
 [journey]
 # The key a trip's journey is known by everywhere (history, current state, compositions, the
@@ -243,7 +243,7 @@ cooldown_s = 1800
 # GPS leads the position while fresh, then PID, then the regional maps (operator GPS with times
 # rounded to minutes: MPVNET-Q8, IREDO-Q5); SŽ positions refresh only every few minutes and are
 # coarse.
-position_preference = ["duk", "pid", "mpvnet", "iredo", "idsok", "sz-mapa"]
+position_preference = ["duk", "dcuk", "pid", "mpvnet", "iredo", "idsok", "sz-mapa"]
 position_fresh_s = 120
 position_sigma_m = { default = 20, "sz-mapa" = 150 }
 # SŽ point events are minutes; a crossing from positions further outside loses to them.
