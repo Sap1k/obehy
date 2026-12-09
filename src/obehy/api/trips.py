@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Response
@@ -198,7 +198,8 @@ def trip_history(
         Query(alias="to", description="Its last stop; the journey's last unless after `from`"),
     ] = None,
     include: Annotated[
-        str | None, Query(description="`calls` adds how late each day was at each of its stops")
+        Literal["calls"] | None,
+        Query(description="`calls` adds how late each day was at each of its stops"),
     ] = None,
 ) -> schema.TripHistory:
     realtime_cache(response, limits)

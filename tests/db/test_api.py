@@ -1227,6 +1227,7 @@ def test_a_trips_history_with_how_late_it_was_per_stop(client: TestClient) -> No
     left = {"delay_s": 120, "delay_min": 2, "punctuality": "on_time", "estimated": False}
     arrived = {"delay_s": 60, "delay_min": 1, "punctuality": "on_time", "estimated": True}
     assert day["segment"] == {"start": left, "end": arrived, "worst": left, "calls": None}
+    _get(client, "/trips/jdf:trip:1/history", 422, include="call", **span)
     (whole,) = _get(client, "/trips/jdf:trip:1/history", include="calls", **span)["days"]
     assert whole["segment"]["calls"] == [
         {"location_id": "jdf:stop:1", "name": "Česká Lípa,,aut.nádr.", "delay": left},

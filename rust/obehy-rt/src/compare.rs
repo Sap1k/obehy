@@ -42,8 +42,9 @@
 //!   decimal, then the canonical float rule), vehicles named as the state tables name them;
 //! - after the last poll, the final tick's effects and rows, then the state tables once more.
 //!
-//! Alerts and compositions are not part of the stream: alert channels are not replayed (they do
-//! not pass through the core) and compositions need the lookup broker's database.
+//! Alerts and compositions are not part of the stream: only channels decoded to facts are
+//! replayed (alerts do not pass through the core, a channel without a decoder is only recorded)
+//! and compositions need the lookup broker's database.
 //!
 //! **`--diagnostics`** (output level) adds what the replay report reads, and **`--quality`**
 //! (implies it) also what its quality section reads ([`crate::samples`]). Journeys are journey
@@ -232,7 +233,7 @@ pub fn setup(args: &WindowArgs) -> Result<Setup, String> {
     let selected = manifest::select_channels(&all, &wanted).map_err(|e| e.to_string())?;
     let channels: Vec<Channel> = selected
         .into_iter()
-        .filter(|c| !decoders.is_alert_channel(&c.source, &c.channel))
+        .filter(|c| decoders.decodes_facts(&c.source, &c.channel))
         .collect();
     let parse_day = |t: &str| Date::from_isoformat(t).map_err(|e| e.0);
     let (start, end) = (parse_day(&args.start)?, parse_day(&args.end)?);
@@ -673,4 +674,30 @@ pub fn diff(
         format!("{total} records differ")
     });
     Ok((total == 0, report))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_channels_that_decode_to_facts_are_replayed() {
+        let args = WindowArgs {
+            release: None,
+            start: "2026-12-09".into(),
+            end: "2026-12-09".into(),
+            archive: PathBuf::new(),
+            sources: Some("duk,pid".into()),
+            feeds: "jdf,czptt".into(),
+            manifest: None,
+            since: None,
+            until: None,
+            all_feeds: false,
+            threads: 1,
+        };
+        let window = setup(&args).unwrap().window;
+        let names: Vec<String> = window.channels.iter().map(Channel::name).collect();
+        // Not pid's alerts, nor duk/alerts, which has no decoder yet.
+        assert_eq!(names, ["duk/vehicles", "duk/cancellations", "pid/vehicles"]);
+    }
 }

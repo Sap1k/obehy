@@ -4278,7 +4278,7 @@ export interface operations {
                 /** @description Its last stop; the journey's last unless after `from` */
                 to?: string | null;
                 /** @description `calls` adds how late each day was at each of its stops */
-                include?: string | null;
+                include?: "calls" | null;
             };
             header?: never;
             path: {
