@@ -598,7 +598,7 @@ def test_status_names_the_active_release(client: TestClient) -> None:
     # The newest report of each source of this release (an older release's are not its).
     realtime = {r["source"]: r for r in body["realtime"]}
     assert sorted(realtime) == ["duk", "mpvnet"]
-    assert realtime["duk"]["label"]["cs"] == "DÚK"
+    assert realtime["duk"]["label"]["cs"] == "DÚK (TMD)"
     assert body["realtime_at"] == max(r["last_seen"] for r in body["realtime"])
 
 
@@ -1446,7 +1446,7 @@ def test_boards_and_trips_name_the_vehicle_traits_and_realtime_sources(client: T
     trip = _get(client, "/trips/jdf:trip:1/2026-10-06")
     sources = trip["realtime"]["sources"]
     assert [(s["source"], s["label"]["cs"], s["leads_position"]) for s in sources] == [
-        ("duk", "DÚK", True),
+        ("duk", "DÚK (TMD)", True),
         ("pid", "PID", False),
     ]
     # Stored as the worker's UTC instants, answered in Prague time like every other time.
