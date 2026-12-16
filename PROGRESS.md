@@ -313,6 +313,13 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-16** — MPV net: IDOL, JIKORD and Zlín buses were missing (0 of 436 on prod, ODIS
+  whole): those portals append a 23rd field to bus records and the decoder took exactly 22
+  (MPVNET-Q12). Every layout takes `min_fields` (22, trains 12); decode v5. The worker
+  writes `rt.source_health` again (never written since the Rust port), now with each channel's
+  entities and drops by the missing required value (migration 0032), shown in
+  `/debug/realtime/sources`. Today's four live payloads: 436 buses dropped before, 0 after. fmt,
+  clippy, Rust and Python unit tests, the debug DB tests pass. Next: watch `dropped` after deploy.
 - **2026-12-09** — DÚK from TMD (SOAP, the new `xml` reader; `docs/sources/duk.md`): buses and
   trains as before, plus cancelled trips and alerts, both recorded only until a few weekdays have
   shown what they mean (DUK-Q23, Q25). The city buses stay on DCÚK's list as the source `dcuk`,

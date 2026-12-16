@@ -423,9 +423,9 @@ pub enum Normalizer {
         record: String,
         kind: String,
         category: String,
-        bus: RecordLayout,
+        bus: Box<RecordLayout>,
         city: Option<Box<RecordLayout>>,
-        train: RecordLayout,
+        train: Box<RecordLayout>,
     },
     /// MPVNET-Q6: `min * 60 + s`, negative with the minus group.
     SignedMinSec {
@@ -450,13 +450,15 @@ impl Normalizer {
     }
 }
 
-/// Which records are a kind's: the `kind` field's value and the field count; a bus (or city
-/// bus) also its category and the pattern of its line field.
+/// Which records are a kind's: the `kind` field's value and the field count, exact (`fields`)
+/// or at least (`min_fields`: trailing fields a portal appends are ignored); a bus (or city bus)
+/// also its category and the pattern of its line field.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecordLayout {
     pub t: String,
-    pub fields: usize,
+    pub fields: Option<usize>,
+    pub min_fields: Option<usize>,
     pub category: Option<Scalar>,
     pub line_field: Option<usize>,
     pub line_regex: Option<String>,

@@ -11,7 +11,7 @@ use obehy_core::config::manifest::{self, RECORDER_FILTERS};
 use obehy_core::model::Observation;
 use obehy_core::model::json::facts_to_json;
 use obehy_core::time::{Instant, TimeDelta};
-use obehy_sources::{Decoders, PayloadError, arriva_express, cd, dpmd};
+use obehy_sources::{Decoders, PayloadError, Tally, arriva_express, cd, dpmd};
 use serde_json::{Value, json};
 
 fn repo() -> PathBuf {
@@ -296,4 +296,61 @@ fn close(a: &Value, b: &Value) -> bool {
         }
         _ => a == b,
     }
+}
+
+/// MPVNET-Q12: IDOL, JIKORD and Zlín append a 23rd field to bus records (2026-12-16); the
+/// fields read are the same, so a record with trailing fields decodes as its short form, a
+/// train's as a bus's.
+/// The tally counts every entity and names why one was dropped (a vehicle without a trip has
+/// no record, so no `kind`).
+#[test]
+fn mpvnet_q12_bus_records_with_trailing_fields_decode() {
+    let decoders = decoders();
+    let regional = "500251|251|13|Chlum,obec|0|Chlum,hl.sil.|0|705|Česká Lípa,Stadion|Dubá,aut.nádr.|1|6L29169|0|0|0|0|0|0|0|0|0|0";
+    let city = "14|14|37|Lesní hřbitov|168|Filmové Ateliéry,točna|151|702|Jižní Svahy,Středová|Filmové Ateliéry,točna|0|Ev. č. 243|0|0|0|0|0|0|0|0|0|0";
+    let entity = |cn: &str, cat: i64, cr: &str| {
+        json!({"t": "H", "c": 0, "dm": 0, "ds": "$p0~min.~00~s", "cr": cr, "x": 50.5786,
+               "y": 14.56388, "dt": "16.12.2026", "tm": "11:42:45", "ico": "a_270.png",
+               "cn": cn, "cat": cat})
+    };
+    let train = "Os 3414|V41|3414|Ostrava-Svinov|60|||||Opava východ|1|";
+    let body = |extra: &str| {
+        json!({"transmitters": [
+            {"t": "T", "c": 681, "dm": 1, "ds": "$z1~min.~00~s", "n": "Os 3414",
+             "cr": "České dráhy", "x": 49.82, "y": 18.19, "dt": "16.12.2026", "tm": "11:42:00",
+             "ico": "a_90.png", "cn": format!("{train}{extra}"), "cat": 1},
+            entity(&format!("{regional}{extra}"), 2, "ČSAD Liberec"),
+            entity(&format!("{city}{extra}"), 3, "DSZO"),
+            {"t": "H", "c": 0, "cn": null, "cat": 0, "x": 50.0, "y": 14.0,
+             "dt": "16.12.2026", "tm": "11:42:45", "ico": "a_stoji.png"},
+        ]})
+        .to_string()
+    };
+    let received = Instant::from_isoformat("2026-12-16T10:43:00+00:00").unwrap();
+    let decode = |text: String, tally: &mut Tally| {
+        decoders
+            .decode_tallied(
+                "mpvnet",
+                "zlin",
+                text.as_bytes(),
+                "ff",
+                received,
+                TimeDelta::from_micros(1_200_000_000),
+                None,
+                tally,
+            )
+            .expect("decodes")
+    };
+    let mut before = Tally::default();
+    let mut after = Tally::default();
+    let old = observations(&decode(body(""), &mut before));
+    let new = observations(&decode(body("|0"), &mut after));
+    assert_eq!(new.as_array().unwrap().len(), 3, "{new}");
+    assert_eq!(old, new);
+    assert_eq!(after.entities, 4);
+    assert_eq!(
+        after.dropped.into_iter().collect::<Vec<_>>(),
+        vec![("kind".to_owned(), 1)]
+    );
+    assert_eq!(before.entities, 4);
 }

@@ -270,7 +270,7 @@ reader = "json"
 entities = "transmitters"
 normalize = [
   { fn = "mpvnet_record", quirk = ["MPVNET-Q2", "MPVNET-Q3"], record = "cn", kind_field = "t", category = "cat",
-    bus = { t = "H", fields = 22, cat = 2, line_field = 0, line_regex = '^\d{6}$' }, train = { t = "T", fields = 12 },
+    bus = { t = "H", min_fields = 22, cat = 2, line_field = 0, line_regex = '^\d{6}$' }, train = { t = "T", min_fields = 12 },
     out = "kind", fields_prefix = "rec" },
   { fn = "signed_min_sec", quirk = "MPVNET-Q6", value = "ds", regex = '^\$[zp](-?)(\d+)~min\.~(\d+)~s$', out = "ds_delay" },
 ]
@@ -381,7 +381,7 @@ without their attached files).
 | `stale_body` | DPMD-Q9 | `read_local(stamp.split(".")[0])`; absent or beyond skew → payload gives `[]` (not an error) (dpmd.py:241-243) |
 | `popup_labels` | DPMD-Q2 | `dict(re.findall(r"<br>([^<:]{1,30}): ([^<]*)"))`, last duplicate wins, counts in code points (dpmd.py:262) |
 | `moving_bearing` | DPMD-Q10 | speed `^(\d+) km/h$` on stripped label, `int > 0`; arrow a str with `isdigit` → `float(arrow)`, else absent (dpmd.py:275-278) |
-| `mpvnet_record` | MPVNET-Q2, Q3 | `cn` a str split on `"\|"`; bus: `t == "H"`, 22 fields, `cat == 2` (Python ==), `^\d{6}$` on field 0; optional city: its own layout (`cat == 3`, `^\d{1,3}$`), kind `city`; train: `t == "T"`, 12 fields; else absent (mpvnet.py:72-97) |
+| `mpvnet_record` | MPVNET-Q2, Q3 | `cn` a str split on `"\|"`; bus: `t == "H"`, 22 fields or more (`min_fields`, MPVNET-Q12; `fields` is an exact count), `cat == 2` (Python ==), `^\d{6}$` on field 0; optional city: its own layout (`cat == 3`, `^\d{1,3}$`), kind `city`; train: `t == "T"`, 12 fields or more; else absent (mpvnet.py:72-97) |
 | `signed_min_sec` | MPVNET-Q6 | `min*60 + s`, negated with the `-` group; `-0` → 0 (mpvnet.py:137-144) |
 
 Time conventions (mapping level): `iso`, `iso_local_digits` (ARRIVA-Q1), `local:<layout>`

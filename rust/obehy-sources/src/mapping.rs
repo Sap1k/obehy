@@ -35,6 +35,29 @@ use crate::reader::json::{self, Value};
 use crate::reader::xml;
 use crate::value::{Val, float_int, matches};
 
+/// What became of a payload's entities: how many there were, and how many were dropped, by the
+/// required value they lacked (`no profile` when no profile took them). Entities a `skip` or
+/// `keep` filters out are neither: the manifest meant them to go.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Tally {
+    pub entities: u64,
+    pub dropped: std::collections::BTreeMap<String, u64>,
+}
+
+impl Tally {
+    fn drop_for(&mut self, why: &str) {
+        *self.dropped.entry(why.to_owned()).or_default() += 1;
+    }
+
+    /// Another payload's tally added to this one.
+    pub fn add(&mut self, other: &Tally) {
+        self.entities += other.entities;
+        for (why, n) in &other.dropped {
+            *self.dropped.entry(why.clone()).or_default() += n;
+        }
+    }
+}
+
 /// What a decoder needs besides the body: reception, the policy's clock skew.
 #[derive(Debug, Clone, Copy)]
 pub struct Context {
@@ -427,6 +450,8 @@ enum CValue {
 
 #[derive(Debug, Clone)]
 struct CSlot {
+    /// The value's name: a missing required value names the drop in the [`Tally`].
+    name: Arc<str>,
     slot: usize,
     value: CValue,
     required: Required,
@@ -765,6 +790,7 @@ impl Compiler<'_> {
         };
         let slot = self.define(name);
         Ok(CSlot {
+            name: Arc::from(name),
             slot,
             value,
             required: spec.required,
@@ -1185,6 +1211,19 @@ impl Mapping {
         channel: &str,
         ctx: &Context,
     ) -> Result<Vec<Observation>, PayloadError> {
+        self.decode_tallied(body, sha256, source, channel, ctx, &mut Tally::default())
+    }
+
+    /// [`Mapping::decode`], counting its entities and drops into `tally`.
+    pub fn decode_tallied(
+        &self,
+        body: &[u8],
+        sha256: &str,
+        source: &str,
+        channel: &str,
+        ctx: &Context,
+        tally: &mut Tally,
+    ) -> Result<Vec<Observation>, PayloadError> {
         let document = match self.xml {
             true => xml::parse(body, &self.json_error)?,
             false => json::parse(body, &self.json_error)?,
@@ -1224,13 +1263,16 @@ impl Mapping {
         let mut selected: Vec<Vec<(usize, Vec<Option<Val>>)>> =
             vec![Vec::new(); self.profiles.len()];
         'entities: for (item, entity) in entities.into_iter().enumerate() {
+            tally.entities += 1;
             if !entity.is_object() {
+                tally.drop_for("not an object");
                 continue;
             }
             let mut slots = base.clone();
             for (index, cs) in self.values.iter().enumerate() {
                 let found = self.evaluate(&cs.value, entity, &slots, ctx)?;
                 if found.missing(cs.required) {
+                    tally.drop_for(&cs.name);
                     continue 'entities;
                 }
                 found.store(&mut slots, cs.slot);
@@ -1241,6 +1283,7 @@ impl Mapping {
             let Some(p) = self.profiles.iter().position(|p| {
                 all_match(&slots, &p.when) && p.require.iter().all(|r| get(&slots, r).is_some())
             }) else {
+                tally.drop_for("no profile");
                 continue;
             };
             if self.profiles[p].select.is_some() {

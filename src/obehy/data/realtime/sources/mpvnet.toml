@@ -83,7 +83,7 @@ headers = { content-type = "application/json; charset=UTF-8", origin = "https://
 # How every portal's payload becomes facts (Rust worker; docs/RUST_PORT.md "Config-driven
 # sources"); the observation's channel is the portal's.
 [decode.portal]
-version = 4
+version = 5
 reader = "json"
 entities = "transmitters"
 errors = { entities = "payload lacks transmitters" }
@@ -110,7 +110,7 @@ fact = [
 cn = { path = "cn", as = "text" }
 t = { path = "t", as = "raw" }
 cat = { path = "cat", as = "raw" }
-rec = { fn = "mpvnet_record", quirk = ["MPVNET-Q2", "MPVNET-Q3"], record = "cn", kind = "t", category = "cat", bus = { t = "H", fields = 22, category = 2, line_field = 0, line_regex = '^\d{6}$' }, city = { t = "H", fields = 22, category = 3, line_field = 0, line_regex = '^\d{1,3}$' }, train = { t = "T", fields = 12 } }
+rec = { fn = "mpvnet_record", quirk = ["MPVNET-Q2", "MPVNET-Q3", "MPVNET-Q12"], record = "cn", kind = "t", category = "cat", bus = { t = "H", min_fields = 22, category = 2, line_field = 0, line_regex = '^\d{6}$' }, city = { t = "H", min_fields = 22, category = 3, line_field = 0, line_regex = '^\d{1,3}$' }, train = { t = "T", min_fields = 12 } }
 kind = { from = "rec.kind", required = true }
 plate = { from = "rec.11", as = "trimmed", when = { kind = "bus" }, required = true }
 trip = { from = "rec.2", as = "digits", required = true }

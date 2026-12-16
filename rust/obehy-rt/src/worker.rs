@@ -30,6 +30,7 @@
 pub mod command;
 pub mod core_loop;
 pub mod handler;
+pub mod health;
 pub mod loads;
 pub mod memory;
 pub mod order;
@@ -65,6 +66,7 @@ use crate::store::StoreError;
 use crate::store::vehicles::physical_rows;
 use core_loop::{CoreSetup, Message, Reply, run_core};
 use handler::{PollHandler, Shared};
+use health::{Health, run_health};
 use loads::active_loads;
 use order::Sequencer;
 use schema::check_schema;
@@ -248,6 +250,7 @@ pub async fn run_worker<F: Fetcher>(
         true => Some(connect(&config, "alerts").await?),
         false => None,
     };
+    let health = Arc::new(Health::default());
     let stats: IndexMap<String, ChannelStats> = options
         .channels
         .iter()
@@ -264,6 +267,7 @@ pub async fn run_worker<F: Fetcher>(
         sequencer: Arc::clone(&sequencer),
         ready: ready.clone(),
         alerts,
+        health: Arc::clone(&health),
         log: Arc::clone(&log),
     });
     let demand = if options.channels.iter().any(|c| c.demand.is_some()) {
@@ -276,6 +280,8 @@ pub async fn run_worker<F: Fetcher>(
     };
 
     let mut helpers: JoinSet<()> = JoinSet::new();
+    // Not a helper: when the worker stops it writes the open minutes before it ends.
+    let mut health_task: Option<tokio::task::JoinHandle<()>> = None;
     if !options.once {
         let every_s = options.policy.emit.tick_s;
         {
@@ -293,6 +299,22 @@ pub async fn run_worker<F: Fetcher>(
                     stop.set();
                 }
             });
+        }
+        {
+            let client = connect(&config, "source health").await?;
+            let (health, clock, stop, log_to) = (
+                Arc::clone(&health),
+                Arc::clone(&options.clock),
+                stop.clone(),
+                Arc::clone(&log),
+            );
+            health_task = Some(tokio::spawn(async move {
+                if let Err(error) =
+                    run_health(client, health, clock, stop, Arc::clone(&log_to)).await
+                {
+                    log_to(&format!("source health: {error}"));
+                }
+            }));
         }
         helpers.spawn(summaries(
             core.clone(),
@@ -388,6 +410,9 @@ pub async fn run_worker<F: Fetcher>(
         .map_err(|_| WorkerError::Other("the core thread panicked".into()))?;
     stop.set();
     helpers.abort_all();
+    if let Some(task) = health_task {
+        let _ = task.await;
+    }
     for (name, channel_stats) in handler.stats.lock().expect("stats").iter() {
         log(&channel_stats.line(name));
     }

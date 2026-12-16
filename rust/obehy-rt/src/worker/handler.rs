@@ -19,17 +19,18 @@ use obehy_core::alerts::Alert;
 use obehy_core::config::Channel;
 use obehy_core::model::Observation;
 use obehy_core::time::{Instant, TimeDelta};
-use obehy_sources::Decoders;
+use obehy_sources::{Decoders, Tally};
 use serde_json::Value;
 use tokio_postgres::Client;
 
 use super::core_loop::{Message, Reply};
+use super::health::{Health, Polled};
 use super::order::Sequencer;
 use crate::archive::{ArchiveWriter, Poll};
 use crate::logs::Log;
 use crate::phases::Phases;
 use crate::record::{ChannelStats, Filters, archive_poll};
-use crate::replay::{Payload, decode_payload};
+use crate::replay::{Payload, decode_payload_tallied};
 use crate::scheduler::{HandlerError, OnPoll, Stop};
 use crate::store::alerts::write_alerts;
 
@@ -58,6 +59,8 @@ pub struct PollHandler {
     pub ready: Stop,
     /// The alerts' own connection (warm replay and the writer use theirs meanwhile).
     pub alerts: Option<Client>,
+    /// Each channel's polls by minute (`rt.source_health`).
+    pub health: Arc<Health>,
     pub log: Log,
 }
 
@@ -125,7 +128,27 @@ impl PollHandler {
                 &*self.log,
             )
         })?;
-        let decoded = phases.time("decode", || self.decode(channel, poll, sha256, body));
+        let mut tally = Tally::default();
+        let mut undecodable = false;
+        let decoded = phases.time("decode", || {
+            self.decode(channel, poll, sha256, body, &mut tally, &mut undecodable)
+        });
+        let rows = match &decoded {
+            Decoded::Facts(observations) => observations.len(),
+            Decoded::Alerts(alerts) => alerts.len(),
+            Decoded::Nothing => 0,
+        };
+        self.health.poll(
+            &channel.source,
+            &channel.channel,
+            poll.received_at,
+            Polled {
+                lag: poll.received_at - poll.requested_at,
+                failed: !poll.ok() || undecodable,
+                rows,
+                tally: &tally,
+            },
+        );
         let mut total = self.phases.lock().expect("phases");
         for (name, cpu) in &phases.cpu_s {
             total.add(name, *cpu, phases.wall_s[name]);
@@ -139,9 +162,12 @@ impl PollHandler {
         poll: &Poll,
         sha256: Option<String>,
         body: Option<Vec<u8>>,
+        tally: &mut Tally,
+        failed: &mut bool,
     ) -> Decoded {
         let (source, name) = (&channel.source, &channel.channel);
-        let undecodable = |message: &str| {
+        let mut undecodable = |message: &str| {
+            *failed = true;
             (self.log)(&format!(
                 "{}: undecodable payload: {message}",
                 channel.name()
@@ -175,7 +201,7 @@ impl PollHandler {
             received_at: poll.received_at,
             request: request.as_ref(),
         };
-        match decode_payload(&self.decoders, channel, &payload, self.skew, false) {
+        match decode_payload_tallied(&self.decoders, channel, &payload, self.skew, false, tally) {
             Ok(observations) => Decoded::Facts(observations),
             Err(error) => {
                 undecodable(&error.message);

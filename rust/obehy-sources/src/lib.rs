@@ -24,4 +24,5 @@ pub mod tmd;
 pub mod value;
 
 pub use error::PayloadError;
+pub use mapping::Tally;
 pub use registry::{Decoder, Decoders};

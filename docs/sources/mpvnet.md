@@ -8,7 +8,9 @@ Buses are live on jdf since 2026-10-12, after a day of capture settled the delay
 replayed clean (see Replay). Trains are live on czptt since 2026-11-21: their positions are the
 operators' GPS (MPVNET-Q8). City buses of DPO and DSZO, dropped until then, are bound since
 2026-11-21 by keyless inference on their line, destination and next stop's scheduled time
-(MPVNET-Q3). Terms of use are still to be recorded.
+(MPVNET-Q3). From about 2026-12 IDOL, JIKORD and Zlín append a 23rd field to bus records; the
+decoder dropped those buses unlogged until 2026-12-16 (MPVNET-Q12). Terms of use are still to be
+recorded.
 
 MPV net runs the public vehicle maps of several regional integrated systems on one piece of
 software. Each portal is one channel of this source:
@@ -68,7 +70,7 @@ Storage at 15 s: about 46 KB per round of four polls, about 270 MB a day.
 | `n` | `Sp 1815` | trains only: category and number |
 | `cn` | pipe-separated | the trip record (MPVNET-Q2), below |
 
-`cn` for a bus (22 fields):
+`cn` for a bus (22 fields; 23 on IDOL, JIKORD and Zlín since about 2026-12, MPVNET-Q12):
 
 | # | Example | Meaning |
 |---|---|---|
@@ -83,7 +85,7 @@ Storage at 15 s: about 46 KB per round of four polls, about 270 MB a day.
 | 8, 9 | `Świeradów-Zdrój,…`, `Liberec,aut.nádr.` | first and last stop of the trip |
 | 10 | `0` / `1` | unknown flag |
 | 11 | `6SJ4698`, `Ev. č. 226` | licence plate, or fleet number for city buses |
-| 12–21 | `0` | flags, almost always 0 |
+| 12–21 (22) | `0` | flags, almost always 0 |
 
 `cn` for a train (12 fields): `Sp 1815 | V41 | 1815 | <last station> | <delay s> | | | | |
 <destination> | ±1 | `. Field 2 is the train number. Field 4 is the delay in seconds, always
@@ -167,6 +169,7 @@ names in fields 3 and 5 match the trip's calls for 96 % and 94 %):
 | MPVNET-Q8 | a train's `dt`/`tm` is rounded to whole minutes by the operator's on-board unit (sometimes the time of an older event); the position is the operator's GPS, finer than SŽ's; trains have no unit identity | the train number is its vehicle key; positions older than the skew are dropped; live since 2026-11-21, ranked after DÚK and PID and before `sz-mapa` in `rail.position_preference` (policy v19) |
 | MPVNET-Q10 | city bus stop names leave out the town and often the district: `Křižíkova`, `Mor. Ostrava,Plynárny`, `Svinov,mosty` for JDF `Ostrava,Mor.Ostrava,Křižíkova`, `Ostrava,Mor.Ostrava,Plynárny`, `Ostrava,Svinov,mosty` (Otrokovice names keep their town) | the city facts are `townless`: a name matches a stop whose whole name, or name from any comma on, is the same (`names::spellings`). On a 2026-10-12 sample of 19,386 city names against release `20261014T065758Z`: 1,372 whole, 17,424 one suffix, 217 suffixes of several stops, 373 none (`Nová huť již.brána`, `Náměstí Ostrava-Jih`: abbreviated or worded differently) |
 | MPVNET-Q11 | a city bus's destination (field 9) is often its line's terminal, not its trip's: DPO line 22 buses running to most M.Sýkory name Hraničník, and the name stays the same from one trip to the next | the next stop's scheduled time names the trip among all of the line's trips, whatever the destination; it also ends a binding when it names another trip (otherwise a binding lasts while line and destination stay the same). The destination filters candidates only when the time names no single trip |
+| MPVNET-Q12 | IDOL, JIKORD and Zlín bus records (regional and DSZO city) grew a 23rd field, a trailing flag (`0` in all 436 records of 2026-12-16 11:43); fields 0–11 are as before, and ODIS still sends 22. The decoder took exactly 22 fields, so from the change until 2026-12-16 those portals' buses decoded to nothing, unlogged: prod showed none of them while ODIS was whole | every layout takes at least its fields (`min_fields`: 22 for buses and city buses, 12 for trains) and ignores the rest, so a field appended later costs nothing. Each channel's entities and the drops by the required value they lacked are in `rt.source_health` (`/debug/realtime/sources`), so the next change shows as a jump in `dropped` |
 | MPVNET-Q9 | a bus's `ds` lags its current delay: it often still shows field 4, the delay at the last stop, while field 6 has moved on (bus 5L53480 on `670951:3`, 2026-10-12 06:03–06:04 UTC: field 6 191 → 182 → 169 s, `ds` 174 s throughout) | the bus delay is field 6; `ds` is used for trains only, where it equals field 4 |
 
 ## Open questions

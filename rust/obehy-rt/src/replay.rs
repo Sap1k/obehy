@@ -21,7 +21,7 @@ use obehy_core::model::{Effect, Feed, Observation};
 use obehy_core::runner::{Loads, Phases, RunError, Runner, Ticks};
 use obehy_core::time::{Instant, TimeDelta, next_multiple};
 
-use obehy_sources::{Decoders, PayloadError};
+use obehy_sources::{Decoders, PayloadError, Tally};
 use serde_json::{Map, Value};
 
 use crate::compare::{Window, merged_polls};
@@ -216,7 +216,27 @@ pub fn decode_payload(
     skew: TimeDelta,
     all_feeds: bool,
 ) -> Result<Vec<Arc<Observation>>, PayloadError> {
-    let observations = decoders.decode(
+    decode_payload_tallied(
+        decoders,
+        channel,
+        payload,
+        skew,
+        all_feeds,
+        &mut Tally::default(),
+    )
+}
+
+/// [`decode_payload`], counting a declarative decode's entities and drops into `tally` (the
+/// worker's `rt.source_health`).
+pub fn decode_payload_tallied(
+    decoders: &Decoders,
+    channel: &Channel,
+    payload: &Payload<'_>,
+    skew: TimeDelta,
+    all_feeds: bool,
+    tally: &mut Tally,
+) -> Result<Vec<Arc<Observation>>, PayloadError> {
+    let observations = decoders.decode_tallied(
         &channel.source,
         &channel.channel,
         payload.body,
@@ -224,6 +244,7 @@ pub fn decode_payload(
         payload.received_at,
         skew,
         payload.request,
+        tally,
     )?;
     Ok(observations
         .into_iter()

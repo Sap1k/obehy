@@ -110,6 +110,7 @@ fn handler(archive: &Path, decoders: Arc<Decoders>) -> (Arc<PollHandler>, Receiv
         sequencer: Arc::new(Sequencer::new()),
         ready: Stop::new(),
         alerts: None,
+        health: Arc::new(Default::default()),
         log: Arc::new(|_: &str| {}),
     };
     (Arc::new(handler), messages)

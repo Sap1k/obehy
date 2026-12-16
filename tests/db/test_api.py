@@ -1361,6 +1361,28 @@ def test_debug_shows_a_journey_and_its_parts(client: TestClient) -> None:
     assert [h["action"] for h in release["history"]] == ["activate"]
 
 
+def test_debug_sources_sum_each_channels_minutes_and_drops(
+    client: TestClient, connection: psycopg.Connection
+) -> None:
+    # MPVNET-Q12: a portal's format change shows as entities dropped for lack of a value.
+    connection.execute(
+        "INSERT INTO rt.source_health (source, channel, minute, polls, errors, rows, lag_ms,"
+        " entities, dropped) VALUES"
+        " ('mpvnet', 'idol', date_trunc('minute', now()) - interval '2 minutes', 4, 0, 50,"
+        "  120, 170, '{\"kind\": 117}'),"
+        " ('mpvnet', 'idol', date_trunc('minute', now()) - interval '1 minute', 4, 1, 52,"
+        '  80, 172, \'{"kind": 118, "plate": 1}\'),'
+        " ('mpvnet', 'odis', date_trunc('minute', now()) - interval '1 minute', 4, 0, 440,"
+        "  90, 447, '{}')"
+    )
+    channels = _get(client, "/debug/realtime/sources")["channels"]
+    assert [
+        (c["channel"], c["polls"], c["errors"], c["rows"], c["max_lag_ms"], c["entities"])
+        for c in channels
+    ] == [("idol", 8, 1, 102, 120, 342), ("odis", 4, 0, 440, 90, 447)]
+    assert [c["dropped"] for c in channels] == [{"kind": 235, "plate": 1}, {}]
+
+
 def test_debug_shows_why_a_vehicle_is_what_it_is(client: TestClient) -> None:
     body = _get(client, "/debug/vehicles/duk:1001")
     assert sorted((r["source"], r["bound_by"]) for r in body["reports"]) == [

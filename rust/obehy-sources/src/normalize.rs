@@ -18,9 +18,25 @@ use crate::value::Val;
 #[derive(Debug, Clone)]
 pub(crate) struct Layout {
     t: String,
-    fields: usize,
+    fields: FieldCount,
     category: Option<Scalar>,
     line: Option<(usize, Regex)>,
+}
+
+/// How many fields a record layout takes.
+#[derive(Debug, Clone, Copy)]
+enum FieldCount {
+    Exactly(usize),
+    AtLeast(usize),
+}
+
+impl FieldCount {
+    fn admits(self, n: usize) -> bool {
+        match self {
+            FieldCount::Exactly(want) => n == want,
+            FieldCount::AtLeast(least) => n >= least,
+        }
+    }
 }
 
 /// A compiled value normalizer.
@@ -56,9 +72,9 @@ pub(crate) enum Norm {
         record: Ref,
         kind: Ref,
         category: Ref,
-        bus: Layout,
+        bus: Box<Layout>,
         city: Option<Box<Layout>>,
-        train: Layout,
+        train: Box<Layout>,
     },
     SignedMinSec {
         value: Ref,
@@ -72,9 +88,18 @@ fn layout(c: &RecordLayout) -> Result<Layout, CompileError> {
         (None, None) => None,
         _ => return Err(CompileError("line_field and line_regex go together".into())),
     };
+    let fields = match (c.fields, c.min_fields) {
+        (Some(n), None) => FieldCount::Exactly(n),
+        (None, Some(n)) => FieldCount::AtLeast(n),
+        _ => {
+            return Err(CompileError(
+                "a record layout takes fields or min_fields".into(),
+            ));
+        }
+    };
     Ok(Layout {
         t: c.t.clone(),
-        fields: c.fields,
+        fields,
         category: c.category.clone(),
         line,
     })
@@ -145,9 +170,9 @@ pub(crate) fn compile(
             record: c.reference(record)?,
             kind: c.reference(kind)?,
             category: c.reference(category)?,
-            bus: layout(bus)?,
+            bus: Box::new(layout(bus)?),
             city: city.as_deref().map(layout).transpose()?.map(Box::new),
-            train: layout(train)?,
+            train: Box::new(layout(train)?),
         },
         Normalizer::SignedMinSec { value, regex, .. } => Norm::SignedMinSec {
             value: c.reference(value)?,
@@ -265,7 +290,7 @@ pub(crate) fn evaluate(
             let fits = |layout: &Layout| {
                 kind.as_deref()
                     .is_some_and(|k| k.equals(&Scalar::Text(layout.t.clone())))
-                    && fields.len() == layout.fields
+                    && layout.fields.admits(fields.len())
                     && layout
                         .category
                         .as_ref()

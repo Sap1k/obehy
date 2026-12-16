@@ -19,7 +19,7 @@ use obehy_core::time::{Instant, TimeDelta};
 use crate::error::PayloadError;
 use crate::gtfs_rt_alerts::AlertFeed;
 use crate::gtfs_rt_vehicles::VehicleFeed;
-use crate::mapping::{CompileError, Context, Files, Mapping};
+use crate::mapping::{CompileError, Context, Files, Mapping, Tally};
 use crate::reader::json::Value;
 use crate::tmd::Extraordinaries;
 use crate::{pid_infotexts, sz_tabule};
@@ -171,12 +171,41 @@ impl Decoders {
         max_clock_skew: TimeDelta,
         request: Option<&Value>,
     ) -> Result<Vec<Observation>, PayloadError> {
+        let mut tally = Tally::default();
+        self.decode_tallied(
+            source,
+            channel,
+            body,
+            sha256,
+            received_at,
+            max_clock_skew,
+            request,
+            &mut tally,
+        )
+    }
+
+    /// [`Decoders::decode`], counting a declarative decode's entities and drops into `tally`
+    /// (other decoders leave it as it is).
+    #[allow(clippy::too_many_arguments)]
+    pub fn decode_tallied(
+        &self,
+        source: &str,
+        channel: &str,
+        body: &[u8],
+        sha256: &str,
+        received_at: Instant,
+        max_clock_skew: TimeDelta,
+        request: Option<&Value>,
+        tally: &mut Tally,
+    ) -> Result<Vec<Observation>, PayloadError> {
         let ctx = Context {
             received_at,
             max_clock_skew,
         };
         match self.get(source, channel) {
-            Some(Decoder::Mapping(m)) => m.decode(body, sha256, source, channel, &ctx),
+            Some(Decoder::Mapping(m)) => {
+                m.decode_tallied(body, sha256, source, channel, &ctx, tally)
+            }
             Some(Decoder::GtfsRtVehicles(v)) => v.decode(body, sha256, source, channel, &ctx),
             Some(Decoder::SzTabule { version }) => {
                 sz_tabule::decode(body, sha256, received_at, request, *version)

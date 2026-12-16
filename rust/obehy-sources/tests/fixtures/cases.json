@@ -1441,7 +1441,7 @@
 "feed": "jdf",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:27:36+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"6L19269\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"500459:105\"},{\"t\":\"vehicle_attribute\",\"a\":\"licence_plate\",\"value\":\"6L19269\"},{\"t\":\"position\",\"lat\":50.68153,\"lon\":14.63543,\"bearing\":0.0},{\"t\":\"delay\",\"s\":216,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1464,7 +1464,7 @@
 "feed": "czptt",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:26:25+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"train:6615\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"6615\"},{\"t\":\"position\",\"lat\":50.75916,\"lon\":15.047535,\"bearing\":null},{\"t\":\"delay\",\"s\":-238,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1487,7 +1487,7 @@
 "feed": "czptt",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:26:25+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"train:6615\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"6615\"},{\"t\":\"position\",\"lat\":50.75916,\"lon\":15.047535,\"bearing\":null},{\"t\":\"delay\",\"s\":0,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1510,7 +1510,7 @@
 "feed": "czptt",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:26:25+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"train:6615\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"6615\"},{\"t\":\"position\",\"lat\":50.75916,\"lon\":15.047535,\"bearing\":null},{\"t\":\"delay\",\"s\":-25,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1533,7 +1533,7 @@
 "feed": "jdf",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:27:36+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"6L19269\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"500459:105\"},{\"t\":\"vehicle_attribute\",\"a\":\"licence_plate\",\"value\":\"6L19269\"},{\"t\":\"position\",\"lat\":50.68153,\"lon\":14.63543,\"bearing\":0.0},{\"t\":\"delay\",\"s\":191,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1556,7 +1556,7 @@
 "feed": "jdf",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:27:36+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"6L19269\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"500459:105\"},{\"t\":\"vehicle_attribute\",\"a\":\"licence_plate\",\"value\":\"6L19269\"},{\"t\":\"position\",\"lat\":50.68153,\"lon\":14.63543,\"bearing\":0.0},{\"t\":\"delay\",\"s\":-25,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1579,7 +1579,7 @@
 "feed": "jdf",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:27:36+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"6L19269\"},{\"t\":\"trip_key\",\"ns\":\"cis:line_trip\",\"key\":\"500459:105\"},{\"t\":\"vehicle_attribute\",\"a\":\"licence_plate\",\"value\":\"6L19269\"},{\"t\":\"position\",\"lat\":50.68153,\"lon\":14.63543,\"bearing\":0.0}]}"
 }
 ]
@@ -1613,7 +1613,7 @@
 "feed": "czptt",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": "2026-10-11T15:26:25+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"train:6615\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"6615\"},{\"t\":\"position\",\"lat\":50.75916,\"lon\":15.047535,\"bearing\":null},{\"t\":\"delay\",\"s\":-180,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -1636,7 +1636,7 @@
 "feed": "czptt",
 "received_at": "2026-10-11T15:27:55+00:00",
 "observed_at": null,
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"train:6615\"},{\"t\":\"trip_key\",\"ns\":\"czptt:train_number\",\"key\":\"6615\"},{\"t\":\"delay\",\"s\":-180,\"ref\":\"unknown\"}]}"
 }
 ]
@@ -5346,7 +5346,7 @@
 "feed": "jdf",
 "received_at": "2026-10-12T05:30:09+00:00",
 "observed_at": "2026-10-12T05:29:40+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"DPO:7136\"},{\"t\":\"line_ref\",\"ns\":\"cis:line\",\"value\":\"915049\"},{\"t\":\"destination\",\"name\":\"Michálkovice\",\"townless\":true},{\"t\":\"next_stop_name\",\"name\":\"Svinov,mosty\",\"scheduled\":\"2026-10-12T05:30:00+00:00\",\"townless\":true},{\"t\":\"vehicle_attribute\",\"a\":\"fleet_number\",\"value\":\"7136\"},{\"t\":\"position\",\"lat\":49.82982,\"lon\":18.18885,\"bearing\":270.0},{\"t\":\"delay\",\"s\":148,\"ref\":\"unknown\"}]}"
 },
 {
@@ -5357,7 +5357,7 @@
 "feed": "jdf",
 "received_at": "2026-10-12T05:30:09+00:00",
 "observed_at": "2026-10-12T05:29:35+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"DPO:1758\"},{\"t\":\"line_ref\",\"ns\":\"cis:line\",\"value\":\"915007\"},{\"t\":\"destination\",\"name\":\"Poruba,Vřesinská\",\"townless\":true},{\"t\":\"vehicle_attribute\",\"a\":\"fleet_number\",\"value\":\"1758\"},{\"t\":\"position\",\"lat\":49.82268,\"lon\":18.158228,\"bearing\":180.0},{\"t\":\"delay\",\"s\":0,\"ref\":\"unknown\"}]}"
 },
 {
@@ -5368,7 +5368,7 @@
 "feed": "jdf",
 "received_at": "2026-10-12T05:30:09+00:00",
 "observed_at": "2026-10-12T05:29:45+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"DSZO:418\"},{\"t\":\"line_ref\",\"ns\":\"cis:line\",\"value\":\"826055\"},{\"t\":\"destination\",\"name\":\"Otrokovice,Štěrkoviště\",\"townless\":true},{\"t\":\"next_stop_name\",\"name\":\"Otrokovice,Pošta\",\"scheduled\":\"2026-10-12T05:30:00+00:00\",\"townless\":true},{\"t\":\"vehicle_attribute\",\"a\":\"fleet_number\",\"value\":\"418\"},{\"t\":\"position\",\"lat\":49.201256,\"lon\":17.535856,\"bearing\":330.0},{\"t\":\"delay\",\"s\":45,\"ref\":\"unknown\"}]}"
 },
 {
@@ -5379,7 +5379,7 @@
 "feed": "jdf",
 "received_at": "2026-10-12T05:30:09+00:00",
 "observed_at": "2026-10-12T05:29:42+00:00",
-"decoder_version": 4,
+"decoder_version": 5,
 "facts": "{\"v\":5,\"facts\":[{\"t\":\"vehicle_key\",\"id\":\"DSZO:226\"},{\"t\":\"line_ref\",\"ns\":\"cis:line\",\"value\":\"825004\"},{\"t\":\"destination\",\"name\":\"Podhoří,točna\",\"townless\":true},{\"t\":\"next_stop_name\",\"name\":\"Kostelec,střed\",\"scheduled\":\"2026-10-12T05:29:00+00:00\",\"townless\":true},{\"t\":\"vehicle_attribute\",\"a\":\"fleet_number\",\"value\":\"226\"},{\"t\":\"position\",\"lat\":49.267105,\"lon\":17.705526,\"bearing\":180.0},{\"t\":\"delay\",\"s\":162,\"ref\":\"unknown\"}]}"
 }
 ]
