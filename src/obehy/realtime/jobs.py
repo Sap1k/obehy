@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import shutil
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -21,7 +21,7 @@ import psycopg
 from psycopg import sql
 
 from obehy.realtime.disk_guard import GB, next_step
-from obehy.realtime_config import PolicyValues, instant, local_date
+from obehy.realtime_config import PolicyValues, Source, instant, load_sources, local_date
 
 HISTORY_TABLES = (
     "journey",
@@ -80,15 +80,15 @@ def archive_sources(root: Path) -> list[str]:
     return sorted(directory.name for directory in root.glob("*") if directory.is_dir())
 
 
-def prune_archive(root: Path, before: date, source: str = "*") -> list[Path]:
-    """Delete the raw archive's day directories of every channel of `source` (every source by
-    default) older than `before`; returns them.
+def prune_archive(root: Path, before: date, source: str = "*", channel: str = "*") -> list[Path]:
+    """Delete the raw archive's day directories of `channel` of `source` (every channel of every
+    source by default) older than `before`; returns them.
 
     Only `<root>/<source>/<channel>/<YYYY-MM-DD>` directories are touched.
     """
 
     pruned: list[Path] = []
-    for directory in sorted(root.glob(f"{source}/*/*")):
+    for directory in sorted(root.glob(f"{source}/{channel}/*")):
         try:
             day = date.fromisoformat(directory.name)
         except ValueError:
@@ -203,20 +203,38 @@ def hourly(
 
 
 def nightly(
-    connection: psycopg.Connection[Any], archive: Path, policy: PolicyValues, now: datetime
+    connection: psycopg.Connection[Any],
+    archive: Path,
+    policy: PolicyValues,
+    now: datetime,
+    sources: Sequence[Source] | None = None,
 ) -> Iterator[str]:
     """Drop the history days past the retention (with their compositions), the alerts and
     lookup requests past the longest raw archive window, and each source's raw archive days
-    past its own; yields what it did."""
+    past its own (a channel's own `raw_days` in its manifest first); yields what it did."""
 
+    own = {s.source: dict(s.raw_days) for s in (load_sources() if sources is None else sources)}
     kept = local_date(instant(now)) - timedelta(days=policy.retention.history_days)
     dropped = drop_history(connection, kept)
     yield f"dropped {len(dropped)} history days before {kept}"
     # Alerts and lookup requests outlive the raw archive's shorter windows.
-    withdrawn = now - timedelta(days=policy.retention.longest_raw_days)
+    longest = max(
+        [policy.retention.longest_raw_days, *(d for c in own.values() for d in c.values())]
+    )
+    withdrawn = now - timedelta(days=longest)
     yield f"deleted {prune_alerts(connection, withdrawn)} alerts withdrawn before {withdrawn}"
     yield f"deleted {prune_lookups(connection, withdrawn)} lookup requests before {withdrawn}"
     for source in archive_sources(archive):
+        channels = own.get(source, {})
         cutoff = now.date() - timedelta(days=policy.retention.raw_days(source))
-        pruned = prune_archive(archive, cutoff, source)
+        pruned = [
+            path
+            for directory in sorted((archive / source).glob("*"))
+            if directory.name not in channels
+            for path in prune_archive(archive, cutoff, source, directory.name)
+        ]
         yield f"deleted {len(pruned)} raw archive days of {source} before {cutoff}"
+        for channel, days in sorted(channels.items()):
+            cutoff = now.date() - timedelta(days=days)
+            pruned = prune_archive(archive, cutoff, source, channel)
+            yield f"deleted {len(pruned)} raw archive days of {source}/{channel} before {cutoff}"

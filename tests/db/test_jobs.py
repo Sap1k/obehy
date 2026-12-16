@@ -96,7 +96,12 @@ def test_nightly_prunes_each_sources_raw_days_by_its_window(
     connection: psycopg.Connection, tmp_path: Path
 ) -> None:
     archive = tmp_path / "rt-raw"
-    for source, channel in (("pid", "vehicles"), ("sz-tabule", "boards")):
+    for source, channel in (
+        ("pid", "vehicles"),
+        ("sz-tabule", "boards"),
+        ("duk", "vehicles"),
+        ("duk", "alerts"),
+    ):
         for day in ("2026-11-01", "2026-11-19", "2026-11-20", "2026-11-21"):
             (archive / source / channel / day).mkdir(parents=True)
 
@@ -107,14 +112,20 @@ def test_nightly_prunes_each_sources_raw_days_by_its_window(
     assert lines[0] == "dropped 0 history days before 2026-11-07"
     assert lines[1].startswith("deleted 0 alerts withdrawn before 2026-11-07")
     assert lines[2].startswith("deleted 0 lookup requests before 2026-11-07")
+    # duk.toml keeps its alerts' archive two weeks, its vehicles' the policy's day.
     assert lines[3:] == [
+        "deleted 2 raw archive days of duk before 2026-11-20",
+        "deleted 1 raw archive days of duk/alerts before 2026-11-07",
+        "deleted 0 raw archive days of duk/cancellations before 2026-11-07",
         "deleted 2 raw archive days of pid before 2026-11-20",
         "deleted 1 raw archive days of sz-tabule before 2026-11-07",
     ]
-    assert sorted(p.name for p in (archive / "pid" / "vehicles").iterdir()) == [
-        "2026-11-20",
-        "2026-11-21",
-    ]
+    for source, channel in (("pid", "vehicles"), ("duk", "vehicles")):
+        assert sorted(p.name for p in (archive / source / channel).iterdir()) == [
+            "2026-11-20",
+            "2026-11-21",
+        ]
+    assert len(list((archive / "duk" / "alerts").iterdir())) == 3
 
 
 def test_retention_drops_observation_hours_and_older_daily_partitions(

@@ -313,6 +313,12 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-16** — DÚK cancellations and alerts stay recorded only. A capture of 12-15/16 shows
+  the cancellations are entered at or after the trip's scheduled end and withdrawn when a late bus
+  turns up (DUK-Q25), and no incident alert yet. A channel can now keep its raw archive longer than
+  its source (`raw_days` in the manifest, read by `obehy jobs nightly`); `duk` keeps both two
+  weeks. fmt, clippy, Rust and Python unit tests, the jobs DB tests pass. Next: re-decide on a
+  two-week capture.
 - **2026-12-16** — MPV net: IDOL, JIKORD and Zlín buses were missing (0 of 436 on prod, ODIS
   whole): those portals append a 23rd field to bus records and the decoder took exactly 22
   (MPVNET-Q12). Every layout takes `min_fields` (22, trains 12); decode v5. The worker

@@ -73,7 +73,8 @@ delay = { path = "Delay", as = "integer" }
 low_floor = { path = "HasLowfloor", as = "bool" }
 departure = { path = "TODepartureDT", as = "iso", invalid = "fail", none_before = "1971-01-01T00:00:00+00:00" }  # DUK-Q2
 
-# Cancelled trips, by the trip alone. Recorded, live on no feed until DUK-Q25 is settled.
+# Cancelled trips, by the trip alone. Recorded, live on no feed until DUK-Q25 is settled; the
+# archive keeps two weeks of them (a few hundred kB a day) to settle it.
 [[channel]]
 name = "cancellations"
 poll = { kind = "interval", seconds = 60 }
@@ -81,6 +82,7 @@ backoff = { after_failures = 5, max_s = 600 }
 timeout_s = 20
 feeds = ["jdf", "czptt"]
 live_feeds = []
+raw_days = 14
 capabilities = ["trip_key"]
 
 [channel.request]
@@ -112,6 +114,7 @@ trip = { path = "RouteID", as = "py_int", required = true }
 
 # Closures and incidents (DUK-Q23), recorded without the files attached to them. Not decoded
 # until real entries have been seen; then: reader = "xml", decoder = "tmd-extraordinaries".
+# The archive keeps two weeks of them.
 [[channel]]
 name = "alerts"
 poll = { kind = "interval", seconds = 300 }
@@ -119,6 +122,7 @@ backoff = { after_failures = 5, max_s = 900 }
 timeout_s = 60
 feeds = ["jdf", "czptt"]
 live_feeds = []
+raw_days = 14
 capabilities = ["alert"]
 filter = "tmd"
 

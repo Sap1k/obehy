@@ -335,6 +335,9 @@ class Source:
     title: str  # e.g. "DÚK vehicle positions (Ústecký kraj)"
     covers: str  # what it covers and contributes, one or two sentences
     live_feeds: tuple[str, ...]
+    # Raw archive days of the channels that set their own (`raw_days`), by channel name; the
+    # others keep the policy's days for the source.
+    raw_days: tuple[tuple[str, int], ...] = ()
 
 
 def _manifest_files(path: Path) -> list[Path]:
@@ -360,6 +363,18 @@ def _live_feeds(channels: list[dict[str, Any]], where: str) -> tuple[str, ...]:
     return tuple(feed for feed in FEED_NAMES if feed in live)
 
 
+def _raw_days(channels: list[dict[str, Any]], where: str) -> tuple[tuple[str, int], ...]:
+    found: list[tuple[str, int]] = []
+    for number, channel in enumerate(channels, start=1):
+        if "raw_days" in channel:
+            at = f"{where} channel {number}: "
+            days = _integer(channel, "raw_days", at)
+            if days <= 0:
+                raise ConfigError(f"{at}raw_days must be a positive integer")
+            found.append((_text(channel, "name", at), days))
+    return tuple(sorted(found))
+
+
 def read_source(path: Path) -> tuple[Source, list[Lookup]]:
     """One manifest's description and declared lookups."""
 
@@ -373,6 +388,7 @@ def read_source(path: Path) -> tuple[Source, list[Lookup]]:
         title=_text(document, "title", f"{where}: "),
         covers=_text(document, "covers", f"{where}: "),
         live_feeds=_live_feeds(_tables(document, "channel", where), where),
+        raw_days=_raw_days(_tables(document, "channel", where), where),
     )
     lookups = [
         Lookup(

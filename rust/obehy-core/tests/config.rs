@@ -193,9 +193,12 @@ fn shipped_manifests_load() {
     assert!(sz.url.contains("OsVlaky") && sz.proxied && !duk.proxied && !arriva.proxied);
     assert!(duk.live_feeds.is_none() && duk.is_live("czptt"));
     // Recorded only, until their meaning is known (DUK-Q25, DUK-Q23).
+    // Their archive is kept two weeks, the vehicles' the policy's days.
     for recorded in [by("duk/cancellations"), by("duk/alerts")] {
         assert!(!recorded.is_live("jdf") && !recorded.is_live("czptt"));
+        assert_eq!(recorded.raw_days, Some(14));
     }
+    assert_eq!(duk.raw_days, None);
     assert_eq!(by("dcuk/vehicles").feeds, ["jdf"]);
     assert!(idol.live_feeds.is_none() && idol.is_live("jdf") && idol.is_live("czptt"));
     assert_eq!(
@@ -312,6 +315,14 @@ fn manifest_errors() {
         (
             format!("{EVERY_5S}feeds = [\"jdf\"]\nlive_feeds = [\"czptt\"]\n{GET}"),
             "unknown live_feeds",
+        ),
+        (
+            format!("{EVERY_5S}raw_days = 0\n{GET}"),
+            "raw_days must be a positive integer",
+        ),
+        (
+            format!("{EVERY_5S}raw_days = \"14\"\n{GET}"),
+            "raw_days must be a positive integer",
         ),
         (
             format!("{EVERY_5S}{GET}semantics = {{ pre_trip_after_end_is_stale = 1 }}\n"),

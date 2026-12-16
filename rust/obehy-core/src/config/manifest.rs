@@ -67,6 +67,9 @@ pub struct Channel {
     pub feeds: Vec<String>,
     /// None: every feed is live.
     pub live_feeds: Option<Vec<String>>,
+    /// Raw archive days kept of this channel; None: the policy's value for the source. Read by
+    /// the nightly job, not the worker.
+    pub raw_days: Option<u32>,
     pub capabilities: Vec<String>,
     pub core_semantics: SourceSemantics,
     pub proxied: bool,
@@ -392,6 +395,13 @@ fn channel(
     } else {
         None
     };
+    let raw_days = match t.get("raw_days") {
+        None => None,
+        Some(Value::Integer(days)) if u32::try_from(*days).is_ok_and(|d| d > 0) => {
+            Some(*days as u32)
+        }
+        Some(_) => return fail(format!("{at}: raw_days must be a positive integer")),
+    };
     let proxied = proxied(t, at)?;
     let auth = if t.contains_key("auth") {
         let a = table(t, "auth", at)?;
@@ -440,6 +450,7 @@ fn channel(
         max_backoff_s: positive(backoff, "max_s", at)?,
         feeds,
         live_feeds,
+        raw_days,
         capabilities: strings(t, "capabilities", at, &CAPABILITIES)?,
         core_semantics,
         proxied,
@@ -527,6 +538,7 @@ fn lookup(
         max_backoff_s: 300.0,
         feeds: feeds.clone(),
         live_feeds: None,
+        raw_days: None,
         capabilities: strings(t, "capabilities", at, &CAPABILITIES)?,
         core_semantics: SourceSemantics::default(),
         proxied,

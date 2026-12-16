@@ -8,7 +8,7 @@ from pathlib import Path
 
 from obehy.realtime.disk_guard import GB, Step, next_step
 from obehy.realtime.jobs import archive_sources, history_day, observation_end, prune_archive
-from obehy.realtime_config import Guard, policy_values
+from obehy.realtime_config import Guard, load_sources, policy_values
 
 GUARD = Guard(free_gb=6, min_raw_days=3, min_history_days=7)
 RAW = [date(2026, 10, d) for d in range(10, 24)]
@@ -67,6 +67,22 @@ def test_the_archive_is_pruned_per_source(tmp_path: Path) -> None:
         "2026-10-21",
         "2026-10-22",
     ]
+
+
+def test_a_channel_may_keep_its_archive_longer_than_its_source() -> None:
+    duk = next(s for s in load_sources() if s.source == "duk")
+    # The recorded cancellations and alerts (DUK-Q25, DUK-Q23); the vehicles keep the policy's.
+    assert duk.raw_days == (("alerts", 14), ("cancellations", 14))
+    assert policy_values().retention.raw_days("duk") == 1
+
+
+def test_one_channel_is_pruned_apart_from_its_siblings(tmp_path: Path) -> None:
+    for channel in ("vehicles", "alerts"):
+        for day in (20, 21, 22):
+            (tmp_path / "duk" / channel / f"2026-10-{day}").mkdir(parents=True)
+    pruned = prune_archive(tmp_path, date(2026, 10, 22), "duk", "vehicles")
+    assert [p.parent.name for p in pruned] == ["vehicles", "vehicles"]
+    assert len(list((tmp_path / "duk" / "alerts").iterdir())) == 3
 
 
 def test_prune_deletes_only_day_directories_before_the_cutoff(tmp_path: Path) -> None:

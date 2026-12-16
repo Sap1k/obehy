@@ -29,8 +29,8 @@ SOAPAction: "http://tempuri.org/IPublicTransport/<method>"
 | Method | Channel | Every | Content |
 |---|---|---|---|
 | `GetActualVehicles` | `duk/vehicles` | 15 s | about 260 vehicles, 170 kB, answered in 0.1 s |
-| `GetCanceledRoutes` | `duk/cancellations` | 60 s | cancelled trips; recorded only (DUK-Q25) |
-| `GetExtraordinaries` | `duk/alerts` | 5 min | incidents, closures, permanent changes; recorded only, without the files attached to them (recorder filter `tmd`) |
+| `GetCanceledRoutes` | `duk/cancellations` | 60 s | cancelled trips; recorded only (DUK-Q25), archive kept 14 days |
+| `GetExtraordinaries` | `duk/alerts` | 5 min | incidents, closures, permanent changes; recorded only, without the files attached to them (recorder filter `tmd`), archive kept 14 days |
 | `GetStations` (`/Open/Stations`, `IStations`) | – | by hand | 3,504 stop nodes with their posts |
 
 No login is asked for, and port 7500 has no HTTPS. The documentation's "Secure" interface is a
@@ -43,7 +43,9 @@ and delays, three trains more (60), no city bus, no `isAirConditioned`.
 ### Alerts
 
 The decoder `tmd-extraordinaries` is built but not yet named in the manifest: one real entry has
-been seen. A line's alert shows on its every trip and a stop's on its boards, so an alert informs
+been seen (lockout 212, line 525, the only one in every poll of 2026-12-15/16; `ExtraordinaryList`
+always empty). It goes live once an incident has been seen. Entries also carry an `ID` (355) the
+decoder does not read. A line's alert shows on its every trip and a stop's on its boards, so an alert informs
 as little as it can (DUK-Q23).
 
 - **Lines** are public numbers (`525`); `src/obehy/data/realtime/duk-lines.csv` gives the CIS lines
@@ -233,6 +235,28 @@ the trip's later stops, and must not trigger events for them.
 TMD's `GetCanceledRoutes` (DUK-Q25). The vehicle lists have none: a vehicle reports what it runs,
 `State` takes only 0–3 and 255 (1.44 M entries of 2026-10-06).
 
+Captured 2026-12-15 00:00 to 2026-12-16 12:49 UTC (2,097 polls, one timeout). There were none on
+12-15. Local times (CET), with trip times from the API:
+
+| ID | Trip | Scheduled | `CanceledDT` | Listed | Ran |
+|---|---|---|---|---|---|
+| 18805 | 592455:102 | 04:54–05:31 | 04:58 | 05:00 → past 12:49 | no |
+| 18806 | 522570:103 | 05:18–05:46 | 06:01 | 06:02–07:05 | no |
+| 18807 | 582488:138 | 06:59–07:30 | 07:33 | 07:35–08:02 | no |
+| 18808 | 593458:107 | not in the release | 07:33 | 07:35–07:41 | ? |
+| 18812 | 522593:105 | 09:29–09:55 | 09:50 | 09:51–10:20 | no |
+| 18813 | 522591:120 | 11:36–12:10 | 12:12 | 12:13–12:40 | yes, 28 min late, arrived 12:37 |
+
+- `CanceledDT` is when the entry is made: it is listed within 1–2 minutes.
+- Every entry was made near the trip's scheduled end or after it, never before its departure.
+- Most were withdrawn within an hour. One was wrong: the bus ran late, and its entry went when it
+  arrived.
+- No trains were listed, and no entry crossed a midnight.
+
+So far they mark trips that did not run on time, after the fact. Live, they would cancel a trip
+already over, or a late bus not yet bound. They stay recorded only until entries made before
+departure are seen; the archive keeps two weeks of them (the channel's `raw_days`).
+
 ## Time and delay semantics
 
 - **Timed source.** `GPSPositionDT` is the position's event time; `LastActivityDT` the
@@ -286,7 +310,7 @@ Each quirk is handled where stated and has a scenario test named after its ID
 | DUK-Q22 | TMD's `Delay` is whole minutes; its documentation says seconds (equal to DCÚK's for every common vehicle, 2026-12-09) | read as minutes |
 | DUK-Q23 | an alert lists its lines and stops whatever its weight: the one seen names line 525 for five months over a closure "without a greater restriction" | an incident (`ExtraordinaryList`) informs its stops, else its lines; a planned closure (`LockoutList`) its stops only, since the timetable already has it; a permanent change nothing. Each line and stop counts within its own validity. Never `SEVERE`. An alert informing nothing is only in `/alerts` |
 | DUK-Q24 | TMD's `LineID` is the public number, the last three digits of the CIS line, and two CIS lines can share it (650, 415) | `duk-lines.csv`; an alert informs every line the number names |
-| DUK-Q25 | `CanceledDT` is unexplained: on 2026-12-09 `512439:116` (15:58–16:12) was cancelled from 16:11, `512439:115` (15:44–15:57) from 16:38, both still listed at 19:04. An entry kept overnight would cancel the next day's trip | recorded, live on no feed, until a few weekdays have been recorded |
+| DUK-Q25 | `CanceledDT` is when the entry is made, at or after the trip's scheduled end (2026-12-09: `512439:116` of 15:58–16:12 at 16:11; 2026-12-16: six entries, Cancellations), and an entry is withdrawn when the bus turns up late (`522591:120`). No advance cancellation seen yet | recorded, live on no feed; archive kept 14 days (`raw_days`) until advance entries are seen |
 | DUK-Q26 | `CanceledDT` and an alert's `BeginDT`/`EndDT` are local times without an offset | read as Prague time |
 
 ## Open questions
