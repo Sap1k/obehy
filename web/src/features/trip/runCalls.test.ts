@@ -1,5 +1,5 @@
 import type { Line, Trip, TripCall } from "../../api/client";
-import { boardedCall, runCalls } from "./runCalls";
+import { boardedCall, runCalls, type RunCall } from "./runCalls";
 
 const call = (sequence: number, location_id: string, time: string): TripCall => ({
   sequence,
@@ -65,5 +65,17 @@ describe("boardedCall", () => {
     expect(boardedCall(gone, "t", "s", undefined)?.call.sequence).toBe(2);
     expect(boardedCall(calls, "other", "s", 4)?.call.sequence).toBe(3);
     expect(boardedCall(calls, "t", undefined, 3)).toBeUndefined();
+  });
+
+  it("prefers the opened trip's calls over an earlier part's at the same stop", () => {
+    // The previous part also calls at `s`, earlier and not yet passed; the trip starts at 2.
+    const run: RunCall[] = [
+      { call: call(1, "s", "2026-10-22T11:00:00Z"), continues_as: null, trip_id: "p" },
+      { call: call(2, "x", "2026-10-22T11:30:00Z"), continues_as: null, trip_id: "p" },
+      { call: call(1, "y", "2026-10-22T12:00:00Z"), continues_as: null, trip_id: "t" },
+      { call: call(2, "s", "2026-10-22T12:10:00Z"), continues_as: null, trip_id: "t" },
+    ];
+    expect(boardedCall(run, "t", "s", undefined, 2)).toBe(run[3]);
+    expect(boardedCall(run, "t", "s", undefined)).toBe(run[0]);
   });
 });

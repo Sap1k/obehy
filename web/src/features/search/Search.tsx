@@ -8,6 +8,7 @@ import { api, unwrap, type Stop, type Vehicle } from "../../api/client";
 import { LineBadge, lineLabel } from "../../components/LineBadge";
 import { ModeIcons } from "../../components/ModeIcon";
 import { distanceText, metresBetween, roughly, useKnownPosition } from "../../lib/position";
+import { breakable } from "../../lib/stops";
 import classes from "./Search.module.css";
 
 /** The API's shortest stop name search; a vehicle is found by one character (line 2). */
@@ -150,7 +151,7 @@ function StopOption({ stop }: { stop: Stop }) {
       <span className={classes.texts}>
         <span className={classes.stopLine}>
           <ModeIcons modes={own?.modes ?? stop.modes ?? []} className={classes.modes} />
-          <span className={classes.name}>{stop.name}</span>
+          <span className={classes.name}>{breakable(stop.name)}</span>
         </span>
         {others.map((m) => (
           <span key={m.location_id} className={classes.stopLine} title="Společná tabule odjezdů">
@@ -185,7 +186,11 @@ function VehicleOption({
       {vehicle.line && <LineBadge line={vehicle.line} tripShortName={vehicle.trip_short_name} />}
       <span className={classes.texts}>
         <span className={classes.name}>
-          {vehicle.headsign ?? (vehicle.line ? lineLabel(vehicle.line) : "Vozidlo bez spoje")}
+          {vehicle.headsign
+            ? breakable(vehicle.headsign)
+            : vehicle.line
+              ? lineLabel(vehicle.line)
+              : "Vozidlo bez spoje"}
         </span>
         {meta && <span className={classes.place}>{meta}</span>}
       </span>

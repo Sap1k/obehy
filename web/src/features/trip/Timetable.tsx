@@ -8,6 +8,7 @@ import { TimeBox } from "../../components/TimeBox";
 import { timeState } from "../../lib/punctuality";
 import { reducedMotion } from "../../lib/motion";
 import { keepInPlace } from "../../lib/scroll";
+import { breakable } from "../../lib/stops";
 import { CLOSED, anchorIndex, collapse, type Opened } from "../../lib/timetable";
 import { formatClock } from "../../lib/time";
 import { callTimes, type RunCall } from "./runCalls";
@@ -28,11 +29,14 @@ function stopsWord(n: number): string {
 export function Timetable({
   calls,
   boarded,
+  start,
   stale,
 }: {
   calls: RunCall[];
   /** The index of the call one boards at. */
   boarded: number | undefined;
+  /** The index of the opened trip's first call, the anchor when no stop is boarded at. */
+  start: number;
   stale: boolean;
 }) {
   const [open, setOpen] = useState<Opened>(CLOSED);
@@ -86,7 +90,7 @@ export function Timetable({
     unfold(added, change.expanderPx);
   }, [open]);
   const passed = calls.map((c) => c.call.passed);
-  const anchor = anchorIndex(passed, boarded);
+  const anchor = anchorIndex(passed, boarded, start);
   const next = passed.findIndex((p) => !p);
   const plan = collapse(calls.length, anchor, open);
   const anyOpen = open.before || open.middle;
@@ -244,7 +248,7 @@ function Stop({
             params={{ stopId: call.location_id }}
             className={classes.nameLink}
           >
-            {call.name}
+            {breakable(call.name)}
           </Link>
           {requestStop && (
             <IconBell size={14} stroke={2} aria-label="Na znamení" className={classes.flag} />

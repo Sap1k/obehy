@@ -69,6 +69,15 @@ def _jdf() -> Rows:
             "latitude": 50.682,
         }
     )
+    # The bus runs on as trip 2 (as a national line goes on abroad, THRU-R006).
+    rows["transfer"].append(
+        {
+            "transfer_key": "jdf:transfer:in-seat",
+            "from_trip_id": "jdf:trip:1",
+            "to_trip_id": "jdf:trip:2",
+            "transfer_type": 4,
+        }
+    )
     posts = {1: "jdf:stop:1:est:1", 2: "jdf:stop:2:post:1"}
     for sequence, location, seconds in ((1, "jdf:stop:1", 88200), (2, "jdf:stop:2", 89100)):
         rows["trip_call"].append(
@@ -702,6 +711,30 @@ def test_a_rail_part_departs_with_the_run_realtime(client: TestClient) -> None:
     )
     assert run["calls"][-1]["trip_id"] == "czptt:trip:1:2"
     assert all(c["call"]["passed"] for c in run["calls"]) and run["next"] is None
+
+
+def test_a_rail_part_shows_the_whole_run_with_the_parts_before_it(client: TestClient) -> None:
+    run = _get(client, "/trips/czptt:trip:1:2/2026-10-07", include="run")["run"]
+    parts = [c["trip_id"] for c in run["calls"]]
+    assert parts[0] == "czptt:trip:1:1" and parts[-1] == "czptt:trip:1:2"
+    # Part 2 starts at Zákupy, the call it shares with part 1.
+    assert run["calls"][run["start"]]["call"]["location_id"] == "czptt:location:CZ54002"
+    first = _get(client, "/trips/czptt:trip:1:1/2026-10-07", include="run")["run"]
+    assert (first["calls"], first["start"]) == (run["calls"], 0)
+
+
+def test_a_road_trip_shows_the_trips_an_in_seat_transfer_links_it_to(client: TestClient) -> None:
+    # Trip 1 runs on as trip 2: either shows both, in order, on one line (no line change).
+    for opened in ("jdf:trip:1", "jdf:trip:2"):
+        run = _get(client, f"/trips/{opened}/2026-10-06", include="run")["run"]
+        assert [(c["trip_id"], c["call"]["sequence"]) for c in run["calls"]] == [
+            ("jdf:trip:1", 1),
+            ("jdf:trip:1", 2),
+            ("jdf:trip:2", 1),
+            ("jdf:trip:2", 2),
+        ]
+        assert all(c["continues_as"] is None for c in run["calls"])
+        assert run["start"] == (0 if opened == "jdf:trip:1" else 2)
 
 
 def test_a_trip_with_calls_realtime_features_and_journey_key(client: TestClient) -> None:

@@ -45,4 +45,10 @@ describe("collapsed timetable", () => {
     expect(anchorIndex([true, false, false], -1)).toBe(1);
     expect(anchorIndex([true, true, true])).toBe(2);
   });
+
+  it("without a boarded call, anchors no earlier than where the opened trip starts", () => {
+    // The previous part (0–2) has not left yet: the opened trip's first call, not the run's.
+    expect(anchorIndex([false, false, false, false, false], undefined, 2)).toBe(2);
+    expect(anchorIndex([true, true, true, true, false], undefined, 2)).toBe(4);
+  });
 });

@@ -3906,7 +3906,7 @@
         "type": "object"
       },
       "RunCall": {
-        "description": "A call of a rail run: this trip's, then those of the parts it goes on as. Where a part\nstarts at the stop the previous one ends at, the two are one call with the later part's\ndeparture.",
+        "description": "A call of the trip's run: the trips one rides through without changing, before and after\nit (in-seat transfers, a train path's parts), in order. Where a part starts at the stop the\nprevious one ends at, the two are one call with the later part's departure.",
         "properties": {
           "call": {
             "$ref": "#/components/schemas/TripCall"
@@ -3920,7 +3920,7 @@
                 "type": "null"
               }
             ],
-            "description": "On the first call of a later part on another line: the line it goes on as"
+            "description": "On the first call of a part on another line than the part before it: the line it goes on as"
           },
           "trip_id": {
             "description": "The part the call is of",
@@ -5025,7 +5025,7 @@
                 "type": "null"
               }
             ],
-            "description": "With `include=run`: the run from this trip on, its later parts' calls merged in, and the run's alerts"
+            "description": "With `include=run`: the run the trip is part of, the parts before and after it (in-seat transfers, a train path's parts) merged into one list of calls, and the run's alerts"
           },
           "run_parts": {
             "description": "All parts of a rail run on the date, in order.",
@@ -5539,10 +5539,16 @@
             ],
             "description": "Index of the first call not passed",
             "title": "Next"
+          },
+          "start": {
+            "description": "Index of the trip's own first call: the previous part's last where the two meet, as they are one call",
+            "title": "Start",
+            "type": "integer"
           }
         },
         "required": [
           "calls",
+          "start",
           "next",
           "alerts"
         ],
@@ -8732,7 +8738,7 @@
             }
           },
           {
-            "description": "Comma-separated: `shape` adds the GeoJSON path, `run` the whole run",
+            "description": "Comma-separated: `shape` adds the GeoJSON path, `run` the whole run, the parts before and after the trip included",
             "in": "query",
             "name": "include",
             "required": false,
@@ -8745,7 +8751,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated: `shape` adds the GeoJSON path, `run` the whole run",
+              "description": "Comma-separated: `shape` adds the GeoJSON path, `run` the whole run, the parts before and after the trip included",
               "title": "Include"
             }
           }

@@ -2259,8 +2259,8 @@ POST /api/v1/journeys/enrich                MOTIS legs (Transitous, motis.obehy.
   trip's realtime and history carry `delay_min` and `punctuality`; clients only colour and word
   them. Which trip and journey a request means is decided once too (`api/resolve.py`).
 - **Clients word and draw; the API decides.** What every client would otherwise work out the
-  same way is the API's: which calls are passed and the next one, a rail run's merged calls and
-  the alerts it shows (`include=run`), a composition's stretches, cab ends and where the rider is
+  same way is the API's: which calls are passed and the next one, a run's merged calls (in-seat
+  parts before and after the trip) and the alerts it shows (`include=run`), a composition's stretches, cab ends and where the rider is
   (`api/formations.py`), notes grouped in print order with how each sign shows (`codes-v1.toml`
   `[signs]`), step-free boarding, a board that fills its page, oběhy rows per vehicle, which
   MOTIS stop is which call (by stop key), colours, plates and vehicle names (`api/labels.py`).

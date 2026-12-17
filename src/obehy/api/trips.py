@@ -407,30 +407,34 @@ def run_alerts(
     return list(shown.values())
 
 
-def _run(
-    snap: Snapshot,
-    limits: Limits,
-    trip: TripOnDate,
-    shown: Assembled,
-    parts: list[DictRow],
-) -> schema.TripRun:
-    """The run from this trip on: its calls, then each later part's, a part starting where the
-    previous one ends merged into its last call (with the later departure); and the alerts the
-    run shows (its parts' own and their lines', and the severe ones of its stops still ahead,
-    each at the call it is shown at)."""
+def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> schema.TripRun:
+    """The run the trip is part of on its date, before and after it (`trip_chain.sql`): its
+    calls in order, a part starting where the previous one ends merged into its last call (with
+    the later departure); and the alerts the run shows (its parts' own and their lines', and the
+    severe ones of its stops still ahead, each at the call it is shown at)."""
 
-    ids = [p["trip_id"] for p in parts]
-    later = ids[ids.index(trip.trip_id) + 1 :] if trip.trip_id in ids else []
-    pieces: list[tuple[TripOnDate, Assembled]] = [(trip, shown)]
-    for trip_id in later:
-        part = trip_on(snap, trip_id, trip.service_date)
+    chain = snap.all("trip_chain", {"trip_id": trip.trip_id, "service_date": trip.service_date})
+    pieces: list[tuple[TripOnDate, Assembled]] = []
+    for link in chain:
+        if link["step"] == 0:
+            pieces.append((trip, shown))
+            continue
+        part = trip_on(snap, link["trip_id"], trip.service_date)
         if part is None or not part.runs:
+            # A part that cannot be shown breaks the run: keep the stretch with the trip in it.
+            if link["step"] < 0:
+                pieces.clear()
+                continue
             break
         pieces.append((part, assemble(snap, limits, part)))
     calls: list[schema.RunCall] = []
+    start = 0
     for n, (part, assembled) in enumerate(pieces):
         own = assembled.calls
-        if n > 0 and calls and own and calls[-1].call.location_id == own[0].location_id:
+        merged = bool(n and calls and own) and calls[-1].call.location_id == own[0].location_id
+        if part.trip_id == trip.trip_id:
+            start = len(calls) - 1 if merged else len(calls)
+        if merged:
             last, first = calls[-1].call, own[0]
             calls[-1] = calls[-1].model_copy(
                 update={
@@ -445,7 +449,8 @@ def _run(
                 }
             )
             own = own[1:]
-        changes = line(assembled.row).route_id != line(shown.row).route_id
+        before = pieces[n - 1][1].row if n > 0 else None
+        changes = before is not None and line(assembled.row).route_id != line(before).route_id
         calls.extend(
             schema.RunCall(
                 trip_id=part.trip_id,
@@ -460,7 +465,10 @@ def _run(
         for p, a in pieces
     ]
     return schema.TripRun(
-        calls=calls, next=first_ahead, alerts=run_alerts(calls, first_ahead, shown_parts)
+        calls=calls,
+        start=start,
+        next=first_ahead,
+        alerts=run_alerts(calls, first_ahead, shown_parts),
     )
 
 
@@ -478,7 +486,10 @@ def trip(
     service_date: date,
     include: Annotated[
         str | None,
-        Query(description="Comma-separated: `shape` adds the GeoJSON path, `run` the whole run"),
+        Query(
+            description="Comma-separated: `shape` adds the GeoJSON path, `run` the whole run, "
+            "the parts before and after the trip included"
+        ),
     ] = None,
 ) -> schema.Trip | JSONResponse:
     included = {part.strip() for part in (include or "").split(",") if part.strip()}
@@ -540,7 +551,7 @@ def trip(
         composition=shown.composition,
         calls=shown.calls,
         next_call=next_call(shown.calls),
-        run=_run(snap, limits, found, shown, parts) if "run" in included else None,
+        run=_run(snap, limits, found, shown) if "run" in included else None,
         features=shown.features,
         notes=note_groups(load_codes(), shown.features),
         connections=[

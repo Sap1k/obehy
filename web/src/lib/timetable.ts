@@ -61,9 +61,10 @@ function closedPlan(count: number, anchor: number): Collapsed | null {
   return { before: a > 0 ? [0, a - 1] : null, head, middle, last };
 }
 
-/** The anchor: the boarded call (its index) when given, else the first call not yet passed. */
-export function anchorIndex(passed: readonly boolean[], boarded?: number): number {
+/** The anchor: the boarded call (its index) when given, else the first call from `start` (where
+ * the opened trip starts in its run) not yet passed. */
+export function anchorIndex(passed: readonly boolean[], boarded?: number, start = 0): number {
   if (boarded !== undefined && boarded >= 0) return boarded;
-  const next = passed.findIndex((p) => !p);
+  const next = passed.findIndex((p, i) => i >= start && !p);
   return next >= 0 ? next : Math.max(passed.length - 1, 0);
 }

@@ -7,6 +7,7 @@ import { LineBadge, lineLabel } from "../../components/LineBadge";
 import { VehicleCard } from "../../components/VehicleCard";
 import { ago, useNow } from "../../lib/hooks";
 import { usePhone } from "../../lib/layout";
+import { breakable } from "../../lib/stops";
 import { CompositionStrip } from "../trip/CompositionStrip";
 import { TripBody, TripHeader } from "../trip/TripDetail";
 import { runCalls } from "../trip/runCalls";
@@ -122,7 +123,11 @@ export function VehiclePanel() {
           <div className={tripClasses.titleRow}>
             {vehicle.line && <LineBadge line={vehicle.line} size="lg" />}
             <h2 className={tripClasses.title}>
-              {vehicle.headsign ?? (vehicle.line ? lineLabel(vehicle.line) : "Vozidlo")}
+              {vehicle.headsign
+                ? breakable(vehicle.headsign)
+                : vehicle.line
+                  ? lineLabel(vehicle.line)
+                  : "Vozidlo"}
             </h2>
           </div>
           <div className={tripClasses.meta}>{chips}</div>

@@ -20,7 +20,7 @@ import { useFlip } from "../../lib/flip";
 import { ago, useNow } from "../../lib/hooks";
 import { usePhone } from "../../lib/layout";
 import { rememberStop } from "../../lib/recent";
-import { platformsText } from "../../lib/stops";
+import { breakable, platformsText } from "../../lib/stops";
 import { dayDividerLabel, dayKey, formatClock, formatLongDay } from "../../lib/time";
 import { boardRowKey, useBoard, useStopPlace } from "./queries";
 import classes from "./BoardPage.module.css";
@@ -93,7 +93,9 @@ export function BoardPage() {
       <Panel label={arrivals ? "Příjezdy" : "Odjezdy"}>
         <section className={classes.board}>
           <header className={classes.header}>
-            <h1 className={classes.title}>{stop?.name ?? (place.isError ? "Zastávka" : " ")}</h1>
+            <h1 className={classes.title}>
+              {stop ? breakable(stop.name) : place.isError ? "Zastávka" : " "}
+            </h1>
             <p className={classes.subtitle}>{subtitle}</p>
             {grouped && (
               <ul className={classes.groupStops} aria-label="Zastávky na tabuli">
@@ -104,7 +106,7 @@ export function BoardPage() {
                     data-off={(only !== undefined && only !== m.location_id) || undefined}
                   >
                     <ModeIcons modes={m.modes ?? []} />
-                    {m.name}
+                    {breakable(m.name)}
                   </li>
                 ))}
               </ul>

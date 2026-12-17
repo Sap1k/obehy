@@ -1,6 +1,7 @@
 import { IconAlertTriangle, IconChevronRight, IconSnowflake } from "@tabler/icons-react";
 import type { Departure } from "../api/client";
 import { timeState } from "../lib/punctuality";
+import { breakable } from "../lib/stops";
 import { STEP_FREE_LABEL, STEP_FREE_SIGN } from "../lib/wheelchair";
 import { LineBadge } from "./LineBadge";
 import { CodeSign } from "./Pictogram";
@@ -41,7 +42,7 @@ export function DepartureRow({
       </span>
       <span className={classes.main}>
         <span className={classes.headsign}>
-          {departure.origin ?? departure.headsign ?? departure.line.long_name ?? ""}
+          {breakable(departure.origin ?? departure.headsign ?? departure.line.long_name ?? "")}
         </span>
         <span className={classes.meta}>
           {departure.trip_short_name && <span>{departure.trip_short_name}</span>}

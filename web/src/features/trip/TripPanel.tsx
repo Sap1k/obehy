@@ -8,7 +8,7 @@ import { useNow } from "../../lib/hooks";
 import { CompositionStrip } from "./CompositionStrip";
 import { CirculationLinks, TripBody, TripHeader } from "./TripDetail";
 import { useTrip } from "./queries";
-import { boardedCall, runCalls } from "./runCalls";
+import { boardedCall, runCalls, runStart } from "./runCalls";
 import classes from "./TripPanel.module.css";
 
 /** A trip opened from a board (Figma 11 panel, 15 phone): header, alerts, the run's timetable,
@@ -82,8 +82,9 @@ export function TripPanel() {
   const data = trip.data;
   const calls = runCalls(data);
   const stale = Boolean(data.realtime?.stale) || trip.isError;
-  const boarded = boardedCall(calls, data.trip_id, search.od, search.poradi);
-  const from = boarded ?? calls[0];
+  const start = runStart(data);
+  const boarded = boardedCall(calls, data.trip_id, search.od, search.poradi, start);
+  const from = boarded ?? calls[start];
   const vehicle = data.vehicles[0];
 
   return (

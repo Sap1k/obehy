@@ -143,6 +143,9 @@ INDEXES = (
     ),
     # Migration 0025: a trip's static block, for its circulation.
     Index("trip_block", "trip", ("load_id", "block_key")),
+    # Migration 0033: a trip's in-seat chain, both ways.
+    Index("transfer_from_trip", "transfer", ("load_id", "from_trip_id")),
+    Index("transfer_to_trip", "transfer", ("load_id", "to_trip_id")),
 )
 
 

@@ -414,13 +414,14 @@ class TripCall(BaseModel):
 
 
 class RunCall(BaseModel):
-    """A call of a rail run: this trip's, then those of the parts it goes on as. Where a part
-    starts at the stop the previous one ends at, the two are one call with the later part's
-    departure."""
+    """A call of the trip's run: the trips one rides through without changing, before and after
+    it (in-seat transfers, a train path's parts), in order. Where a part starts at the stop the
+    previous one ends at, the two are one call with the later part's departure."""
 
     trip_id: str = Field(description="The part the call is of")
     continues_as: Line | None = Field(
-        description="On the first call of a later part on another line: the line it goes on as"
+        description="On the first call of a part on another line than the part before it: the "
+        "line it goes on as"
     )
     call: TripCall
 
@@ -440,6 +441,10 @@ class RunAlert(BaseModel):
 
 class TripRun(BaseModel):
     calls: list[RunCall]
+    start: int = Field(
+        description="Index of the trip's own first call: the previous part's last where the two "
+        "meet, as they are one call"
+    )
     next: int | None = Field(description="Index of the first call not passed")
     alerts: list[RunAlert]
 
@@ -520,8 +525,9 @@ class Trip(Envelope):
     next_call: int | None = Field(description="Index in `calls` of the first not passed")
     run: TripRun | None = Field(
         default=None,
-        description="With `include=run`: the run from this trip on, its later parts' calls "
-        "merged in, and the run's alerts",
+        description="With `include=run`: the run the trip is part of, the parts before and after "
+        "it (in-seat transfers, a train path's parts) merged into one list of calls, and the "
+        "run's alerts",
     )
     features: list[Feature]
     notes: NoteGroups

@@ -8,11 +8,12 @@ import { LineBadge, lineLabel } from "../../components/LineBadge";
 import { CodeSign } from "../../components/Pictogram";
 import { timeState } from "../../lib/punctuality";
 import { linkify } from "../../lib/linkify";
+import { breakable } from "../../lib/stops";
 import { usePersistentFlag } from "../../lib/storage";
 import { HistoryLink } from "./History";
 import { Timetable } from "./Timetable";
 import { noteGroups, type MarkedNote } from "./notes";
-import { callTimes, type RunCall } from "./runCalls";
+import { callTimes, runStart, type RunCall } from "./runCalls";
 import classes from "./TripPanel.module.css";
 
 // A trip's detail, shared by the board's trip panel and the map's vehicle panel: the header
@@ -44,7 +45,9 @@ export function TripHeader({
     <header className={`${classes.header} ob-fade-in`}>
       <div className={classes.titleRow}>
         <LineBadge line={trip.line} tripShortName={trip.trip_short_name} size="lg" />
-        <h2 className={classes.title}>{trip.headsign ?? lineLabel(trip.line)}</h2>
+        <h2 className={classes.title}>
+          {trip.headsign ? breakable(trip.headsign) : lineLabel(trip.line)}
+        </h2>
       </div>
       <div className={classes.meta}>
         {headState && (
@@ -95,7 +98,7 @@ export function TripBody({
           context={
             a.call === null
               ? `Linka ${lineLabel(a.line, a.trip_short_name)}`
-              : `Zastávka ${calls[a.call]?.call.name ?? ""}`
+              : `Zastávka ${breakable(calls[a.call]?.call.name ?? "")}`
           }
         />
       ))}
@@ -105,7 +108,12 @@ export function TripBody({
           <h3 className={classes.sectionTitle}>Jízdní řád</h3>
           <HistoryLink tripId={trip.trip_id} stopId={stopId} />
         </div>
-        <Timetable calls={calls} boarded={boarded && calls.indexOf(boarded)} stale={stale} />
+        <Timetable
+          calls={calls}
+          boarded={boarded && calls.indexOf(boarded)}
+          start={runStart(trip)}
+          stale={stale}
+        />
       </section>
 
       <Notes trip={trip} />
@@ -283,13 +291,16 @@ function SignedNotes({ notes, className }: { notes: MarkedNote[]; className?: st
 
 function Connections({ trip, stopId }: { trip: Trip; stopId: string | undefined }) {
   if (trip.connections.length === 0) return null;
-  const callName = (sequence: number | null) =>
-    sequence === null ? null : (trip.calls.find((c) => c.sequence === sequence)?.name ?? null);
+  const callName = (sequence: number | null) => {
+    const name = trip.calls.find((c) => sequence !== null && c.sequence === sequence)?.name;
+    return name ? breakable(name) : null;
+  };
   return (
     <section className={classes.section}>
       <h3 className={classes.sectionTitle}>Návaznosti</h3>
       {trip.connections.map((c, i) => {
-        const what = [c.line, c.destination].filter(Boolean).join(" · ") || "spoj";
+        const what =
+          [c.line, c.destination && breakable(c.destination)].filter(Boolean).join(" · ") || "spoj";
         const title = c.direction === "waits_for" ? `Čeká na ${what}` : `Návaznost na ${what}`;
         const meta = [
           callName(c.at_sequence),

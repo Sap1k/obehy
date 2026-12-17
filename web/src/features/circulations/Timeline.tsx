@@ -18,6 +18,7 @@ import {
 } from "../../api/client";
 import { LineBadge, lineLabel } from "../../components/LineBadge";
 import { usePhone } from "../../lib/layout";
+import { breakable } from "../../lib/stops";
 import { formatClock } from "../../lib/time";
 import { useVehicleDetail } from "./queries";
 import {
@@ -49,7 +50,9 @@ const SPARE_ROWS = 8;
 
 export function journeyTitle(j: ChainJourney): string {
   const line = j.line ? lineLabel(j.line) : (j.route_name ?? "?");
-  const route = j.origin && j.destination ? `${j.origin} → ${j.destination}` : (j.headsign ?? "");
+  const route = breakable(
+    j.origin && j.destination ? `${j.origin} → ${j.destination}` : (j.headsign ?? ""),
+  );
   const times =
     j.departure && j.arrival
       ? `${formatClock(j.departure)}–${formatClock(j.arrival)}`
@@ -400,7 +403,9 @@ function JourneyCard({
       <div className={classes.cardHead}>
         {j.line ? <LineBadge line={j.line} /> : j.route_name && <strong>{j.route_name}</strong>}
         <span className={classes.cardRoute}>
-          {j.origin && j.destination ? `${j.origin} → ${j.destination}` : journeyTitle(j)}
+          {j.origin && j.destination
+            ? breakable(`${j.origin} → ${j.destination}`)
+            : journeyTitle(j)}
         </span>
         <ActionIcon variant="subtle" color="gray" size="sm" onClick={onClose} aria-label="Zavřít">
           <IconX size={16} stroke={2} />

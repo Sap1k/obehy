@@ -20,6 +20,7 @@ import {
 import { useState } from "react";
 import type { Trip, TripCall } from "../../api/client";
 import { ago } from "../../lib/hooks";
+import { breakable } from "../../lib/stops";
 import {
   classLabel,
   featureText,
@@ -152,13 +153,13 @@ export function CompositionStrip({
                 setOpen(null);
               }}
             >
-              {s.from_call.name} – {s.to_call.name}
+              {breakable(s.from_call.name)} – {breakable(s.to_call.name)}
             </UnstyledButton>
           ))}
         </div>
       ) : (
         <span className={classes.caption}>
-          {stretch.from_call.name} – {stretch.to_call.name}
+          {breakable(stretch.from_call.name)} – {breakable(stretch.to_call.name)}
         </span>
       )}
       <ol className={classes.strip} aria-label="Vozy od čela vlaku">
@@ -275,14 +276,14 @@ function UnitDetail({ unit, partial }: { unit: CompositionUnit; partial: boolean
       )}
       {unit.destination && (
         <p className={classes.detailText}>
-          Přímý vůz do {unit.destination}
+          Přímý vůz do {breakable(unit.destination)}
           {through && ` (${through})`}
         </p>
       )}
       {unit.details.notes && <p className={classes.detailText}>{unit.details.notes}</p>}
       {partial && (
         <p className={classes.detailText}>
-          Jen v úseku {unit.from_call.name} – {unit.to_call.name}
+          Jen v úseku {breakable(unit.from_call.name)} – {breakable(unit.to_call.name)}
         </p>
       )}
       {unit.features.length > 0 && (

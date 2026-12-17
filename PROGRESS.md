@@ -313,6 +313,17 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-17** — In-seat runs both ways and on every mode. A trip's run (`include=run`) was
+  only the parts after it and only a train path's: opened on a later part, the web and the app
+  never showed the part before, and a bus running on as another line (001398 → 360) showed
+  nothing. The API now follows in-seat transfers (type 4) both ways, falling back to a train
+  path's next part (replacement buses are no in-seat transfer), each part only if it runs on
+  the date (`api/sql/trip_chain.sql`, indexes in migration 0033). `run.start` says where the
+  trip itself starts, which the web and the app anchor on; the parts before it show above
+  (web: behind "Předchozí zastávky"; app: quiet, outside the ridden stretch), and the app now
+  shows where the run goes on as another line, as the web does. The web breaks long stop
+  names and headsigns after a comma (a zero-width space added at display, never in the data).
+
 - **2026-12-17** — DELFI buses into Czechia, Phase 1 (static). German and Polish bus lines that
   call in Czechia and are not in the CIS export now enter the Oběhy package from DELFI's own GTFS
   (Mobility Database mdb-3215, which the 001398 through run now uses too). Against the

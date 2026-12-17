@@ -10,3 +10,10 @@ export function platformsText(codes: readonly (string | null)[]): string | null 
   const sorted = unique.sort((a, b) => a.localeCompare(b, "cs", { numeric: true }));
   return `nástupiště ${sorted.slice(0, 4).join(", ")}${sorted.length > 4 ? ", …" : ""}`;
 }
+
+/** A stop name or headsign as shown: a zero-width space after each comma, which Czech names
+ * write without a space ("Praha,Hlavní nádraží"), so a long name wraps after the town. Display
+ * only: names stay as the API sends them everywhere else (links, search, storage). */
+export function breakable(name: string): string {
+  return name.replace(/,(?=[^\s,])/g, ",​");
+}
