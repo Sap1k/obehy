@@ -18,6 +18,7 @@ from typing import Literal, cast
 
 from obehy import (
     build_sources,
+    curated_jdf,
     gvd,
     national_czptt,
     national_jdf,
@@ -25,6 +26,7 @@ from obehy import (
     regional_overlay,
     route_shapes,
     static_build,
+    through_runs,
 )
 from obehy.api import commands as api_commands
 from obehy.pipeline import jrutil
@@ -191,6 +193,13 @@ def _filtered_jdf_rules(runtime: RuntimeConfig) -> Path:
     return runtime.jrunify_ext_geodata_dir / "filtered-jdf" / "rules-v1.json"
 
 
+def _through_runs_file(runtime: RuntimeConfig) -> Path | None:
+    """The geodata checkout's through-runs file, once it has one."""
+
+    path = runtime.jrunify_ext_geodata_dir / through_runs.RUNS_FILE
+    return path if path.is_file() else None
+
+
 def _stop_registry(runtime: RuntimeConfig) -> Path | None:
     """The geodata checkout's stop ID registry, once it has been created."""
 
@@ -215,9 +224,11 @@ def _build_spec(
     osm: _Osm,
     fetched: build_sources.FetchedSources,
     shapes: route_shapes.RouteShapes | None,
+    curated: Path | None = None,
 ) -> static_build.BuildSpec:
     runtime = options.runtime
     registry = _stop_registry(runtime)
+    runs_file = _through_runs_file(runtime)
     regional = {source.source_id: source.payload for source in fetched.regional}
     return static_build.BuildSpec(
         timetable_year=options.gvd_year,
@@ -261,6 +272,12 @@ def _build_spec(
             else None
         ),
         shapes=shapes,
+        curated_batches=curated,
+        through_runs=(
+            static_build.ThroughRuns(runs=runs_file, feed=fetched.through_runs.payload)
+            if runs_file is not None and fetched.through_runs is not None
+            else None
+        ),
     )
 
 
@@ -339,7 +356,7 @@ def _release_record(
         "retrieval": fetched.retrieval,
         "sources": {
             source.source_id: json.loads(source.descriptor.read_text(encoding="utf-8"))
-            for source in fetched.regional
+            for source in [*fetched.regional, *filter(None, [fetched.through_runs])]
         },
         "packages": packages,
         "outputs": outputs,
@@ -390,6 +407,7 @@ def build(
     command_runner: CommandFn = run_command,
     jdf_source_fetcher: build_sources.JdfSourceFetcher = build_sources.fetch_jdf_sources,
     czptt_source_fetcher: build_sources.CzpttSourceFetcher = national_czptt.snapshot_sources,
+    through_runs_fetcher: build_sources.ThroughRunsFetcher = through_runs.fetch,
 ) -> Release:
     runtime = options.runtime
     osm = _check_inputs(options)
@@ -409,8 +427,16 @@ def build(
             jdf_fetcher=jdf_source_fetcher,
             czptt_fetcher=czptt_source_fetcher,
             regional_downloader=downloader,
+            runs_file=_through_runs_file(runtime),
+            through_runs_fetcher=through_runs_fetcher,
         )
         completed("fetch-sources")
+        curated = curated_jdf.pack(
+            runtime.jrunify_ext_geodata_dir,
+            run.sources / "curated-jdf",
+            [fetched.jdf / name for _, _, name, _ in national_jdf.SOURCES],
+            reporter,
+        )
 
         if runtime.jrutil.directory is not None:
             command_runner(
@@ -442,7 +468,7 @@ def build(
                 completed("route-shapes-graph")
 
         static_build.run(
-            _build_spec(options, run, osm, fetched, shapes),
+            _build_spec(options, run, osm, fetched, shapes, curated),
             root=run.root,
             compiler=jrutil.runtime_command(runtime.jrutil.directory, runtime.jrutil.command),
             jobs=options.jobs,

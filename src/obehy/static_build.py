@@ -40,6 +40,14 @@ class Filtered:
 
 
 @dataclass(frozen=True)
+class ThroughRuns:
+    """Lines that run on abroad under a foreign line (`[jdf.through_runs]`)."""
+
+    runs: Path
+    feed: Path
+
+
+@dataclass(frozen=True)
 class BuildSpec:
     """Every input and output of one build."""
 
@@ -66,6 +74,9 @@ class BuildSpec:
     posts: Posts | None = None
     filtered: Filtered | None = None
     shapes: RouteShapes | None = None
+    # Hand-made batches for lines the national exports lack (`[jdf] batches`).
+    curated_batches: Path | None = None
+    through_runs: ThroughRuns | None = None
     # Days of the next GVD the build also covers (the GVD bridge); written only when non-zero.
     extend_days: int = 0
 
@@ -112,6 +123,7 @@ def spec_text(spec: BuildSpec) -> str:
     lines += _table(
         "[jdf]",
         [
+            ("batches", spec.curated_batches),
             ("catalogues", spec.catalogues),
             ("gazetteer", spec.gazetteer),
             ("osm", spec.post_candidates_osm),
@@ -145,6 +157,11 @@ def spec_text(spec: BuildSpec) -> str:
         "[[jdf.overlay.sources]]", [("profile", "ids-jmk"), ("feed", spec.ids_jmk_feed)]
     )
     lines += _shapes("[jdf.shapes]", spec.shapes)
+    if spec.through_runs is not None:
+        lines += _table(
+            "[jdf.through_runs]",
+            [("runs", spec.through_runs.runs), ("feed", spec.through_runs.feed)],
+        )
     if spec.filtered is not None:
         lines += _table(
             "[jdf.filtered]", [("rules", spec.filtered.rules), ("output", spec.filtered.output)]

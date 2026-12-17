@@ -354,6 +354,57 @@ def test_registry_shapes_and_disabled_options_shape_the_specification(
     assert (run / "sources" / "czptt" / "sr70" / "SR70.csv").is_file()
 
 
+def test_through_runs_and_curated_batches_enter_the_specification(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    geodata = runtime.jrunify_ext_geodata_dir
+    runs = geodata / "through-runs" / "through-runs-v1.toml"
+    runs.parent.mkdir()
+    runs.write_text("", encoding="utf-8")
+    curated = geodata / "jdf-curated" / "001398"
+    curated.mkdir(parents=True)
+    (curated / "Linky.txt").write_text('"001398","Dresden-Teplice","99000001";\n', "utf-8")
+    fetched_runs: list[Path] = []
+
+    def jdf_fetcher(destination: Path, _reporter: object) -> Path:
+        destination.mkdir(parents=True)
+        for name in ("JDF_VLD.zip", "JDF_drahy.zip"):
+            with zipfile.ZipFile(destination / name, "w"):
+                pass
+        return destination
+
+    def through_runs_fetcher(
+        runs_file: Path, directory: Path, _reporter: object
+    ) -> tuple[Path, Path]:
+        fetched_runs.append(runs_file)
+        directory.mkdir(parents=True)
+        feed = directory / "delfi-through-runs.zip"
+        feed.write_bytes(b"fixture")
+        descriptor = directory / "delfi-gtfs-descriptor.json"
+        descriptor.write_text('{"source_id": "delfi-gtfs"}', encoding="utf-8")
+        return feed, descriptor
+
+    compiler = _Compiler()
+    result = _build(
+        cli.BuildOptions(runtime, 2027, keep_work=True),
+        compiler,
+        jdf_source_fetcher=jdf_fetcher,
+        through_runs_fetcher=through_runs_fetcher,
+    )
+
+    run = tmp_path / "work" / "runs" / "production" / result.run_id
+    jdf = cast(dict[str, Any], compiler.spec["jdf"])
+    assert fetched_runs == [runs]
+    assert jdf["batches"] == _posix(run / "sources" / "curated-jdf")
+    assert (run / "sources" / "curated-jdf" / "curated-001398.zip").is_file()
+    assert jdf["through_runs"] == {
+        "runs": _posix(runs),
+        "feed": _posix(run / "sources" / "delfi" / "delfi-through-runs.zip"),
+    }
+    release = json.loads((result.root / "release.json").read_text(encoding="utf-8"))
+    assert release["sources"]["delfi-gtfs"] == {"source_id": "delfi-gtfs"}
+    assert "delfi" in release["retrieval"]["seconds"]
+
+
 def test_gvd_bridge_extends_both_sections_and_fetches_the_next_year(tmp_path: Path) -> None:
     configs: list[national_czptt.BuildConfig] = []
 

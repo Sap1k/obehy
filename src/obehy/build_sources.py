@@ -13,13 +13,15 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from obehy import gvd, national_czptt, national_jdf, regional_overlay
+from obehy import gvd, national_czptt, national_jdf, regional_overlay, through_runs
 from obehy.pipeline import download
 from obehy.pipeline.files import utc_now, write_json
 from obehy.pipeline.reporting import Reporter
 
 JdfSourceFetcher = Callable[[Path, Reporter], Path]
 CzpttSourceFetcher = Callable[[national_czptt.BuildConfig, Path, Reporter], Path]
+# (runs file, directory, reporter) -> (subset feed, descriptor)
+ThroughRunsFetcher = Callable[[Path, Path, Reporter], tuple[Path, Path]]
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,8 @@ class FetchedSources:
     czptt: Path
     regional: list[regional_overlay.Source]
     retrieval: dict[str, object]
+    # DELFI cut to the through-run lines, when the geodata has a runs file.
+    through_runs: regional_overlay.Source | None = None
 
 
 def fetch_jdf_sources(destination: Path, reporter: Reporter) -> Path:
@@ -51,8 +55,11 @@ def fetch_sources(
     jdf_fetcher: JdfSourceFetcher = fetch_jdf_sources,
     czptt_fetcher: CzpttSourceFetcher = national_czptt.snapshot_sources,
     regional_downloader: regional_overlay.DownloadGtfsFn | None = None,
+    runs_file: Path | None = None,
+    through_runs_fetcher: ThroughRunsFetcher = through_runs.fetch,
 ) -> FetchedSources:
-    """Download national JDF, CZPTT, PID and IDS JMK into ``root``.
+    """Download national JDF, CZPTT, PID and IDS JMK into ``root``, and DELFI when
+    ``runs_file`` names through runs.
 
     Every attempt goes to ``root/fetch-log.json``, also when a source finally fails.
     """
@@ -79,6 +86,14 @@ def fetch_sources(
                 "regional",
                 lambda: regional_overlay.snapshot_sources(root / "regional", downloader),
             )
+            foreign = None
+            if runs_file is not None:
+                feed, descriptor = _timed(
+                    timings,
+                    "delfi",
+                    lambda: through_runs_fetcher(runs_file, root / "delfi", reporter),
+                )
+                foreign = regional_overlay.Source(through_runs.SOURCE_ID, feed, descriptor)
         finally:
             write_json(
                 root / "fetch-log.json",
@@ -90,4 +105,4 @@ def fetch_sources(
         "finished_at": utc_now(),
         "seconds": timings,
     }
-    return FetchedSources(reference_date, jdf, czptt, regional, retrieval)
+    return FetchedSources(reference_date, jdf, czptt, regional, retrieval, foreign)

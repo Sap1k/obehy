@@ -64,7 +64,16 @@ absolute path:
   that ship with the compiler, and the review reports;
 - `[czptt.shapes]` and `[jdf.shapes]`: the route-shapes companion, graph and cache;
 - `[jdf.filtered]` (unless `--skip-filtered-jdf`): `filtered-jdf/rules-v1.json` and the
-  `jdf-filtered/` output.
+  `jdf-filtered/` output;
+- `[jdf] batches`: hand-made JDF batches for lines the national exports lack
+  (`jrunify-ext-geodata/jdf-curated/<licence>/`, packed as CP1250 ZIPs into
+  `<run>/sources/curated-jdf/`; a licence the exports carry is skipped);
+- `[jdf.through_runs]`: when `jrunify-ext-geodata/through-runs/through-runs-v1.toml` exists, that
+  file and DELFI (`download.gtfs.de/germany/nv_free/latest.zip`, CC BY 4.0, DELFI e.V.) cut to the
+  lines it names (`src/obehy/through_runs.py`). The compiler cuts each national trip of a listed
+  line at the stop where it changes line abroad and joins it in seat to the DELFI part
+  (`docs/rules/through-runs.md` in jrutil-rs). The full download's and the subset's SHA-256 go to
+  `<run>/sources/delfi/delfi-gtfs-descriptor.json` and `release.json`.
 
 The compiler validates every package it writes and leaves no invalid one. Each package's manifest
 names the compiler and its version and every source by ID and SHA-256; `release.json` records the

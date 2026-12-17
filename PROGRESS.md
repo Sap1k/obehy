@@ -313,6 +313,16 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-17** — Through runs. Line 001398 (Teplice – Altenberg – Dresden, new for GVD 2027) is
+  missing from the CIS export, so its batch is written by hand from the timetable PDF
+  (`jrunify-ext-geodata/jdf-curated/001398`). The bus runs as DÚK 398 to Altenberg and as VVO 360
+  on to Dresden. jrutil-rs THRU-R001–R007 cut it at Altenberg Bahnhof, take the 360 part from
+  DELFI and link the two in seat. Where RVSOE splits a run at Dippoldiswalde (an articulated bus
+  to Dresden), the 360 part is DELFI's two buses with a timed change. `obehy build` packs the
+  curated batches and fetches DELFI cut to the runs file's lines. A scan of DELFI found more
+  German lines into CZ that change number at a German terminus (VGV 24 → 90, VVO 155/156 → 237,
+  …). None is a JDF line, so they need nothing here.
+
 - **2026-12-16** — DÚK cancellations and alerts stay recorded only. A capture of 12-15/16 shows
   the cancellations are entered at or after the trip's scheduled end and withdrawn when a late bus
   turns up (DUK-Q25), and no incident alert yet. A channel can now keep its raw archive longer than
