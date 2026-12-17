@@ -252,9 +252,8 @@ export function Shell() {
               {!collapsed && "O aplikaci"}
             </UnstyledButton>
           </Tooltip>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
+          <UnstyledButton
+            className={classes.collapse}
             onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? "Rozbalit nabídku" : "Sbalit nabídku"}
           >
@@ -263,7 +262,7 @@ export function Shell() {
             ) : (
               <IconLayoutSidebarLeftCollapse size={20} stroke={2} />
             )}
-          </ActionIcon>
+          </UnstyledButton>
         </div>
       </nav>
 

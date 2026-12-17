@@ -1,9 +1,10 @@
 -- Where each row of a board goes by: the main calls between it and its trip's last passenger
 -- call or, with `arrivals`, since its first one (over the rail run's earlier parts), which is
--- the row's origin. The main ones are the busiest (by passenger calls in the release): first of
--- each town but the board's and the trip's end's own, then the rest, `via` of them in the order
--- of the way. A stop in the board's town is named without it; a railway station has no town and
--- stands for itself.
+-- the row's origin. The main ones are the busiest (by passenger calls in the release): each other
+-- town's busiest, then the busiest stops in the board's and the trip's end's own towns, `via` of
+-- them in the order of the way. Named as a printed board names them, short enough for one line:
+-- another town by the town alone, a stop in the board's or the end's town without its town; a
+-- stop whose name does not start with its town (a railway station) stands for itself.
 WITH asked AS (
     SELECT x.*, l.municipality_name AS town
     FROM unnest(
@@ -63,8 +64,10 @@ stops AS (
 ),
 towns AS (
     SELECT p.trip_id, p.service_date, p.sequence, p.location_id, p.from_end, s.calls,
-           CASE WHEN s.town = p.here AND starts_with(s.name, s.town || ',')
-                THEN ltrim(substr(s.name, length(s.town) + 1), ', ') ELSE s.name END AS name,
+           CASE WHEN NOT coalesce(starts_with(s.name, s.town || ','), false) THEN s.name
+                WHEN s.town IN (p.here, p.there)
+                THEN ltrim(substr(s.name, length(s.town) + 1), ', ')
+                ELSE s.town END AS name,
            coalesce(s.town IN (p.here, p.there), false) AS near,
            row_number() OVER (
                PARTITION BY p.trip_id, p.service_date, p.sequence,
@@ -77,9 +80,11 @@ towns AS (
 main AS (
     SELECT t.*, row_number() OVER (
                PARTITION BY trip_id, service_date, sequence
-               ORDER BY near OR in_town > 1, calls DESC, location_id
+               ORDER BY near, calls DESC, location_id
            ) AS rank
     FROM towns t
+    -- Another town once, by its busiest stop.
+    WHERE t.near OR t.in_town = 1
 ),
 vias AS (
     SELECT trip_id, service_date, sequence,

@@ -1,9 +1,21 @@
-/* Web: time | line | destination | platform | chevron. Phone: no chevron, tighter. */
+/* The board's rows on one grid: time | line | destination | platform | chevron, each column as
+   wide as its widest row needs, the destination the rest. Phone: no chevron, tighter. */
+.list {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
+  column-gap: 12px;
+}
+
+/* A day's divider across the whole board. */
+.span {
+  grid-column: 1 / -1;
+}
+
 .row {
   display: grid;
-  grid-template-columns: 64px 60px minmax(0, 1fr) 40px 20px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  column-gap: 12px;
   min-height: 64px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--ob-border);
@@ -28,6 +40,31 @@
 .platform {
   display: flex;
   min-width: 0;
+}
+
+/* A row with vias has two lines: the time stands at the top, level with the badge, where it
+   goes, the platform and the chevron; its caption beside the vias under them. */
+.time {
+  grid-area: 1 / 1 / span 2;
+  align-self: start;
+}
+
+.line {
+  grid-area: 1 / 2;
+  align-self: start;
+  padding-top: 2px;
+}
+
+.main {
+  grid-area: 1 / 3;
+}
+
+.platform {
+  grid-area: 1 / 4;
+}
+
+.chevron {
+  grid-area: 1 / 5;
 }
 
 .platform {
@@ -63,10 +100,17 @@
   flex: none;
 }
 
-.meta > .via {
-  flex: 1;
-  min-width: 0;
+/* Where it goes by (short, as the API names them): a line of its own under the rest, from the
+   line's badge to the row's end. */
+.via {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  margin-top: 2px;
   overflow: hidden;
+  color: var(--ob-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -92,9 +136,12 @@
 }
 
 @media (max-width: $mantine-breakpoint-sm) {
-  .row {
-    grid-template-columns: 60px 56px minmax(0, 1fr) 36px;
+  .list {
+    grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
     column-gap: 10px;
+  }
+
+  .row {
     padding: 10px 12px;
   }
 

@@ -324,8 +324,9 @@ class Departure(BaseModel):
     )
     via: list[str] = Field(
         default_factory=list,
-        description="The main stops on its way on (on an arrivals board, on its way here), in "
-        "order: the busiest, other towns' first; without the board's own town in their names",
+        description="The main places on its way on (on an arrivals board, on its way here), in "
+        "order: other towns by their name alone, then the busiest stops in the board's and the "
+        "trip end's towns, named without the town",
     )
     scheduled: Time
     estimated: Time | None

@@ -247,6 +247,22 @@
   color: var(--ob-text);
 }
 
+/* The navbar is dark in both schemes: Mantine's grey would follow the page's. */
+.collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ob-radius-sm);
+  color: var(--ob-text-secondary);
+}
+
+.collapse:hover {
+  background: var(--ob-surface-subtle);
+  color: var(--ob-text);
+}
+
 /* "Další" in the navbar: rows as tall as the tabs. */
 .moreItem {
   min-height: 44px;

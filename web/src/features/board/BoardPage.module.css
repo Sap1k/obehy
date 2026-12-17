@@ -32,6 +32,15 @@
   gap: 12px;
 }
 
+/* Departures or arrivals: each option as tall as the switch, which matches the time picker's
+   height beside it (taller on a phone), so its highlight fills it. */
+.kindLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
 /* The stops a station's board shows, under its name; one left out by the filter is dimmed. */
 .groupStops {
   display: flex;

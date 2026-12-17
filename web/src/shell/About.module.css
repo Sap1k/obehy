@@ -116,23 +116,51 @@
   text-transform: uppercase;
 }
 
-.tech {
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sources .heading {
+  margin: 0;
+}
+
+.group {
+  margin: 0 0 8px;
+  color: var(--ob-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.logos {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 12px 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tech li {
-  padding: 2px 8px;
-  border: 1px solid var(--ob-border);
-  border-radius: 999px;
+/* A source's logo, in one colour: the text's, a step up on hover. */
+.source {
+  display: flex;
+  border-radius: var(--ob-radius-sm);
+  color: var(--ob-text-secondary);
+}
+
+.source:hover {
   color: var(--ob-text);
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 500;
+}
+
+.mark {
+  display: block;
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
 .version {

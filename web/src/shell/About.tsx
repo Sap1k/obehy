@@ -6,6 +6,11 @@ import {
   IconMail,
   type Icon,
 } from "@tabler/icons-react";
+import delfi from "../assets/attributions/delfi.png";
+import idsjmk from "../assets/attributions/idsjmk.svg";
+import md from "../assets/attributions/md.svg";
+import pid from "../assets/attributions/pid.svg";
+import sz from "../assets/attributions/sz.svg";
 import { Logo } from "../components/Logo";
 import classes from "./About.module.css";
 
@@ -38,19 +43,40 @@ const LINKS: { Icon: Icon; label: string; detail: string; href: string; external
   },
 ];
 
-const TECH = [
-  "Python",
-  "FastAPI",
-  "PostgreSQL",
-  "PostGIS",
-  "JrUtil (F#)",
-  "MOTIS",
-  "React",
-  "Mantine",
-  "MapLibre",
-  "deck.gl",
-  "OpenFreeMap",
-  "OpenStreetMap",
+/** Whose timetables (the static data; realtime has sources of its own) Oběhy is made from: each
+ * logo in one colour, the text's, so it reads in either scheme; `height` evens out how large each
+ * looks, `ratio` is its width to its height. */
+const SOURCES: {
+  heading: string;
+  sources: { name: string; href: string; logo: string; height: number; ratio: number }[];
+}[] = [
+  {
+    heading: "Celostátní jízdní řády",
+    sources: [
+      {
+        name: "Ministerstvo dopravy",
+        href: "https://md.gov.cz/",
+        logo: md,
+        height: 56,
+        ratio: 1.744,
+      },
+      {
+        name: "Správa železnic",
+        href: "https://www.spravazeleznic.cz/",
+        logo: sz,
+        height: 40,
+        ratio: 2.696,
+      },
+    ],
+  },
+  {
+    heading: "Doplňující jízdní řády",
+    sources: [
+      { name: "PID", href: "https://pid.cz/", logo: pid, height: 24, ratio: 1.443 },
+      { name: "IDS JMK", href: "https://www.idsjmk.cz/", logo: idsjmk, height: 20, ratio: 3.551 },
+      { name: "DELFI", href: "https://www.delfi.de/", logo: delfi, height: 28, ratio: 2.321 },
+    ],
+  },
 ];
 
 /** What Oběhy is, where its code and data are, and the version running. */
@@ -103,15 +129,39 @@ export function About({ opened, onClose }: { opened: boolean; onClose: () => voi
               </li>
             ))}
           </ul>
-          <section aria-labelledby="about-tech">
-            <h3 id="about-tech" className={classes.heading}>
-              Postaveno na
+          <section aria-labelledby="about-sources" className={classes.sources}>
+            <h3 id="about-sources" className={classes.heading}>
+              Statická data
             </h3>
-            <ul className={classes.tech}>
-              {TECH.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-            </ul>
+            {SOURCES.map(({ heading, sources }) => (
+              <div key={heading}>
+                <h4 className={classes.group}>{heading}</h4>
+                <ul className={classes.logos}>
+                  {sources.map(({ name, href, logo, height, ratio }) => (
+                    <li key={name}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={classes.source}
+                        aria-label={`${name} (otevře jiný web)`}
+                        title={name}
+                      >
+                        <span
+                          className={classes.mark}
+                          style={{
+                            height,
+                            width: Math.round(height * ratio),
+                            maskImage: `url("${logo}")`,
+                            WebkitMaskImage: `url("${logo}")`,
+                          }}
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
           <p className={classes.version}>
             Verze{" "}

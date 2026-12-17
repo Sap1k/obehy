@@ -114,6 +114,7 @@ export function BoardPage() {
           </header>
           <div className={classes.controls}>
             <SegmentedControl
+              classNames={{ label: classes.kindLabel }}
               value={arrivals ? "arrivals" : "departures"}
               onChange={(v) => setScope({ smer: v === "arrivals" ? "prijezdy" : undefined })}
               data={[
@@ -274,14 +275,14 @@ function BoardBody({
   return (
     <div className={`${classes.card} ob-fade-in`}>
       {offline && <div className={classes.offline}>Offline · uložená data</div>}
-      <div role="list" ref={list}>
+      <div role="list" ref={list} className={rowClasses.list}>
         {rows.map(({ row, divider }) => {
           const selected = openTrip?.tripId === row.trip_id && openTrip?.date === row.service_date;
           const key = boardRowKey(row);
           return (
             <Fragment key={key}>
               {divider && (
-                <div data-flip={`day:${divider}`}>
+                <div data-flip={`day:${divider}`} className={rowClasses.span}>
                   <DayDivider label={divider} />
                 </div>
               )}

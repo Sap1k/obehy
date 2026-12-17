@@ -313,6 +313,15 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-17** — Boards and About. A departure's vias are named as a printed board names them
+  (`board_ways.sql`): another town by its name alone, a stop in the board's or the trip end's
+  town without the town, so they fit one line ("přes Drhovle – Čížová – Budějovická"). The web
+  board puts its rows on one grid, each column as wide as its widest row, the vias on a line of
+  their own and the bus's internal number gone (a train's stays); the app's board gives vias
+  their own line too. About's "Postaveno na" became "Statická data": the ministry and Správa
+  železnic for the national timetables, PID, IDS JMK and DELFI for the rest, as one-colour
+  logos. The navbar's collapse button no longer vanishes in the light scheme.
+
 - **2026-12-17** — In-seat runs both ways and on every mode. A trip's run (`include=run`) was
   only the parts after it and only a train path's: opened on a later part, the web and the app
   never showed the part before, and a bus running on as another line (001398 → 360) showed

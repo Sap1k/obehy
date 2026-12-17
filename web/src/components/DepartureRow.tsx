@@ -45,7 +45,10 @@ export function DepartureRow({
           {breakable(departure.origin ?? departure.headsign ?? departure.line.long_name ?? "")}
         </span>
         <span className={classes.meta}>
-          {departure.trip_short_name && <span>{departure.trip_short_name}</span>}
+          {/* A train's number; other trips' are only the timetable's internal ones. */}
+          {departure.line.mode === "rail" && departure.trip_short_name && (
+            <span>{departure.trip_short_name}</span>
+          )}
           {access && (
             <span className={classes.access} role="img" aria-label={STEP_FREE_LABEL[access]}>
               <CodeSign code={STEP_FREE_SIGN[access]} />
@@ -60,13 +63,13 @@ export function DepartureRow({
               className={classes.alert}
             />
           )}
-          {via.length > 0 && <span className={classes.via}>přes {via.join(" – ")}</span>}
         </span>
       </span>
       <span className={classes.platform}>
         <PlatformBox code={departure.platform} />
       </span>
       <IconChevronRight size={20} stroke={2} className={classes.chevron} aria-hidden />
+      {via.length > 0 && <span className={classes.via}>přes {via.join(" – ")}</span>}
     </>
   );
 }

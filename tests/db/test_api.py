@@ -1053,8 +1053,8 @@ def test_a_board_says_where_a_train_comes_from_and_goes_by(client: TestClient) -
 def test_the_busiest_stops_rank_first_and_are_what_a_trip_goes_by(
     connection: psycopg.Connection, database_url: str, tmp_path: Path
 ) -> None:
-    # Of five stops between, the three named are each other town's busiest, then the busiest
-    # left, in the order of the way; the board's own town goes unsaid.
+    # Of five stops between, the three named are the other towns, by their name alone, then
+    # the busiest left in the board's own town, named without it, in the order of the way.
     rows = jdf_rows()
     template = next(s for s in rows["location"] if s["location_id"] == "jdf:stop:2")
     call = rows["trip_call"][0] | {
@@ -1094,9 +1094,10 @@ def test_the_busiest_stops_rank_first_and_are_what_a_trip_goes_by(
         (back,) = _get(client, "/stop-places/s6/arrivals", start=start)["arrivals"]
         found = [s["name"] for s in _get(client, "/stops", q="namesti")["stops"]]
         whole = [s["name"] for s in _get(client, "/stops", q="pole lipa")["stops"]]  # in any order
-    assert out["via"] == ["Náměstí", "Bor,Náměstí", "Cvikov,Škola"]
+    assert out["via"] == ["Náměstí", "Bor", "Cvikov"]
     assert back["origin"] == "Lípa,Start"
-    assert back["via"] == ["Lípa,Náměstí", "Bor,Náměstí", "Cvikov,Škola"]
+    # Lípa is where the trip comes from: its stop named without it.
+    assert back["via"] == ["Náměstí", "Bor", "Cvikov"]
     assert found == ["Bor,Náměstí", "Lípa,Náměstí"]
     assert whole == ["Lípa,Pole"]
 
