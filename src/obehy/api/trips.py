@@ -432,12 +432,16 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
     for n, (part, assembled) in enumerate(pieces):
         own = assembled.calls
         merged = bool(n and calls and own) and calls[-1].call.location_id == own[0].location_id
+        before = pieces[n - 1][1].row if n > 0 else None
+        changes = before is not None and line(assembled.row).route_id != line(before).route_id
         if part.trip_id == trip.trip_id:
             start = len(calls) - 1 if merged else len(calls)
         if merged:
             last, first = calls[-1].call, own[0]
             calls[-1] = calls[-1].model_copy(
                 update={
+                    # The stop they meet at is where it goes on as the other line.
+                    "continues_as": line(assembled.row) if changes else None,
                     "call": last.model_copy(
                         update={
                             "scheduled_departure": first.scheduled_departure,
@@ -445,16 +449,14 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
                             "platform": last.platform or first.platform,
                             "passed": first.passed,
                         }
-                    )
+                    ),
                 }
             )
             own = own[1:]
-        before = pieces[n - 1][1].row if n > 0 else None
-        changes = before is not None and line(assembled.row).route_id != line(before).route_id
         calls.extend(
             schema.RunCall(
                 trip_id=part.trip_id,
-                continues_as=line(assembled.row) if i == 0 and changes else None,
+                continues_as=line(assembled.row) if i == 0 and changes and not merged else None,
                 call=call,
             )
             for i, call in enumerate(own)

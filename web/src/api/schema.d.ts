@@ -2217,7 +2217,7 @@ export interface components {
          */
         RunCall: {
             call: components["schemas"]["TripCall"];
-            /** @description On the first call of a part on another line than the part before it: the line it goes on as */
+            /** @description Where a part on another line than the part before it begins (the stop the two meet at, when they do): the line it goes on as */
             continues_as: components["schemas"]["Line"] | null;
             /**
              * Trip Id

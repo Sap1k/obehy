@@ -421,8 +421,8 @@ class RunCall(BaseModel):
 
     trip_id: str = Field(description="The part the call is of")
     continues_as: Line | None = Field(
-        description="On the first call of a part on another line than the part before it: the "
-        "line it goes on as"
+        description="Where a part on another line than the part before it begins (the stop the "
+        "two meet at, when they do): the line it goes on as"
     )
     call: TripCall
 

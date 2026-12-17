@@ -723,6 +723,25 @@ def test_a_rail_part_shows_the_whole_run_with_the_parts_before_it(client: TestCl
     assert (first["calls"], first["start"]) == (run["calls"], 0)
 
 
+def test_a_run_going_on_as_another_line_says_so_at_the_stop_its_parts_meet(
+    client: TestClient, connection: psycopg.Connection
+) -> None:
+    # Part 2 on a line of its own: the run goes on as it from Zákupy, the call the parts share.
+    connection.execute(
+        "CREATE TEMP TABLE other AS SELECT * FROM static.route WHERE route_id ="
+        " (SELECT route_id FROM static.trip WHERE trip_id = 'czptt:trip:1:2');"
+        "UPDATE other SET route_id = 'czptt:route:other';"
+        "INSERT INTO static.route SELECT * FROM other;"
+        "UPDATE static.trip SET route_id = 'czptt:route:other' WHERE trip_id = 'czptt:trip:1:2'"
+    )
+    run = _get(client, "/trips/czptt:trip:1:1/2026-10-07", include="run")["run"]
+    assert [
+        (c["call"]["location_id"], c["continues_as"]["route_id"])
+        for c in run["calls"]
+        if c["continues_as"]
+    ] == [("czptt:location:CZ54002", "czptt:route:other")]
+
+
 def test_a_road_trip_shows_the_trips_an_in_seat_transfer_links_it_to(client: TestClient) -> None:
     # Trip 1 runs on as trip 2: either shows both, in order, on one line (no line change).
     for opened in ("jdf:trip:1", "jdf:trip:2"):
