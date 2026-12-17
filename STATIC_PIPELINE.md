@@ -60,8 +60,13 @@ absolute path:
   downloaded;
 - `[jdf.posts]` (with `--estimated-posts`): the transit-routing base extract, the post-inference
   policy, the review reports and the routing cache (omitted with `--no-routing-cache`);
-- `[jdf.overlay]`: PID (with `overlay/pid-stop-overrides.csv`) and IDS JMK by the source profiles
-  that ship with the compiler, and the review reports;
+- `[jdf.overlay]`: PID (with `overlay/pid-stop-overrides.csv`), IDS JMK and, when
+  `jrunify-ext-geodata/delfi/cross-border-v1.toml` lists a line, DELFI (with
+  `overlay/delfi-stop-overrides.csv` when it exists) by the source profiles that ship with the
+  compiler, and the review reports. DELFI's part is the trips calling in Czechia of the German
+  and Polish lines that file lists, each reviewed as missing from the CIS export; jrutil-rs adds
+  them to the Oběhy package only and keys each by its DELFI trip ID (`delfi:gtfs_trip_id`,
+  OVL-R137–R139);
 - `[czptt.shapes]` and `[jdf.shapes]`: the route-shapes companion, graph and cache;
 - `[jdf.filtered]` (unless `--skip-filtered-jdf`): `filtered-jdf/rules-v1.json` and the
   `jdf-filtered/` output;
@@ -69,11 +74,16 @@ absolute path:
   (`jrunify-ext-geodata/jdf-curated/<licence>/`, packed as CP1250 ZIPs into
   `<run>/sources/curated-jdf/`; a licence the exports carry is skipped);
 - `[jdf.through_runs]`: when `jrunify-ext-geodata/through-runs/through-runs-v1.toml` exists, that
-  file and DELFI (`download.gtfs.de/germany/nv_free/latest.zip`, CC BY 4.0, DELFI e.V.) cut to the
-  lines it names (`src/obehy/through_runs.py`). The compiler cuts each national trip of a listed
-  line at the stop where it changes line abroad and joins it in seat to the DELFI part
-  (`docs/rules/through-runs.md` in jrutil-rs). The full download's and the subset's SHA-256 go to
-  `<run>/sources/delfi/delfi-gtfs-descriptor.json` and `release.json`.
+  file and DELFI cut to the lines it names. The compiler cuts each national trip of a listed line
+  at the stop where it changes line abroad and joins it in seat to the DELFI part, keyed by its
+  DELFI trip ID (`docs/rules/through-runs.md` in jrutil-rs).
+
+DELFI is downloaded once for both (`src/obehy/delfi.py`): DELFI's own GTFS as the Mobility
+Database mirrors it (`files.mobilitydatabase.org/mdb-3215/latest.zip`, about 670 MB, CC BY 4.0,
+DELFI e.V.), cut in one pass over stop_times (about a minute). A stop is Czech by its DHID or by
+lying over 2 km inside Czechia. The download's and each subset's SHA-256, lines and row counts go
+to `<run>/sources/delfi/delfi-gtfs-descriptor.json` and `release.json`; nothing is downloaded
+when the geodata asks for neither part.
 
 The compiler validates every package it writes and leaves no invalid one. Each package's manifest
 names the compiler and its version and every source by ID and SHA-256; `release.json` records the

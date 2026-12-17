@@ -313,6 +313,24 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-17** — DELFI buses into Czechia, Phase 1 (static). German and Polish bus lines that
+  call in Czechia and are not in the CIS export now enter the Oběhy package from DELFI's own GTFS
+  (Mobility Database mdb-3215, which the 001398 through run now uses too). Against the
+  16.12 export, DELFI's cross-border buses turned out to be almost all national data: the Czech
+  licences (Karlovy Vary 5124xx, ČSAD Liberec, RVD 398), FlixBus and rail replacement. So the
+  lines are a reviewed list (`jrunify-ext-geodata/delfi/cross-border-v1.toml`), five of them
+  for now: Bus 599 Furth – Domažlice / Lohberg, OVPS 217 Rosenthal – Petrovice – Bahratal,
+  Karpacz 74003 – Pec pod Sněžkou and the Sebnitz town buses 155 and T. jrutil-rs adds their
+  trips as the source's own (OVL-R137: DELFI owns no national line), puts their Czech stops on
+  the national places (OVL-R139 folds DELFI's ASCII names; three reviewed overrides) and keys
+  every DELFI trip by its trip ID only (OVL-R138, THRU-R008; contract 5.5
+  `delfi:gtfs_trip_id`), ready for DELFI's TripUpdates. A bounded build (617 JDF batches near
+  the border): 27 trips added, 45 of 45 Czech stops on national places, through runs unchanged
+  (76 paired), package valid. Next: Phase 2, DELFI TripUpdates in the worker, on go.
+  The six PID stop overrides, dated to GVD 2026, had lapsed unseen at the 13.12 change; they
+  are open-ended now (station identities), and jrutil-rs warns of any override row outside a
+  build's dates (`stop_override_out_of_horizon`).
+
 - **2026-12-17** — Through runs. Line 001398 (Teplice – Altenberg – Dresden, new for GVD 2027) is
   missing from the CIS export, so its batch is written by hand from the timetable PDF
   (`jrunify-ext-geodata/jdf-curated/001398`). The bus runs as DÚK 398 to Altenberg and as VVO 360

@@ -45,6 +45,8 @@ class ThroughRuns:
 
     runs: Path
     feed: Path
+    # THRU-R008: the feed's key namespace prefix.
+    key_namespace: str
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,10 @@ class BuildSpec:
     # Hand-made batches for lines the national exports lack (`[jdf] batches`).
     curated_batches: Path | None = None
     through_runs: ThroughRuns | None = None
+    # DELFI's bus trips calling in Czechia, an overlay source of the Oběhy package (OVL-R137).
+    delfi_feed: Path | None = None
+    # Its reviewed stop overrides (OVL-R040), when the geodata has any.
+    delfi_overrides: Path | None = None
     # Days of the next GVD the build also covers (the GVD bridge); written only when non-zero.
     extend_days: int = 0
 
@@ -156,11 +162,24 @@ def spec_text(spec: BuildSpec) -> str:
     lines += _table(
         "[[jdf.overlay.sources]]", [("profile", "ids-jmk"), ("feed", spec.ids_jmk_feed)]
     )
+    if spec.delfi_feed is not None:
+        lines += _table(
+            "[[jdf.overlay.sources]]",
+            [
+                ("profile", "delfi"),
+                ("feed", spec.delfi_feed),
+                ("overrides", spec.delfi_overrides),
+            ],
+        )
     lines += _shapes("[jdf.shapes]", spec.shapes)
     if spec.through_runs is not None:
         lines += _table(
             "[jdf.through_runs]",
-            [("runs", spec.through_runs.runs), ("feed", spec.through_runs.feed)],
+            [
+                ("runs", spec.through_runs.runs),
+                ("feed", spec.through_runs.feed),
+                ("key_namespace", spec.through_runs.key_namespace),
+            ],
         )
     if spec.filtered is not None:
         lines += _table(

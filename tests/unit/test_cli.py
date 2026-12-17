@@ -12,7 +12,7 @@ from typing import Any, cast
 
 import pytest
 
-from obehy import cli, gvd, national_czptt, national_jdf, route_shapes
+from obehy import cli, delfi, gvd, national_czptt, national_jdf, route_shapes
 from obehy.pipeline.download import DownloadError
 from obehy.pipeline.errors import PipelineError
 from obehy.runtime_config import JrUtilRuntime, RuntimeConfig
@@ -354,16 +354,16 @@ def test_registry_shapes_and_disabled_options_shape_the_specification(
     assert (run / "sources" / "czptt" / "sr70" / "SR70.csv").is_file()
 
 
-def test_through_runs_and_curated_batches_enter_the_specification(tmp_path: Path) -> None:
+def test_delfi_and_curated_batches_enter_the_specification(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     geodata = runtime.jrunify_ext_geodata_dir
-    runs = geodata / "through-runs" / "through-runs-v1.toml"
-    runs.parent.mkdir()
-    runs.write_text("", encoding="utf-8")
     curated = geodata / "jdf-curated" / "001398"
     curated.mkdir(parents=True)
     (curated / "Linky.txt").write_text('"001398","Dresden-Teplice","99000001";\n', "utf-8")
-    fetched_runs: list[Path] = []
+    overrides = geodata / delfi.STOP_OVERRIDES_FILE
+    overrides.parent.mkdir(parents=True, exist_ok=True)
+    overrides.write_text("source_namespace,source_id\n", encoding="utf-8")
+    asked: list[Path] = []
 
     def jdf_fetcher(destination: Path, _reporter: object) -> Path:
         destination.mkdir(parents=True)
@@ -372,37 +372,59 @@ def test_through_runs_and_curated_batches_enter_the_specification(tmp_path: Path
                 pass
         return destination
 
-    def through_runs_fetcher(
-        runs_file: Path, directory: Path, _reporter: object
-    ) -> tuple[Path, Path]:
-        fetched_runs.append(runs_file)
+    def delfi_fetcher(geodata: Path, directory: Path, _reporter: object) -> delfi.Subsets:
+        asked.append(geodata)
         directory.mkdir(parents=True)
-        feed = directory / "delfi-through-runs.zip"
-        feed.write_bytes(b"fixture")
-        descriptor = directory / "delfi-gtfs-descriptor.json"
-        descriptor.write_text('{"source_id": "delfi-gtfs"}', encoding="utf-8")
-        return feed, descriptor
+        subsets = delfi.Subsets(
+            descriptor=directory / "delfi-gtfs-descriptor.json",
+            through_runs=directory / "delfi-through-runs.zip",
+            cross_border=directory / "delfi-cross-border.zip",
+        )
+        for feed in (subsets.through_runs, subsets.cross_border):
+            assert feed is not None
+            feed.write_bytes(b"fixture")
+        subsets.descriptor.write_text('{"source_id": "delfi-gtfs"}', encoding="utf-8")
+        return subsets
 
     compiler = _Compiler()
     result = _build(
         cli.BuildOptions(runtime, 2027, keep_work=True),
         compiler,
         jdf_source_fetcher=jdf_fetcher,
-        through_runs_fetcher=through_runs_fetcher,
+        delfi_fetcher=delfi_fetcher,
     )
 
     run = tmp_path / "work" / "runs" / "production" / result.run_id
     jdf = cast(dict[str, Any], compiler.spec["jdf"])
-    assert fetched_runs == [runs]
+    delfi_dir = run / "sources" / "delfi"
+    assert asked == [geodata]
     assert jdf["batches"] == _posix(run / "sources" / "curated-jdf")
     assert (run / "sources" / "curated-jdf" / "curated-001398.zip").is_file()
     assert jdf["through_runs"] == {
-        "runs": _posix(runs),
-        "feed": _posix(run / "sources" / "delfi" / "delfi-through-runs.zip"),
+        "runs": _posix(geodata / "through-runs" / "through-runs-v1.toml"),
+        "feed": _posix(delfi_dir / "delfi-through-runs.zip"),
+        "key_namespace": "delfi",
+    }
+    assert jdf["overlay"]["sources"][-1] == {
+        "profile": "delfi",
+        "feed": _posix(delfi_dir / "delfi-cross-border.zip"),
+        "overrides": _posix(overrides),
     }
     release = json.loads((result.root / "release.json").read_text(encoding="utf-8"))
     assert release["sources"]["delfi-gtfs"] == {"source_id": "delfi-gtfs"}
     assert "delfi" in release["retrieval"]["seconds"]
+
+
+def test_without_delfi_files_nothing_is_fetched(tmp_path: Path) -> None:
+    compiler = _Compiler()
+    result = _build(cli.BuildOptions(_runtime(tmp_path), 2027), compiler)
+
+    jdf = cast(dict[str, Any], compiler.spec["jdf"])
+    assert "through_runs" not in jdf
+    assert [source["profile"] for source in jdf["overlay"]["sources"]] == ["pid", "ids-jmk"]
+    release = json.loads((result.root / "release.json").read_text(encoding="utf-8"))
+    assert "delfi-gtfs" not in release["sources"]
+    assert "delfi" not in release["retrieval"]["seconds"]
 
 
 def test_gvd_bridge_extends_both_sections_and_fetches_the_next_year(tmp_path: Path) -> None:

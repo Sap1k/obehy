@@ -19,6 +19,7 @@ from typing import Literal, cast
 from obehy import (
     build_sources,
     curated_jdf,
+    delfi,
     gvd,
     national_czptt,
     national_jdf,
@@ -26,7 +27,6 @@ from obehy import (
     regional_overlay,
     route_shapes,
     static_build,
-    through_runs,
 )
 from obehy.api import commands as api_commands
 from obehy.pipeline import jrutil
@@ -189,15 +189,13 @@ def _overlay_overrides(runtime: RuntimeConfig) -> Path:
     return runtime.jrunify_ext_geodata_dir / "overlay" / "pid-stop-overrides.csv"
 
 
+def _delfi_overrides(runtime: RuntimeConfig) -> Path | None:
+    path = runtime.jrunify_ext_geodata_dir / delfi.STOP_OVERRIDES_FILE
+    return path if path.is_file() else None
+
+
 def _filtered_jdf_rules(runtime: RuntimeConfig) -> Path:
     return runtime.jrunify_ext_geodata_dir / "filtered-jdf" / "rules-v1.json"
-
-
-def _through_runs_file(runtime: RuntimeConfig) -> Path | None:
-    """The geodata checkout's through-runs file, once it has one."""
-
-    path = runtime.jrunify_ext_geodata_dir / through_runs.RUNS_FILE
-    return path if path.is_file() else None
 
 
 def _stop_registry(runtime: RuntimeConfig) -> Path | None:
@@ -228,7 +226,7 @@ def _build_spec(
 ) -> static_build.BuildSpec:
     runtime = options.runtime
     registry = _stop_registry(runtime)
-    runs_file = _through_runs_file(runtime)
+    subsets = fetched.delfi
     regional = {source.source_id: source.payload for source in fetched.regional}
     return static_build.BuildSpec(
         timetable_year=options.gvd_year,
@@ -274,10 +272,16 @@ def _build_spec(
         shapes=shapes,
         curated_batches=curated,
         through_runs=(
-            static_build.ThroughRuns(runs=runs_file, feed=fetched.through_runs.payload)
-            if runs_file is not None and fetched.through_runs is not None
+            static_build.ThroughRuns(
+                runs=runtime.jrunify_ext_geodata_dir / delfi.RUNS_FILE,
+                feed=subsets.through_runs,
+                key_namespace=delfi.KEY_NAMESPACE,
+            )
+            if subsets is not None and subsets.through_runs is not None
             else None
         ),
+        delfi_feed=subsets.cross_border if subsets is not None else None,
+        delfi_overrides=_delfi_overrides(runtime),
     )
 
 
@@ -356,8 +360,13 @@ def _release_record(
         "retrieval": fetched.retrieval,
         "sources": {
             source.source_id: json.loads(source.descriptor.read_text(encoding="utf-8"))
-            for source in [*fetched.regional, *filter(None, [fetched.through_runs])]
-        },
+            for source in fetched.regional
+        }
+        | (
+            {delfi.SOURCE_ID: json.loads(fetched.delfi.descriptor.read_text(encoding="utf-8"))}
+            if fetched.delfi is not None
+            else {}
+        ),
         "packages": packages,
         "outputs": outputs,
         "route_shapes": route_shapes.summaries(
@@ -407,7 +416,7 @@ def build(
     command_runner: CommandFn = run_command,
     jdf_source_fetcher: build_sources.JdfSourceFetcher = build_sources.fetch_jdf_sources,
     czptt_source_fetcher: build_sources.CzpttSourceFetcher = national_czptt.snapshot_sources,
-    through_runs_fetcher: build_sources.ThroughRunsFetcher = through_runs.fetch,
+    delfi_fetcher: build_sources.DelfiFetcher = delfi.fetch,
 ) -> Release:
     runtime = options.runtime
     osm = _check_inputs(options)
@@ -427,8 +436,8 @@ def build(
             jdf_fetcher=jdf_source_fetcher,
             czptt_fetcher=czptt_source_fetcher,
             regional_downloader=downloader,
-            runs_file=_through_runs_file(runtime),
-            through_runs_fetcher=through_runs_fetcher,
+            geodata=runtime.jrunify_ext_geodata_dir,
+            delfi_fetcher=delfi_fetcher,
         )
         completed("fetch-sources")
         curated = curated_jdf.pack(
