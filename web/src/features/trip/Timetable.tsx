@@ -210,18 +210,6 @@ function Stop({
   const requestStop = call.flags.includes("request_stop");
   return (
     <>
-      {item.continues_as && (
-        <li className={classes.continuation} data-row={`${key}:then`} data-range={range}>
-          <span className={classes.rail} aria-hidden>
-            <span className={classes.line} />
-          </span>
-          <span className={classes.continuationText}>
-            <IconCornerDownRight size={14} stroke={2} aria-hidden />
-            Dále jako
-            <LineBadge line={item.continues_as} size="sm" />
-          </span>
-        </li>
-      )}
       <li
         className={classes.stop}
         data-state={state}
@@ -258,6 +246,19 @@ function Stop({
           <PlatformBox code={call.platform} small />
         </span>
       </li>
+      {/* From this stop on, the run goes on as another line. */}
+      {item.continues_as && (
+        <li className={classes.continuation} data-row={`${key}:then`} data-range={range}>
+          <span className={classes.rail} aria-hidden>
+            <span className={classes.line} />
+          </span>
+          <span className={classes.continuationText}>
+            <IconCornerDownRight size={14} stroke={2} aria-hidden />
+            Dále jako
+            <LineBadge line={item.continues_as} size="sm" />
+          </span>
+        </li>
+      )}
     </>
   );
 }
