@@ -152,10 +152,10 @@ pub fn from_json(data: &Value) -> (Index, Vec<Observation>) {
         };
         index.trips.insert(trip.trip_id.clone(), Arc::new(trip));
     }
+    // A rail path's parts, in `run_part` order: their links.
     for item in items(data.get("runs")) {
-        let run = index.pool.id(s(&item[0]));
-        let parts: Vec<Arc<str>> = items(Some(&item[1])).map(|p| index.pool.id(s(p))).collect();
-        index.runs.insert(run, parts.into());
+        let parts: Vec<&str> = items(Some(&item[1])).map(s).collect();
+        index.add_path(&parts);
     }
     for item in items(data.get("location_keys")) {
         index.add_location_key(s(&item[0]), s(&item[1]), s(&item[2]));

@@ -35,7 +35,7 @@ use crate::model::{
     FeedState, JourneyKey, ObservationResult, VehicleAttribute, VehicleId, VehicleKey,
     VehicleStatus,
 };
-use crate::runs::run_vehicle_id;
+use crate::runs::{run_is_vehicle, run_vehicle_id};
 use crate::time::{Date, Instant, TimeDelta, local_date};
 
 /// Which vehicle a report is, and how (None: its own source form).
@@ -262,7 +262,7 @@ impl VehicleBook {
                     fix: None,
                 };
                 if let Some(instance) = instance
-                    && !instance.journeys.is_empty()
+                    && run_is_vehicle(instance)
                 {
                     // The run, not co-location, makes a run's reports one.
                     sighting.train = Some(run_vehicle_id(instance));

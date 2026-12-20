@@ -313,6 +313,23 @@ def _derive(connection: psycopg.Connection, load_id: int) -> None:
             route=name("route"),
         )
     )
+    # Which trip each goes on as (docs/TRIP_LINKS.md), one row a pair: an in-seat transfer
+    # (rank 0), else a later part of the same rail run, ranked by how many parts later.
+    connection.execute(
+        sql.SQL(
+            "INSERT INTO {trip_link} (from_trip_id, to_trip_id, kind, source, rank) "
+            "SELECT DISTINCT ON (from_trip_id, to_trip_id) from_trip_id, to_trip_id, "
+            "'in_seat', source, rank FROM ("
+            "SELECT x.from_trip_id, x.to_trip_id, 'transfer' AS source, 0::smallint AS rank "
+            "FROM {transfer} x WHERE x.transfer_type = 4 AND x.from_trip_id <> x.to_trip_id "
+            "AND EXISTS (SELECT 1 FROM {trip} f WHERE f.trip_id = x.from_trip_id) "
+            "AND EXISTS (SELECT 1 FROM {trip} t WHERE t.trip_id = x.to_trip_id) "
+            "UNION ALL "
+            "SELECT a.trip_id, b.trip_id, 'run', (b.run_part - a.run_part)::smallint "
+            "FROM {trip} a JOIN {trip} b ON b.run_key = a.run_key AND b.run_part > a.run_part"
+            ") l ORDER BY from_trip_id, to_trip_id, rank, source"
+        ).format(trip_link=name("trip_link"), transfer=name("transfer"), trip=name("trip"))
+    )
     # A railway's buses are replacement buses (NAD): a station with trains is a station.
     connection.execute(
         sql.SQL(

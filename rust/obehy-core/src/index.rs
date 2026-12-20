@@ -6,12 +6,14 @@
 //! or a release's serving Parquet). The core treats a key it was not given as a programming
 //! error ([`IndexMiss`]).
 //!
-//! Rail (docs/R2_SLICE.md section 2): a CZPTT path (PA, `trip.run_key`) is published as trip
-//! parts ordered by `run_part`, which keep the path's sequence numbers, so consecutive parts
-//! share their junction call's sequence. The core follows the whole path as one **run trip**
-//! per service date: [`Index::run`] concatenates the parts running that day, merges each
-//! junction call and drops non-passenger points without any time. It is synthetic
-//! (`run:<PA>:<parts>`) and never output; `Trip::parts` say which calls belong to which part.
+//! Runs (docs/TRIP_LINKS.md): a trip that goes on as another, the same vehicle with passengers
+//! staying aboard, is linked to it ([`Link`], the release's `trip_link`: a rail path's later
+//! parts, an in-seat transfer). The core follows the trips one rides through as one **run
+//! trip** per service date: [`Index::run`] walks the links to the trips running that day,
+//! concatenates them, merges each junction call and drops non-passenger points without any
+//! time. It is synthetic (`run:<PA>:<parts>` for a rail path, `run:<trip>+<trip>…` otherwise)
+//! and never output; `Trip::parts` say which calls belong to which part. A rail trip (CZPTT,
+//! `trip.run_key`) is always followed as its path's run, alone or not.
 //!
 //! Memory: every ID is interned once per index ([`pool::Id`]), times are integer seconds, a
 //! trip's calls are one flat slice, a shape two flat slices; every map has its eviction rule
@@ -24,8 +26,8 @@ mod store;
 use std::sync::Arc;
 
 pub use loader::{
-    CallRow, IndexLoader, KeyRow, LoadError, LocationRow, Rows, RowsError, RunPartRow,
-    ShapePointRow, TripRow,
+    CallRow, IndexLoader, KeyRow, LinkRow, LoadError, LocationRow, Rows, RowsError, ShapePointRow,
+    TripKeyRow, TripRow,
 };
 pub use pool::{Id, Pool};
 pub use store::{DateSet, Index, calls_at_station, run_trip};
@@ -130,10 +132,60 @@ impl Call {
     }
 }
 
+/// What a link says of the two trips (`trip_link.kind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LinkKind {
+    /// Passengers stay aboard: the trips are one run (an in-seat transfer, a rail path).
+    InSeat,
+    /// The same vehicle goes on, passengers change: a block or circulation. Never a run.
+    Vehicle,
+}
+
+impl LinkKind {
+    /// The kind a release names; None for one this worker does not know (it is left out).
+    pub fn parse(kind: &str) -> Option<LinkKind> {
+        match kind {
+            "in_seat" => Some(LinkKind::InSeat),
+            "vehicle" => Some(LinkKind::Vehicle),
+            _ => None,
+        }
+    }
+}
+
+/// One end of a link of a trip: the trip it goes on as (or comes from), how, where the link
+/// comes from (`run`, `transfer`; later `learned`) and its rank: of the linked trips running on
+/// a day, the lowest rank is the one the trip goes on as, a tie makes it unknown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Link {
+    pub trip_id: Id,
+    pub kind: LinkKind,
+    pub source: Id,
+    pub rank: i16,
+}
+
+/// A loaded trip's links: the trips it may go on as and those it may come from, each in
+/// (rank, trip ID) order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TripLinks {
+    pub next: Box<[Link]>,
+    pub previous: Box<[Link]>,
+}
+
+/// A trip key of a linked trip, in a journey namespace: how a run's part is known publicly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TripKey {
+    pub namespace: Id,
+    pub identifier: Id,
+    pub valid_from: Date,
+    pub valid_to: Date,
+}
+
 /// A published trip part of a run trip: its calls are `calls[first..=last]` of the run.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TripPart {
     pub trip_id: Id,
+    /// The part's own path (PA) and train number, as its trip has them.
+    pub run_key: Option<Id>,
     pub train_number: Option<Id>,
     pub first: usize,
     pub last: usize,
@@ -150,6 +202,7 @@ pub struct Trip {
     pub shape_id: Option<Id>,
     pub calls: Box<[Call]>,
     /// Rail: the CZPTT path (PA) this trip is a part of, its place in it and its train number.
+    /// On a run trip, the path all its parts belong to, if one does.
     pub run_key: Option<Id>,
     pub run_part: Option<i16>,
     pub train_number: Option<Id>,

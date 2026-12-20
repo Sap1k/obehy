@@ -1,15 +1,23 @@
-//! Rail runs and their public journeys (docs/R2_SLICE.md section 2). Pure.
+//! Runs and their public journeys (docs/R2_SLICE.md section 2, docs/TRIP_LINKS.md). Pure.
 //!
 //! The core follows a CZPTT path (PA) as one run instance keyed `czptt:pa`; the public and
 //! history identity is the train number on its service date. A run whose train number changes
-//! is two journeys sharing the call where it changes, linked `continues_as`. A road trip is its
-//! own journey and its own part: nothing here applies to it.
+//! is two journeys sharing the call where it changes, linked `continues_as`.
+//!
+//! Any run of in-seat links is one instance the same way (a bus going on as another line, a
+//! train going on as another path): keyed by its first part's identity, its path (PA) for a
+//! train, else its public key ([`Index::journey_key`]: the policy's journey namespaces), else
+//! by the key it was found by. A part is the public journey of its own key (its train number,
+//! else its public key), else of the run's, consecutive parts of one key one journey. A trip
+//! linked to none is its own journey and its own part: nothing here applies to it.
+
+use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 
-use crate::index::{Index, IndexMiss, Trip};
+use crate::index::{Id, Index, IndexMiss, Trip};
 use crate::model::{
-    Effect, Feed, Instance, JourneyKey, JourneyLinkKind, JourneySpan, LinkJourneys, PartSpan,
+    Effect, Instance, JourneyKey, JourneyLinkKind, JourneySpan, LinkJourneys, PartSpan,
     ScheduledCall, SnapshotJourney, visit_numbers,
 };
 use crate::time::{Date, Instant};
@@ -19,45 +27,106 @@ pub const TRAIN_NAMESPACE: &str = "czptt:train_number";
 /// A train's vehicle ID: the train its number names.
 pub const TRAIN_PREFIX: &str = "train:";
 
-/// The run instance's key: the path (PA) on its service date. Panics on a trip outside a run,
-///.
-pub fn run_journey(feed: Feed, run: &Trip, day: Date) -> JourneyKey {
-    let run_key = run.run_key.as_ref().expect("a run trip has a run key");
-    JourneyKey {
-        feed,
-        namespace: RUN_NAMESPACE.to_owned(),
-        key: run_key.to_string(),
-        service_date: day,
-    }
+/// The run instance's key on `day`: its first part's identity (its path, else its public key)
+/// that has one, else `found` (the key it was found by).
+pub fn run_journey(index: &Index, run: &Trip, day: Date, found: &JourneyKey) -> JourneyKey {
+    let parts = run.parts.iter();
+    first_key(
+        index,
+        parts.map(|p| (&p.trip_id, p.run_key.as_ref())),
+        day,
+        found,
+    )
 }
 
-/// One public journey per train number, over consecutive parts that carry it.
-pub fn journey_spans(feed: Feed, run: &Trip, day: Date) -> Vec<JourneySpan> {
-    let mut spans: Vec<JourneySpan> = Vec::new();
-    for part in &run.parts {
-        let number = part.train_number.as_deref();
-        if let (Some(last), Some(number)) = (spans.last_mut(), number)
-            && last.journey.key == number
-        {
-            last.last = part.last;
-            continue;
+/// The key of the run a trip found by `found` is part of on `day`, without building the run
+/// ([`run_journey`]); `found` for a trip not in a run that day. Not for rail paths.
+pub fn journey_of(
+    index: &Index,
+    trip: &Arc<Trip>,
+    day: Date,
+    found: &JourneyKey,
+) -> Result<JourneyKey, IndexMiss> {
+    if !index.links.contains_key(&trip.trip_id) {
+        return Ok(found.clone());
+    }
+    Ok(match index.chain(trip, day)? {
+        Some(chain) if chain.len() > 1 => {
+            let parts = chain.iter();
+            first_key(
+                index,
+                parts.map(|p| (&p.trip_id, p.run_key.as_ref())),
+                day,
+                found,
+            )
         }
-        let journey = match number {
-            Some(number) => JourneyKey {
-                feed,
-                namespace: TRAIN_NAMESPACE.to_owned(),
-                key: number.to_owned(),
+        _ => found.clone(),
+    })
+}
+
+/// The first identity of the parts (trip ID, path): a path, else a public key; else `found`.
+fn first_key<'a>(
+    index: &'a Index,
+    mut parts: impl Iterator<Item = (&'a Id, Option<&'a Id>)>,
+    day: Date,
+    found: &JourneyKey,
+) -> JourneyKey {
+    parts
+        .find_map(|(trip_id, path)| match path {
+            Some(path) => Some((RUN_NAMESPACE, &**path)),
+            None => index
+                .journey_key(trip_id, day)
+                .map(|(namespace, key)| (&**namespace, &**key)),
+        })
+        .map_or_else(
+            || found.clone(),
+            |(namespace, key)| JourneyKey {
+                feed: index.feed,
+                namespace: namespace.to_string(),
+                key: key.to_string(),
                 service_date: day,
             },
-            None => run_journey(feed, run, day),
+        )
+}
+
+/// One public journey per key over consecutive parts: a part's own key (its train number, else
+/// its public key), else the run's (`journey`).
+pub fn journey_spans(index: &Index, run: &Trip, journey: &JourneyKey) -> Vec<JourneySpan> {
+    let day = journey.service_date;
+    let mut spans: Vec<JourneySpan> = Vec::new();
+    for part in &run.parts {
+        let own = match &part.train_number {
+            Some(number) => Some((TRAIN_NAMESPACE, &**number)),
+            None => index
+                .journey_key(&part.trip_id, day)
+                .map(|(namespace, key)| (&**namespace, &**key)),
         };
-        spans.push(JourneySpan {
-            journey,
-            first: part.first,
-            last: part.last,
-        });
+        let part_journey = own.map_or_else(
+            || journey.clone(),
+            |(namespace, key)| JourneyKey {
+                feed: journey.feed,
+                namespace: namespace.to_owned(),
+                key: key.to_owned(),
+                service_date: day,
+            },
+        );
+        match spans.last_mut() {
+            Some(last) if last.journey == part_journey => last.last = part.last,
+            _ => spans.push(JourneySpan {
+                journey: part_journey,
+                first: part.first,
+                last: part.last,
+            }),
+        }
     }
     spans
+}
+
+/// Whether the run is the vehicle: a train (a run keyed by its path), one vehicle however many
+/// units and sources report it, known by its own ID ([`run_vehicle_id`]). Any other journey's
+/// vehicles are the ones its sources report, a bus run's the same over all its parts.
+pub fn run_is_vehicle(instance: &Instance) -> bool {
+    instance.journey.namespace == RUN_NAMESPACE
 }
 
 pub fn part_spans(run: &Trip) -> Vec<PartSpan> {
@@ -178,8 +247,8 @@ pub fn snapshots(
                     .iter()
                     .find(|p| p.first <= span.first && span.first <= p.last)
             })
-            .map_or(&trip.trip_id, |p| &p.trip_id);
-        let run_key = trip.run_key.as_deref();
+            .map_or((&trip.trip_id, &trip.run_key), |p| (&p.trip_id, &p.run_key));
+        let (part, run_key) = (part.0, part.1.as_deref());
         let made = snapshot(
             &span.journey,
             trip,
@@ -245,6 +314,7 @@ fn snapshot(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Feed;
 
     #[test]
     fn opaque_is_sha256_of_the_journey() {

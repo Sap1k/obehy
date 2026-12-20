@@ -2,7 +2,8 @@
 //!
 //! The tables are those `obehy release load` copies into `static.*`; each method answers what
 //! its SQL counterpart in `index_sql.SqlRows` selects, including what `release.load` derives on
-//! loading (service dates from the calendar and its exceptions). Tables are read whole on first
+//! loading (service dates from the calendar and its exceptions, `trip_link` from the in-seat
+//! transfers and the rail paths' parts). Tables are read whole on first
 //! use ([`super::parquet`]) into columns of interned strings, with an index by the column the
 //! loader asks by; only the rows asked for become row structs.
 
@@ -11,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use obehy_core::index::{
-    CallRow, KeyRow, LocationRow, Rows, RowsError, RunPartRow, ShapePointRow, TripRow,
+    CallRow, KeyRow, LinkRow, LocationRow, Rows, RowsError, ShapePointRow, TripKeyRow, TripRow,
 };
 use obehy_core::time::Date;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -78,6 +79,13 @@ pub struct Trips {
     pub run_part: Vec<Option<i16>>,
 }
 
+/// `transfer`, its in-seat (type 4) rows.
+#[derive(Debug, Default)]
+pub struct InSeat {
+    pub from_trip_id: Vec<u32>,
+    pub to_trip_id: Vec<u32>,
+}
+
 /// `route`.
 #[derive(Debug, Default)]
 pub struct Routes {
@@ -142,6 +150,7 @@ pub struct Exceptions {
 pub struct Tables {
     pub source_keys: SourceKeys,
     pub trips: Trips,
+    pub in_seat: InSeat,
     pub routes: Routes,
     pub calls: Calls,
     pub locations: Locations,
@@ -185,6 +194,64 @@ struct TripTable {
     services: HashMap<u32, u32>,
 }
 
+/// `trip_link`, as `release.load` derives it: one row a pair of trips, an in-seat transfer
+/// (rank 0) else a later part of the same rail path (ranked by how many parts later).
+#[derive(Debug, Default)]
+struct LinkTable {
+    from_trip_id: Vec<u32>,
+    to_trip_id: Vec<u32>,
+    source: Vec<&'static str>,
+    rank: Vec<i16>,
+    by_from: RowsOf,
+    by_to: RowsOf,
+}
+
+/// A link's rank and source: the lower wins, as `DISTINCT ON … ORDER BY rank, source` keeps it.
+type RankedLink = (i16, &'static str);
+
+fn link_table(trips: &TripTable, in_seat: &InSeat, s: &Strings) -> LinkTable {
+    let t = &trips.t;
+    let mut best: HashMap<(u32, u32), RankedLink> = HashMap::default();
+    let mut offer = |pair: (u32, u32), link: RankedLink| {
+        let kept = best.entry(pair).or_insert(link);
+        if link < *kept {
+            *kept = link;
+        }
+    };
+    for (from, to) in in_seat.from_trip_id.iter().zip(&in_seat.to_trip_id) {
+        if from != to && trips.by_trip.contains_key(from) && trips.by_trip.contains_key(to) {
+            offer((*from, *to), (0, "transfer"));
+        }
+    }
+    for (run_key, rows) in &trips.by_run {
+        if *run_key == NONE {
+            continue;
+        }
+        for a in rows {
+            for b in rows {
+                let (a, b) = (*a as usize, *b as usize);
+                if let (Some(pa), Some(pb)) = (t.run_part[a], t.run_part[b])
+                    && pb > pa
+                {
+                    offer((t.trip_id[a], t.trip_id[b]), (pb - pa, "run"));
+                }
+            }
+        }
+    }
+    let mut pairs: Vec<((u32, u32), RankedLink)> = best.into_iter().collect();
+    pairs.sort_by(|a, b| (s.text(a.0.0), s.text(a.0.1)).cmp(&(s.text(b.0.0), s.text(b.0.1))));
+    let mut links = LinkTable::default();
+    for ((from, to), (rank, source)) in pairs {
+        links.from_trip_id.push(from);
+        links.to_trip_id.push(to);
+        links.source.push(source);
+        links.rank.push(rank);
+    }
+    links.by_from = group(&links.from_trip_id);
+    links.by_to = group(&links.to_trip_id);
+    links
+}
+
 #[derive(Debug)]
 struct Indexed<T> {
     t: T,
@@ -204,6 +271,8 @@ pub struct ServingRows {
     strings: Strings,
     keys: Option<KeyTable>,
     trips: Option<TripTable>,
+    in_seat: Option<InSeat>,
+    links: Option<LinkTable>,
     routes: Option<Unique<Routes>>,
     calls: Option<Indexed<Calls>>,
     locations: Option<Unique<Locations>>,
@@ -262,6 +331,7 @@ impl ServingRows {
         let mut rows = ServingRows::empty(strings);
         rows.keys = Some(key_table(tables.source_keys));
         rows.trips = Some(trip_table(tables.trips));
+        rows.in_seat = Some(tables.in_seat);
         rows.routes = Some(Unique {
             by: last(&tables.routes.route_id),
             t: tables.routes,
@@ -295,6 +365,8 @@ impl ServingRows {
             strings,
             keys: None,
             trips: None,
+            in_seat: None,
+            links: None,
             routes: None,
             calls: None,
             locations: None,
@@ -308,6 +380,7 @@ impl ServingRows {
     pub fn read_all(&mut self) -> Result<(), RowsError> {
         self.load_keys()?;
         self.load_trips()?;
+        self.load_links()?;
         self.load_routes()?;
         self.load_calls()?;
         self.load_locations()?;
@@ -334,6 +407,24 @@ impl ServingRows {
         if self.trips.is_none() {
             let t = parquet::trips(&self.file("trip"), &mut self.strings)?;
             self.trips = Some(trip_table(t));
+        }
+        Ok(())
+    }
+
+    fn load_links(&mut self) -> Result<(), RowsError> {
+        self.load_trips()?;
+        if self.in_seat.is_none() {
+            let t = parquet::in_seat_transfers(&self.file("transfer"), &mut self.strings)?;
+            self.in_seat = Some(t);
+        }
+        if self.links.is_none() {
+            let (trips, in_seat) = (self.trips.as_ref(), self.in_seat.as_ref());
+            let links = link_table(
+                trips.expect("loaded"),
+                in_seat.expect("loaded"),
+                &self.strings,
+            );
+            self.links = Some(links);
         }
         Ok(())
     }
@@ -623,19 +714,65 @@ impl Rows for ServingRows {
             .collect())
     }
 
-    fn run_parts(&mut self, run_keys: &[&str]) -> Result<Vec<RunPartRow>, RowsError> {
-        self.load_trips()?;
-        let (trips, s) = (self.trips.as_ref().expect("loaded"), &self.strings);
-        let t = &trips.t;
-        let mut rows = self.rows_of(&trips.by_run, run_keys);
-        // NULLs sort last in PostgreSQL's ascending order.
+    fn links(&mut self, trip_ids: &[&str]) -> Result<Vec<LinkRow>, RowsError> {
+        self.load_links()?;
+        let (links, trips) = (
+            self.links.as_ref().expect("loaded"),
+            self.trips.as_ref().expect("loaded"),
+        );
+        let mut rows = self.rows_of(&links.by_from, trip_ids);
+        rows.extend(self.rows_of(&links.by_to, trip_ids));
+        // In (from, to) text order already: the table is.
+        rows.sort_unstable();
+        rows.dedup();
+        let s = &self.strings;
+        let service = |trip: u32| s.text(trips.services[&trip]).to_owned();
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let r = row as usize;
+                let (from, to) = (links.from_trip_id[r], links.to_trip_id[r]);
+                LinkRow {
+                    from_trip_id: s.text(from).to_owned(),
+                    to_trip_id: s.text(to).to_owned(),
+                    kind: "in_seat".to_owned(),
+                    source: links.source[r].to_owned(),
+                    rank: links.rank[r],
+                    from_service_id: service(from),
+                    to_service_id: service(to),
+                }
+            })
+            .collect())
+    }
+
+    fn trip_keys(
+        &mut self,
+        namespaces: &[&str],
+        trip_ids: &[&str],
+    ) -> Result<Vec<TripKeyRow>, RowsError> {
+        self.load_keys()?;
+        let (keys, s) = (self.keys.as_ref().expect("loaded"), &self.strings);
+        let t = &keys.t;
+        let wanted: HashSet<u32> = trip_ids.iter().filter_map(|v| s.get(v)).collect();
+        let trip = s.get("trip");
+        let mut rows: Vec<u32> = namespaces
+            .iter()
+            .filter_map(|n| s.get(n))
+            .filter_map(|n| keys.by_namespace.get(&n))
+            .flatten()
+            .copied()
+            .filter(|row| {
+                let r = *row as usize;
+                Some(t.entity_kind[r]) == trip && wanted.contains(&t.public_id[r])
+            })
+            .collect();
         let sort_key = |row: &u32| {
             let r = *row as usize;
             (
-                s.text(t.run_key[r]),
-                t.run_part[r].is_none(),
-                t.run_part[r].unwrap_or(0),
-                s.text(t.trip_id[r]),
+                s.text(t.public_id[r]),
+                s.text(t.namespace[r]),
+                s.text(t.identifier[r]),
+                t.valid_from[r],
                 *row,
             )
         };
@@ -644,10 +781,12 @@ impl Rows for ServingRows {
             .into_iter()
             .map(|row| {
                 let r = row as usize;
-                RunPartRow {
-                    run_key: s.text(t.run_key[r]).to_owned(),
-                    trip_id: s.text(t.trip_id[r]).to_owned(),
-                    service_id: s.text(t.service_id[r]).to_owned(),
+                TripKeyRow {
+                    trip_id: s.text(t.public_id[r]).to_owned(),
+                    namespace: s.text(t.namespace[r]).to_owned(),
+                    identifier: s.text(t.identifier[r]).to_owned(),
+                    valid_from: t.valid_from[r],
+                    valid_to: t.valid_to[r],
                 }
             })
             .collect())

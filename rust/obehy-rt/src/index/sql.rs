@@ -13,7 +13,7 @@ use std::error::Error;
 
 use bytes::{BufMut, BytesMut};
 use obehy_core::index::{
-    CallRow, KeyRow, LocationRow, Rows, RowsError, RunPartRow, ShapePointRow, TripRow,
+    CallRow, KeyRow, LinkRow, LocationRow, Rows, RowsError, ShapePointRow, TripKeyRow, TripRow,
 };
 use obehy_core::time::Date;
 use tokio::runtime::{Handle, Runtime};
@@ -83,8 +83,16 @@ const CALLS: &str = "SELECT c.trip_id, c.sequence, c.location_id, \
  WHERE c.trip_id = ANY($1) AND c.load_id = $2 \
  ORDER BY c.trip_id, c.sequence";
 
-const RUN_PARTS: &str = "SELECT run_key, trip_id, service_id FROM static.trip \
- WHERE run_key = ANY($1) AND load_id = $2 ORDER BY run_key, run_part, trip_id";
+const LINKS: &str = "SELECT l.from_trip_id, l.to_trip_id, l.kind, l.source, l.rank, \
+ f.service_id, t.service_id FROM static.trip_link l \
+ JOIN static.trip f ON f.load_id = l.load_id AND f.trip_id = l.from_trip_id \
+ JOIN static.trip t ON t.load_id = l.load_id AND t.trip_id = l.to_trip_id \
+ WHERE l.load_id = $2 AND (l.from_trip_id = ANY($1) OR l.to_trip_id = ANY($1)) \
+ ORDER BY 1, 2";
+
+const TRIP_KEYS: &str = "SELECT public_id, namespace, identifier, valid_from, valid_to \
+ FROM static.source_key WHERE load_id = $3 AND entity_kind = 'trip' \
+ AND namespace = ANY($1) AND public_id = ANY($2) ORDER BY 1, 2, 3, 4";
 
 const STATION_KEYS: &str = "SELECT identifier, public_id FROM static.source_key \
  WHERE entity_kind = 'location' AND namespace = 'sr70' \
@@ -283,15 +291,39 @@ impl Rows for SqlRows {
             .collect()
     }
 
-    fn run_parts(&mut self, run_keys: &[&str]) -> Result<Vec<RunPartRow>, RowsError> {
+    fn links(&mut self, trip_ids: &[&str]) -> Result<Vec<LinkRow>, RowsError> {
         let load_id = self.load_id;
-        let rows = self.query(RUN_PARTS, &[&run_keys, &load_id])?;
+        let rows = self.query(LINKS, &[&trip_ids, &load_id])?;
         rows.iter()
             .map(|r| {
-                Ok(RunPartRow {
-                    run_key: r.try_get(0)?,
-                    trip_id: r.try_get(1)?,
-                    service_id: r.try_get(2)?,
+                Ok(LinkRow {
+                    from_trip_id: r.try_get(0)?,
+                    to_trip_id: r.try_get(1)?,
+                    kind: r.try_get(2)?,
+                    source: r.try_get(3)?,
+                    rank: r.try_get(4)?,
+                    from_service_id: r.try_get(5)?,
+                    to_service_id: r.try_get(6)?,
+                })
+            })
+            .collect()
+    }
+
+    fn trip_keys(
+        &mut self,
+        namespaces: &[&str],
+        trip_ids: &[&str],
+    ) -> Result<Vec<TripKeyRow>, RowsError> {
+        let load_id = self.load_id;
+        let rows = self.query(TRIP_KEYS, &[&namespaces, &trip_ids, &load_id])?;
+        rows.iter()
+            .map(|r| {
+                Ok(TripKeyRow {
+                    trip_id: r.try_get(0)?,
+                    namespace: r.try_get(1)?,
+                    identifier: r.try_get(2)?,
+                    valid_from: r.try_get::<_, PgDate>(3)?.0,
+                    valid_to: r.try_get::<_, PgDate>(4)?.0,
                 })
             })
             .collect()

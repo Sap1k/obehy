@@ -8,7 +8,7 @@ pub mod sql;
 
 use std::path::{Path, PathBuf};
 
-use obehy_core::index::{IndexLoader, RowsError};
+use obehy_core::index::RowsError;
 use obehy_core::model::Feed;
 
 pub use serving::ServingRows;
@@ -28,11 +28,4 @@ pub fn release_run_id(release: &Path) -> Result<String, RowsError> {
 /// The serving directory of one feed of a release.
 pub fn serving_dir(release: &Path, feed: Feed) -> PathBuf {
     release.join(feed.as_str()).join("serving")
-}
-
-/// An index loader reading a release directory's serving files (`index_sql.file_loads`).
-pub fn file_loader(release: &Path, feed: Feed) -> Result<IndexLoader<ServingRows>, RowsError> {
-    let run_id = release_run_id(release)?;
-    let rows = ServingRows::open(&serving_dir(release, feed))?;
-    Ok(IndexLoader::new(rows, run_id, feed))
 }

@@ -190,7 +190,7 @@ impl<L: Loads, P: Phases> Runner<L, P> {
     ) -> Result<Self, RunError> {
         let mut runtimes = IndexMap::new();
         for &feed in feeds {
-            let runtime = runtime(&loads, feed, FeedState::new(feed), &[])?;
+            let runtime = runtime(&loads, &policy, feed, FeedState::new(feed), &[])?;
             runtimes.insert(feed, runtime);
         }
         Ok(Runner {
@@ -542,9 +542,9 @@ impl<L: Loads, P: Phases> Runner<L, P> {
                     .filter_map(|v| v.binding.as_ref().map(|b| b.journey.clone())),
             );
             let journeys: Vec<JourneyKey> = journeys.into_iter().collect();
-            let mut fresh = runtime(&self.loads, feed, state, &journeys)?;
+            let mut fresh = runtime(&self.loads, &self.policy, feed, state, &journeys)?;
             for journey in &journeys {
-                resolve(journey, &mut fresh.loader.index)?; // rebuilds the run trips of rail journeys
+                resolve(journey, &mut fresh.loader.index)?; // rebuilds their run trips
             }
             self.runtimes[&feed] = fresh;
         }
@@ -560,7 +560,13 @@ impl<L: Loads, P: Phases> Runner<L, P> {
             let mut state = std::mem::replace(&mut old.state, FeedState::new(feed));
             let mut journeys: Vec<JourneyKey> = state.instances.keys().cloned().collect();
             journeys.sort();
-            let mut fresh = runtime(&self.loads, feed, FeedState::new(feed), &journeys)?;
+            let mut fresh = runtime(
+                &self.loads,
+                &self.policy,
+                feed,
+                FeedState::new(feed),
+                &journeys,
+            )?;
             effects.extend(rebase(&mut state, &mut fresh.loader.index)?);
             fresh.state = state;
             self.runtimes[&feed] = fresh;
@@ -582,11 +588,17 @@ fn empty(feed: Feed) -> Batch {
 /// A feed's runtime over `loads`: a fresh index, loaded for `journeys` first.
 fn runtime<L: Loads>(
     loads: &L,
+    policy: &Policy,
     feed: Feed,
     state: FeedState,
     journeys: &[JourneyKey],
 ) -> Result<FeedRuntime<L::Rows>, RunError> {
-    let mut loader = IndexLoader::new(loads.rows(feed)?, loads.release_id(), feed);
+    let mut loader = IndexLoader::new(
+        loads.rows(feed)?,
+        loads.release_id(),
+        feed,
+        &policy.journey.namespaces,
+    );
     if !journeys.is_empty() {
         let refs: BTreeSet<KeyRef> = journeys
             .iter()

@@ -53,8 +53,9 @@ it already has (no extra input):
   operational points, with the junction call shared by consecutive parts merged. CZPTT has no
   shapes, so the path is the chord path through all calls (`timeline/path.py`, `shaped =
   false`). Operational points make the chords follow the line closely.
-- **Binding** is keyed as in R1. For the `czptt` feed a matched trip is lifted to its run: every
-  part of the run must run on the operating date, or the binding is `ambiguous`.
+- **Binding** is keyed as in R1. For the `czptt` feed a matched trip is lifted to its run, the
+  parts that run on the operating date, found by the trip links (`docs/TRIP_LINKS.md`). Two
+  versions of one part running that day make the binding `ambiguous`.
   - The SŽ `id` carries the operating date, decoded as a `ServiceDay` fact. It is the only
     candidate date, so the 19.3 window still applies but the date is not inferred.
   - A DÚK train number goes through the normal date rule.

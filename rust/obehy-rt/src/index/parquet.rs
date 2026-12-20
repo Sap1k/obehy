@@ -17,7 +17,8 @@ use parquet::arrow::ProjectionMask;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 
 use super::serving::{
-    Calendar, Calls, Exceptions, Locations, NONE, Routes, ShapePoints, SourceKeys, Strings, Trips,
+    Calendar, Calls, Exceptions, InSeat, Locations, NONE, Routes, ShapePoints, SourceKeys, Strings,
+    Trips,
 };
 
 /// The batches of `columns` of a Parquet file, in file order; its row groups are decoded on
@@ -248,6 +249,24 @@ pub fn trips(path: &Path, s: &mut Strings) -> Result<Trips, RowsError> {
         strings(&batch, "shape_id", s, &mut t.shape_id)?;
         strings(&batch, "run_key", s, &mut t.run_key)?;
         i16s(&batch, "run_part", &mut t.run_part)?;
+    }
+    Ok(t)
+}
+
+/// The in-seat transfers (type 4): all `trip_link` takes of `transfer`.
+pub fn in_seat_transfers(path: &Path, s: &mut Strings) -> Result<InSeat, RowsError> {
+    let mut t = InSeat::default();
+    for batch in read(path, &["from_trip_id", "to_trip_id", "transfer_type"])? {
+        let (mut from, mut to, mut kind) = (Vec::new(), Vec::new(), Vec::new());
+        strings(&batch, "from_trip_id", s, &mut from)?;
+        strings(&batch, "to_trip_id", s, &mut to)?;
+        i16s(&batch, "transfer_type", &mut kind)?;
+        for ((from, to), kind) in from.into_iter().zip(to).zip(kind) {
+            if kind == Some(4) {
+                t.from_trip_id.push(from);
+                t.to_trip_id.push(to);
+            }
+        }
     }
     Ok(t)
 }

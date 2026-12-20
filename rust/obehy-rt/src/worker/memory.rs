@@ -24,7 +24,7 @@ pub fn sizes_line<L: Loads>(pipeline: &Pipeline<L>) -> String {
         let state = &runtime.state;
         let traversals: usize = state.hops.values().map(|h| h.len()).sum();
         parts.push(format!(
-            "{}: index keys {} trips {} services {} dates {}/{} locations {} shapes {} runs {} \
+            "{}: index keys {} trips {} services {} dates {}/{} locations {} shapes {} links {} \
              lines {} ids {} used {}/{}, plans {paths}/{plans}, state vehicles {} instances {} \
              dirty {} hops {}/{traversals}",
             feed.as_str(),
@@ -35,7 +35,7 @@ pub fn sizes_line<L: Loads>(pipeline: &Pipeline<L>) -> String {
             index.loaded_dates.len(),
             index.locations.len(),
             index.shapes.len(),
-            index.runs.len(),
+            index.links.len(),
             index.lines.len(),
             index.pool.len(),
             loader.used.len(),

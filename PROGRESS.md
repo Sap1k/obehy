@@ -313,6 +313,18 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-20** — The worker follows in-seat runs on every mode (`docs/TRIP_LINKS.md`). Runs
+  are now built from trip links: `static.trip_link`, which is derived on load and in migration
+  0034. A link is an in-seat transfer or a later part of a train path. The API's chain and the
+  worker's index walk the links by one rule: per trip, the linked trip of the lowest rank that
+  runs that day; a tie anywhere makes the run unknown. A bus that goes on as another line
+  (001398 → 360) is now one journey whichever part a source names. Each part keeps its own key
+  in history (a part without one is the run's) and its own stop sequence in GTFS-RT. A train going on in seat as another path
+  (S31 → S2 at Nymburk) is one run too, still keyed by its first path and known as the train.
+  Train paths are unchanged: the 107 pinned corpus journeys give the same stream. One rule now picks which vehicles stand for a journey; only a
+  train stands as its lead under the train's own ID. Learned links can come later through the
+  same table (`source = learned`, kind `vehicle` for circulations).
+
 - **2026-12-17** — Boards and About. A departure's vias are named as a printed board names them
   (`board_ways.sql`): another town by its name alone, a stop in the board's or the trip end's
   town without the town, so they fit one line ("přes Drhovle – Čížová – Budějovická"). The web

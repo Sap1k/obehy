@@ -12,6 +12,7 @@ use crate::index::{Index, IndexMiss, Trip, child_namespace};
 use crate::infer::keyed::{Match, running, span};
 use crate::model::{JourneyKey, LineRef, Reason};
 use crate::names::{normal, same_stop, spellings};
+use crate::runs::journey_of;
 use crate::time::{Instant, ServiceTime, TimeDelta, candidate_service_dates};
 
 /// The name of the trip's last passenger stop.
@@ -66,6 +67,8 @@ pub fn candidates(
                     key: key.to_string(),
                     service_date: day,
                 };
+                // A trip of a run is known by the run's key (bound as the run, core::step).
+                let journey = journey_of(index, &trip, day, &journey)?;
                 let (start, end) = span(&trip, &journey)?;
                 if start - window <= at && at <= end + window {
                     found.push(Match {

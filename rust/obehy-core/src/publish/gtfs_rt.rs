@@ -17,14 +17,13 @@ use std::sync::Arc;
 use prost::Message;
 
 use super::represent::{
-    Publication, is_live, is_made, one_source, publication, run_position, shown,
-    vehicles_by_journey,
+    Publication, is_live, is_made, publication, shown, standing, vehicles_by_journey,
 };
 use crate::config::policy::LifecyclePolicy;
 use crate::model::{
     CallState, CallStatus, FeedState, Instance, JourneyKey, PartSpan, VehicleId, VehicleState,
 };
-use crate::runs::{current_part, current_train, published_parts, run_vehicle_id};
+use crate::runs::{current_part, current_train, published_parts, run_is_vehicle, run_vehicle_id};
 use crate::time::{Date, Instant};
 
 /// The `gtfs-realtime.proto` messages and fields this worker writes (proto2: every scalar
@@ -256,6 +255,20 @@ fn mapped(call: &CallState) -> Option<&str> {
         .and_then(|p| p.boarding_point_id.as_deref())
 }
 
+/// The vehicle ID a journey is published with: a train's own (its run is the vehicle,
+/// [`run_is_vehicle`]), else that of the vehicle standing for it, as `identity` names it.
+fn vehicle_id(
+    instance: &Instance,
+    vehicle: Option<&VehicleId>,
+    identity: Identity<'_>,
+) -> Option<String> {
+    if run_is_vehicle(instance) {
+        Some(run_vehicle_id(instance))
+    } else {
+        vehicle.map(identity)
+    }
+}
+
 /// A length-delimited protobuf field: the tag, the varint length, the bytes.
 pub fn field(number: u32, payload: &[u8], out: &mut Vec<u8>) {
     out.push(u8::try_from(number << 3 | 2).expect("a one-byte tag"));
@@ -274,10 +287,10 @@ pub fn vehicle_position(instance: &Instance, current: &VehicleState, vehicle_id:
         .position
         .as_ref()
         .expect("a vehicle position has a position");
-    let label = if instance.parts.is_empty() {
-        None
-    } else {
+    let label = if run_is_vehicle(instance) {
         current_train(instance).map(str::to_owned)
+    } else {
+        None
     };
     let (lat, lon, bearing, at) = match shown(Some(instance), &current.vehicle) {
         Some(drawn) => (drawn.lat, drawn.lon, drawn.bearing, drawn.at),
@@ -495,12 +508,11 @@ impl FeedEmitter {
         let mut out = Vec::new();
         field(1, &header.encode_to_vec(), &mut out);
 
+        // The vehicles standing for each journey (`standing`): one marker per vehicle.
         let mut vehicles_of = vehicles_by_journey(state);
         for (journey, vehicles) in &mut vehicles_of {
-            if let Some(instance) = state.instances.get(*journey)
-                && instance.parts.is_empty()
-            {
-                *vehicles = one_source(instance, vehicles, state);
+            if let Some(instance) = state.instances.get(*journey) {
+                *vehicles = standing(instance, vehicles, state);
             }
         }
 
@@ -515,13 +527,12 @@ impl FeedEmitter {
             // Not live: the vehicle may be on its next trip.
             let vehicle_id = if published != Publication::Live {
                 None
-            } else if !instance.parts.is_empty() {
-                Some(run_vehicle_id(instance))
             } else {
-                vehicles_of
-                    .get(journey)
-                    .and_then(|v| v.first())
-                    .map(|v| identity(v))
+                vehicle_id(
+                    instance,
+                    vehicles_of.get(journey).and_then(|v| v.first()).copied(),
+                    identity,
+                )
             };
             let inputs = TripInputs::of(instance, vehicle_id, published);
             let entities = match self.trips.remove(journey) {
@@ -543,19 +554,14 @@ impl FeedEmitter {
             if !is_live(instance.lifecycle) || instance.freshness.stale {
                 continue;
             }
-            let bound: Vec<&VehicleState> = vehicles.iter().map(|v| &state.vehicles[*v]).collect();
-            if !instance.parts.is_empty() {
-                if let Some(lead) = run_position(instance, &bound) {
-                    chosen.push((run_vehicle_id(instance), instance, lead));
+            for vehicle in vehicles {
+                let current = &state.vehicles[*vehicle];
+                if current.position.is_some()
+                    && let Some(id) = vehicle_id(instance, Some(vehicle), identity)
+                {
+                    chosen.push((id, instance, current));
                 }
-                continue;
             }
-            chosen.extend(
-                bound
-                    .into_iter()
-                    .filter(|v| v.position.is_some())
-                    .map(|v| (identity(&v.vehicle), instance, v)),
-            );
         }
         chosen.sort_by(|a, b| a.0.cmp(&b.0));
         for (vehicle_id, instance, current) in chosen {

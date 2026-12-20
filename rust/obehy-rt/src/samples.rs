@@ -20,6 +20,7 @@ use obehy_core::core::Context;
 use obehy_core::geo::distance_m;
 use obehy_core::index::{Index, IndexMiss};
 use obehy_core::model::{CallState, FeedState, Instance, JourneyKey};
+use obehy_core::runs::run_is_vehicle;
 use obehy_core::time::{Instant, ServiceTime};
 use obehy_core::timeline::fusion::{anchor_prediction, current_lateness};
 use obehy_core::timeline::path::point_at;
@@ -39,7 +40,7 @@ fn opt_float(value: Option<f64>) -> Value {
 pub fn predictor_sample(state: &FeedState, index: &Index, at: Instant) -> Result<Value, IndexMiss> {
     let mut journeys = Vec::new();
     for (journey, instance) in &state.instances {
-        if instance.parts.is_empty() || instance.lifecycle.as_str() != "running" {
+        if !run_is_vehicle(instance) || instance.lifecycle.as_str() != "running" {
             continue;
         }
         let trip = index.trip(&instance.trip_id)?;
@@ -252,7 +253,7 @@ impl JourneySampler {
             ("lifecycle", text(instance.lifecycle.as_str())),
             ("stale", Value::Bool(instance.freshness.stale)),
             ("lost", Value::Bool(instance.freshness.lost)),
-            ("rail", Value::Bool(!instance.parts.is_empty())),
+            ("rail", Value::Bool(run_is_vehicle(instance))),
             ("lead", Value::Bool(instance.lead.is_some())),
             (
                 "progress",

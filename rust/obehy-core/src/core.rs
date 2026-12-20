@@ -202,7 +202,7 @@ pub fn step(
             let decision =
                 keyless::bind(line, episode, observation, ctx.index, ctx.policy, ctx.plans)?;
             let matched = match decision.result {
-                Found::Match(matched) => matched,
+                Found::Match(matched) => onto_run(matched, ctx.index)?,
                 Found::Reason(reason) => {
                     let since = set_vehicle(
                         state,
@@ -993,6 +993,16 @@ fn drop_unstarted(state: &mut FeedState, journey: &JourneyKey, vehicle: &Vehicle
     }
 }
 
+/// A keyless match of a run's part bound as the run (docs/TRIP_LINKS.md); its key is the
+/// run's already (`runs::journey_of`).
+fn onto_run(matched: Match, index: &mut Index) -> Result<Match, IndexMiss> {
+    let run = index.run(&matched.trip, matched.journey.service_date)?;
+    if run.parts.is_empty() {
+        return Ok(matched);
+    }
+    Match::of(matched.journey, run)
+}
+
 /// Create the journey's instance on first binding, with its schedule snapshot.
 pub fn open(
     state: &mut FeedState,
@@ -1004,7 +1014,7 @@ pub fn open(
         return Ok(Vec::new()); // a second vehicle on the same journey (DUK-Q11)
     }
     let trip = &matched.trip;
-    let spans = journey_spans(index.feed, trip, matched.journey.service_date);
+    let spans = journey_spans(index, trip, &matched.journey);
     state.instances.insert(
         matched.journey.clone(),
         Instance {
@@ -1059,7 +1069,7 @@ pub fn snapshot(
     at: Instant,
 ) -> Result<Vec<Effect>, IndexMiss> {
     let trip = index.trip(trip_id)?;
-    let spans = journey_spans(index.feed, trip, journey.service_date);
+    let spans = journey_spans(index, trip, journey);
     snapshots(journey, &spans, trip, index, at)
 }
 
@@ -1278,7 +1288,7 @@ pub fn rebase(state: &mut FeedState, index: &mut Index) -> Result<Vec<Effect>, I
                 call
             })
             .collect();
-        let spans = journey_spans(index.feed, &trip, journey.service_date);
+        let spans = journey_spans(index, &trip, &journey);
         let updated_at = instance.freshness.updated_at;
         let rebased = Instance {
             release_id: index.release_id.clone(),

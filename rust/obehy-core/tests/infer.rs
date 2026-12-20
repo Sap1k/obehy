@@ -13,7 +13,7 @@ use std::sync::Arc;
 use obehy_core::config::Policy;
 use obehy_core::config::manifest::{RECORDER_FILTERS, load_sources};
 use obehy_core::config::policy::POLICY_FILE;
-use obehy_core::index::Index;
+use obehy_core::index::{Index, LinkKind};
 use obehy_core::infer::keyed::{self, Found, Match};
 use obehy_core::infer::keyless::{self as keyless, Evidence, episode, score};
 use obehy_core::model::{
@@ -319,7 +319,11 @@ fn instance_of(m: &Match, left: i64) -> Instance {
         off_route_since: None,
         off_route: false,
         lead: None,
-        journeys: runs::journey_spans(Feed::Czptt, &m.trip, m.journey.service_date),
+        journeys: runs::journey_spans(
+            &Index::new("test-release", Feed::Czptt),
+            &m.trip,
+            &m.journey,
+        ),
         parts: runs::part_spans(&m.trip),
         sources: Vec::new(),
         track_source: None,
@@ -342,7 +346,7 @@ fn r1_r2_a_run_is_one_instance_with_a_journey_per_train_number() {
     assert_eq!(passenger, [true, false, true, true]);
     let parts: Vec<(usize, usize)> = m.trip.parts.iter().map(|p| (p.first, p.last)).collect();
     assert_eq!(parts, [(0, 2), (2, 3)]);
-    let spans = runs::journey_spans(Feed::Czptt, &m.trip, D8);
+    let spans = runs::journey_spans(&index, &m.trip, &m.journey);
     let got: Vec<(JourneyKey, usize, usize)> = spans
         .iter()
         .map(|s| (s.journey.clone(), s.first, s.last))
@@ -439,12 +443,74 @@ fn a_runs_vehicle_is_its_current_train() {
 }
 
 #[test]
+fn a_train_going_on_in_seat_as_another_path_is_one_run_keyed_by_the_first() {
+    let mut tt = rail_run(true, &[D8]);
+    tt.trip(
+        "8888",
+        &[D8],
+        vec![at("C", "08:22"), at("D", "08:40")],
+        |s| {
+            s.trip_id("czptt:trip:PA2:1")
+                .run("PA2", 1)
+                .train("8888")
+                .mode("rail")
+                .no_shape()
+        },
+    );
+    let mut index = tt.index();
+    index.add_link(
+        "czptt:trip:PA1:2",
+        "czptt:trip:PA2:1",
+        LinkKind::InSeat,
+        "transfer",
+        0,
+    );
+    let Found::Match(m) = bind_rail(&mut index, TRAIN, "8888", "2026-10-08 08:30") else {
+        panic!()
+    };
+    // Still the train's run: keyed by its first path, its vehicle the current train.
+    assert_eq!(m.journey, pa());
+    // B joins the two parts of PA1; C is each path's own call.
+    let parts: Vec<(usize, usize)> = m.trip.parts.iter().map(|p| (p.first, p.last)).collect();
+    assert_eq!(parts, [(0, 2), (2, 3), (4, 5)]);
+    let spans = runs::journey_spans(&index, &m.trip, &m.journey);
+    let s2 = JourneyKey {
+        key: "8888".into(),
+        ..j1()
+    };
+    let got: Vec<JourneyKey> = spans.iter().map(|s| s.journey.clone()).collect();
+    assert_eq!(got, [j1(), j2(), s2]);
+    let effects = runs::snapshots(
+        &m.journey,
+        &spans,
+        &m.trip,
+        &index,
+        local("2026-10-08 08:30"),
+    );
+    let paths: Vec<Option<String>> = effects
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            Effect::SnapshotJourney(s) => Some(s.run_key.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        paths,
+        [Some("PA1".into()), Some("PA1".into()), Some("PA2".into())]
+    );
+    let instance = instance_of(&m, 4);
+    assert!(runs::run_is_vehicle(&instance));
+    assert_eq!(runs::run_vehicle_id(&instance), "train:8888");
+}
+
+#[test]
 fn r1_one_train_number_is_one_journey() {
     let mut index = rail_run(false, &[D8]).index();
     let Found::Match(m) = bind_rail(&mut index, TRAIN, "106006", "2026-10-08 08:00") else {
         panic!()
     };
-    let spans = runs::journey_spans(Feed::Czptt, &m.trip, D8);
+    let spans = runs::journey_spans(&index, &m.trip, &m.journey);
     let got: Vec<JourneyKey> = spans.into_iter().map(|s| s.journey).collect();
     assert_eq!(got, [j1()]);
 }
@@ -477,12 +543,149 @@ fn two_versions_of_one_part_running_the_same_day_are_ambiguous() {
     let second = index.trip("czptt:trip:PA1:2").unwrap().clone();
     let alias = index.pool.id("czptt:trip:PA1:2b");
     index.trips.insert(alias.clone(), second);
-    let run = index.pool.id("PA1");
-    let mut parts = index.runs[&run].to_vec();
-    parts.push(alias);
-    index.runs.insert(run, parts.into());
+    index.add_link("czptt:trip:PA1:1", &alias, LinkKind::InSeat, "run", 1);
     let found = bind_rail(&mut index, TRAIN, "106006", "2026-10-08 08:00");
     assert_eq!(found, Found::Reason(Reason::Ambiguous));
+}
+
+// --- road runs (docs/TRIP_LINKS.md) ----------------------------------------------------------
+
+/// Line 111 trip 1 (A to B) goes on in seat as line 222 trip 7 (B to C); with `either`, also as
+/// line 333 trip 9 (a copy of it), and which one is unknown.
+fn road_run(either: bool, second_days: &[Date]) -> Index {
+    let mut tt = timetable(Feed::Jdf, NS);
+    tt.trip(
+        "111:1",
+        &[D8],
+        vec![at("A", "08:00"), at("B", "08:30")],
+        |s| s,
+    );
+    tt.trip(
+        "222:7",
+        second_days,
+        vec![at("B", "08:35"), at("C", "09:00")],
+        |s| s,
+    );
+    tt.trip(
+        "333:9",
+        &[D8],
+        vec![at("B", "08:35"), at("C", "09:00")],
+        |s| s,
+    );
+    let mut index = tt.index();
+    index.add_link("jdf:t1", "jdf:t2", LinkKind::InSeat, "transfer", 0);
+    if either {
+        index.add_link("jdf:t1", "jdf:t3", LinkKind::InSeat, "transfer", 0);
+    }
+    index
+}
+
+fn road_key(key: &str) -> JourneyKey {
+    JourneyKey {
+        feed: Feed::Jdf,
+        namespace: NS.into(),
+        key: key.into(),
+        service_date: D8,
+    }
+}
+
+#[test]
+fn a_road_trip_going_on_in_seat_is_one_run_whichever_part_is_named() {
+    let mut index = road_run(false, &[D8]);
+    let Found::Match(first) = bind_rail(&mut index, NS, "111:1", "2026-10-08 08:10") else {
+        panic!()
+    };
+    let Found::Match(second) = bind_rail(&mut index, NS, "222:7", "2026-10-08 08:10") else {
+        panic!()
+    };
+    // One instance, keyed by its first part's key; the run trip is built once.
+    assert_eq!(first.journey, road_key("111:1"));
+    assert_eq!(second.journey, road_key("111:1"));
+    assert!(Arc::ptr_eq(&first.trip, &second.trip));
+    assert_eq!(&*first.trip.trip_id, "run:jdf:t1+jdf:t2");
+    assert_eq!(first.trip.run_key, None);
+    // The parts keep their own calls where they meet: B twice, each with its part's sequence.
+    let calls: Vec<(String, i32)> = first
+        .trip
+        .calls
+        .iter()
+        .map(|c| (c.location_id.to_string(), c.sequence))
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            ("jdf:A".into(), 1),
+            ("jdf:B".into(), 2),
+            ("jdf:B".into(), 1),
+            ("jdf:C".into(), 2)
+        ]
+    );
+    let parts: Vec<(usize, usize)> = first.trip.parts.iter().map(|p| (p.first, p.last)).collect();
+    assert_eq!(parts, [(0, 1), (2, 3)]);
+    // Each part is a public journey by its own key, the first going on as the second.
+    let spans = runs::journey_spans(&index, &first.trip, &first.journey);
+    let got: Vec<(JourneyKey, usize, usize)> = spans
+        .iter()
+        .map(|s| (s.journey.clone(), s.first, s.last))
+        .collect();
+    assert_eq!(got, [(road_key("111:1"), 0, 1), (road_key("222:7"), 2, 3)]);
+    let instance = Instance {
+        journeys: spans,
+        ..instance_of(&first, 2)
+    };
+    // A bus run's vehicle is the bus its sources report, not the run.
+    assert!(!runs::run_is_vehicle(&instance));
+    assert_eq!(runs::current_part(&instance), "jdf:t2");
+}
+
+#[test]
+fn a_part_without_a_journey_key_is_recorded_under_the_runs() {
+    let mut index = road_run(false, &[D8]);
+    index.trip_keys.remove("jdf:t1");
+    let Found::Match(m) = bind_rail(&mut index, NS, "111:1", "2026-10-08 08:10") else {
+        panic!()
+    };
+    // The instance takes the first part with a key; the part without one is the run's, as a
+    // train's part without a number is (one journey over both).
+    assert_eq!(m.journey, road_key("222:7"));
+    let spans: Vec<(JourneyKey, usize, usize)> = runs::journey_spans(&index, &m.trip, &m.journey)
+        .into_iter()
+        .map(|s| (s.journey, s.first, s.last))
+        .collect();
+    assert_eq!(spans, [(road_key("222:7"), 0, m.trip.calls.len() - 1)]);
+}
+
+#[test]
+fn a_trip_going_on_as_either_of_two_is_bound_alone() {
+    let mut index = road_run(true, &[D8]);
+    for key in ["111:1", "222:7"] {
+        let Found::Match(m) = bind_rail(&mut index, NS, key, "2026-10-08 08:10") else {
+            panic!()
+        };
+        assert_eq!(m.journey, road_key(key));
+        assert!(m.trip.parts.is_empty());
+    }
+}
+
+#[test]
+fn a_trip_going_on_as_one_not_running_that_day_is_bound_alone() {
+    let mut index = road_run(false, &[D9]);
+    let Found::Match(m) = bind_rail(&mut index, NS, "111:1", "2026-10-08 08:10") else {
+        panic!()
+    };
+    assert_eq!(&*m.trip.trip_id, "jdf:t1");
+    assert!(m.trip.parts.is_empty());
+}
+
+#[test]
+fn a_keyless_candidate_of_a_run_is_known_by_the_run() {
+    let index = road_run(false, &[D8]);
+    let part = index.trip("jdf:t2").unwrap().clone();
+    let found = runs::journey_of(&index, &part, D8, &road_key("222:7")).unwrap();
+    assert_eq!(found, road_key("111:1"));
+    let alone = index.trip("jdf:t3").unwrap().clone();
+    let found = runs::journey_of(&index, &alone, D8, &road_key("333:9")).unwrap();
+    assert_eq!(found, road_key("333:9"));
 }
 
 // --- test_keyless.py -------------------------------------------------------------------------

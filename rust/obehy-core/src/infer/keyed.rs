@@ -174,23 +174,23 @@ pub fn bind(
             let Some(trip) = index.running_trip(&entry.public_id, candidate)?.cloned() else {
                 continue;
             };
-            let (trip, journey) = if trip.run_key.is_some() {
-                let run = index.run(&trip, candidate)?;
-                if run.parts.is_empty() {
-                    return Ok(Found::Reason(Reason::Ambiguous)); // two versions of a part run
-                }
-                let journey = run_journey(index.feed, &run, candidate);
+            let journey = JourneyKey {
+                feed: index.feed,
+                namespace: key.namespace.clone(),
+                key: key.key.clone(),
+                service_date: candidate,
+            };
+            let run = index.run(&trip, candidate)?;
+            let (trip, journey) = if !run.parts.is_empty() {
+                // A run (docs/TRIP_LINKS.md): bound as a whole, whichever part the key names.
+                let journey = run_journey(index, &run, candidate, &journey);
                 if !seen.insert(journey.clone()) {
                     continue; // another part of the same run
                 }
                 (run, journey)
+            } else if trip.run_key.is_some() {
+                return Ok(Found::Reason(Reason::Ambiguous)); // two versions of a part run
             } else {
-                let journey = JourneyKey {
-                    feed: index.feed,
-                    namespace: key.namespace.clone(),
-                    key: key.key.clone(),
-                    service_date: candidate,
-                };
                 (trip, journey)
             };
             found.push(Match::of(journey, trip)?);

@@ -4,8 +4,9 @@
 //! The rows come from obehy-rt: PostgreSQL `static.*` of one load, or a release directory's
 //! serving Parquet. Both answer each question exactly as `index_sql.SqlRows` does, ordering
 //! included; the loader decides what to ask (only trips running on loaded dates, the others
-//! when a date they run on is loaded; rail trips with every part of their run, their train
-//! numbers and the `sr70` keys of their locations).
+//! when a date they run on is loaded; every trip with its links and the trips they reach, linked
+//! trips with their journey keys; rail trips with their train numbers and the `sr70` keys of
+//! their locations).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -13,7 +14,10 @@ use std::sync::Arc;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use super::pool::Id;
-use super::{Call, Index, KeyEntry, KeyRef, Location, Shape, Trip, child_namespace, parent_ref};
+use super::{
+    Call, Index, KeyEntry, KeyRef, Link, LinkKind, Location, Shape, Trip, TripKey, TripLinks,
+    child_namespace, parent_ref,
+};
 use crate::geo::cumulative_m;
 use crate::model::Feed;
 use crate::time::{Date, Instant};
@@ -74,11 +78,26 @@ pub struct CallRow {
     pub point_id: Option<String>,
 }
 
+/// `trip_link` joined with both trips' services.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RunPartRow {
-    pub run_key: String,
+pub struct LinkRow {
+    pub from_trip_id: String,
+    pub to_trip_id: String,
+    pub kind: String,
+    pub source: String,
+    pub rank: i16,
+    pub from_service_id: String,
+    pub to_service_id: String,
+}
+
+/// A trip's `source_key`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TripKeyRow {
     pub trip_id: String,
-    pub service_id: String,
+    pub namespace: String,
+    pub identifier: String,
+    pub valid_from: Date,
+    pub valid_to: Date,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -119,8 +138,18 @@ pub trait Rows {
     /// The calls of the trips, ordered by trip and sequence.
     fn calls(&mut self, trip_ids: &[&str]) -> Result<Vec<CallRow>, RowsError>;
 
-    /// Each run's parts, ordered by run key, `run_part` (NULLs last) and trip.
-    fn run_parts(&mut self, run_keys: &[&str]) -> Result<Vec<RunPartRow>, RowsError>;
+    /// The links leaving or reaching any of the trips (`trip_link`: an in-seat transfer, a
+    /// later part of the same rail path), ordered by the trip they leave and the one they
+    /// reach.
+    fn links(&mut self, trip_ids: &[&str]) -> Result<Vec<LinkRow>, RowsError>;
+
+    /// The keys of the trips in the namespaces, ordered by trip, namespace, identifier and
+    /// `valid_from`.
+    fn trip_keys(
+        &mut self,
+        namespaces: &[&str],
+        trip_ids: &[&str],
+    ) -> Result<Vec<TripKeyRow>, RowsError>;
 
     /// (sr70 code, location_id) of the locations, ordered.
     fn station_keys(&mut self, location_ids: &[&str]) -> Result<Vec<(String, String)>, RowsError>;
@@ -157,15 +186,24 @@ pub struct IndexLoader<R> {
     pub used: HashMap<KeyRef, Instant>,
     /// The same for lines (keyless sources).
     pub lines_used: HashMap<KeyRef, Instant>,
+    /// The policy's journey namespaces, in order: the keys of linked trips loaded, how a run's
+    /// parts are known publicly ([`Index::journey_key`]).
+    journey_namespaces: Vec<String>,
 }
 
 impl<R: Rows> IndexLoader<R> {
-    pub fn new(rows: R, release_id: impl Into<String>, feed: Feed) -> Self {
+    pub fn new(
+        rows: R,
+        release_id: impl Into<String>,
+        feed: Feed,
+        journey_namespaces: &[String],
+    ) -> Self {
         IndexLoader {
             rows,
             index: Index::new(release_id, feed),
             used: HashMap::default(),
             lines_used: HashMap::default(),
+            journey_namespaces: journey_namespaces.to_vec(),
         }
     }
 
@@ -413,7 +451,7 @@ impl<R: Rows> IndexLoader<R> {
         }
         let mut shapes: BTreeSet<Id> = BTreeSet::new();
         let mut services: BTreeSet<Id> = BTreeSet::new();
-        let mut runs: BTreeSet<Id> = BTreeSet::new();
+        let mut loaded: Vec<Id> = Vec::new();
         for head in heads {
             let pool = &mut index.pool;
             let trip = Trip {
@@ -431,11 +469,6 @@ impl<R: Rows> IndexLoader<R> {
                 parts: Box::new([]),
                 agency_id: pool.opt(head.agency_id.as_deref()),
             };
-            if let Some(run_key) = &trip.run_key
-                && !index.runs.contains_key(run_key)
-            {
-                runs.insert(run_key.clone());
-            }
             if let Some(shape_id) = &trip.shape_id
                 && !index.shapes.contains_key(shape_id)
             {
@@ -444,6 +477,7 @@ impl<R: Rows> IndexLoader<R> {
             if !index.service_dates.contains_key(&trip.service_id) {
                 services.insert(trip.service_id.clone());
             }
+            loaded.push(trip.trip_id.clone());
             index.trips.insert(trip.trip_id.clone(), Arc::new(trip));
         }
         let new_locations: Vec<Id> = locations
@@ -464,29 +498,100 @@ impl<R: Rows> IndexLoader<R> {
         for service_id in services {
             self.index.service_dates.entry(service_id).or_default();
         }
-        if !runs.is_empty() {
-            self.load_runs(&runs)?;
+        if !loaded.is_empty() {
+            loaded.sort();
+            self.load_links(&loaded)?;
         }
         Ok(())
     }
 
-    /// Every part of each run, in `run_part` order; the parts that run on a loaded date load
-    /// like any trip.
-    fn load_runs(&mut self, run_keys: &BTreeSet<Id>) -> Result<(), LoadError> {
-        let rows = self.rows.run_parts(&strs(run_keys))?;
+    /// The links of the trips just loaded, and the journey keys of those linked; the trips
+    /// the links reach are named, and those that run on a loaded date load like any trip (with
+    /// their own links, so a run loads as far as its links go). A link of a kind this worker
+    /// does not know is left out.
+    fn load_links(&mut self, trip_ids: &[Id]) -> Result<(), LoadError> {
+        let rows = self.rows.links(&strs(trip_ids))?;
+        if rows.is_empty() {
+            return Ok(());
+        }
         let index = &mut self.index;
-        let mut parts: HashMap<String, Vec<Id>> = HashMap::default();
+        let wanted: HashSet<&str> = trip_ids.iter().map(|t| &**t).collect();
+        let mut links: HashMap<Id, (Vec<Link>, Vec<Link>)> = HashMap::default();
         let mut services: HashMap<Id, Id> = HashMap::default();
         for row in rows {
-            let trip_id = index.pool.id(&row.trip_id);
-            services.insert(trip_id.clone(), index.pool.id(&row.service_id));
-            parts.entry(row.run_key).or_default().push(trip_id);
+            let Some(kind) = LinkKind::parse(&row.kind) else {
+                continue;
+            };
+            let pool = &mut index.pool;
+            let (from, to) = (pool.id(&row.from_trip_id), pool.id(&row.to_trip_id));
+            let source = pool.id(&row.source);
+            if wanted.contains(&*from) {
+                links.entry(from.clone()).or_default().0.push(Link {
+                    trip_id: to.clone(),
+                    kind,
+                    source: source.clone(),
+                    rank: row.rank,
+                });
+                services.insert(to.clone(), pool.id(&row.to_service_id));
+            }
+            if wanted.contains(&*to) {
+                links.entry(to).or_default().1.push(Link {
+                    trip_id: from.clone(),
+                    kind,
+                    source,
+                    rank: row.rank,
+                });
+                services.insert(from, pool.id(&row.from_service_id));
+            }
         }
-        for run_key in run_keys {
-            let found = parts.remove(&**run_key).unwrap_or_default();
-            index.runs.insert(run_key.clone(), found.into_boxed_slice());
+        let mut linked: Vec<Id> = Vec::with_capacity(links.len());
+        for (trip_id, (mut next, mut previous)) in links {
+            next.sort_by(|a, b| (a.rank, &a.trip_id).cmp(&(b.rank, &b.trip_id)));
+            previous.sort_by(|a, b| (a.rank, &a.trip_id).cmp(&(b.rank, &b.trip_id)));
+            linked.push(trip_id.clone());
+            index.links.insert(
+                trip_id,
+                TripLinks {
+                    next: next.into(),
+                    previous: previous.into(),
+                },
+            );
         }
+        if !linked.is_empty() {
+            linked.sort();
+            self.load_trip_keys(&linked)?;
+        }
+        services.retain(|trip_id, _| !self.index.trips.contains_key(trip_id));
         self.name_trips(services)
+    }
+
+    /// The keys in the journey namespaces of linked trips, in the namespaces' order: how a
+    /// run's parts are known.
+    fn load_trip_keys(&mut self, trip_ids: &[Id]) -> Result<(), LoadError> {
+        let namespaces: Vec<&str> = self.journey_namespaces.iter().map(String::as_str).collect();
+        let rows = self.rows.trip_keys(&namespaces, &strs(trip_ids))?;
+        let index = &mut self.index;
+        let mut keys: HashMap<Id, Vec<TripKey>> = HashMap::default();
+        for row in rows {
+            let pool = &mut index.pool;
+            keys.entry(pool.id(&row.trip_id))
+                .or_default()
+                .push(TripKey {
+                    namespace: pool.id(&row.namespace),
+                    identifier: pool.id(&row.identifier),
+                    valid_from: row.valid_from,
+                    valid_to: row.valid_to,
+                });
+        }
+        let order = |key: &TripKey| namespaces.iter().position(|n| *n == &*key.namespace);
+        for trip_id in trip_ids {
+            let mut found = keys.remove(trip_id).unwrap_or_default();
+            found.sort_by(|a, b| (order(a), &a.identifier).cmp(&(order(b), &b.identifier)));
+            index
+                .trip_keys
+                .insert(trip_id.clone(), found.into_boxed_slice());
+        }
+        Ok(())
     }
 
     /// `sr70` keys of the locations, and the `sr70:track` keys of those stations' tracks.

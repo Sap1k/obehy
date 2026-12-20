@@ -158,8 +158,21 @@ impl Builder {
         self
     }
 
+    /// An in-seat transfer (type 4) from one trip to another.
+    fn in_seat(&mut self, from: &str, to: &str) -> &mut Self {
+        let (from, to) = (self.id(from), self.id(to));
+        self.t.in_seat.from_trip_id.push(from);
+        self.t.in_seat.to_trip_id.push(to);
+        self
+    }
+
     fn loader(self, feed: Feed) -> IndexLoader<ServingRows> {
-        IndexLoader::new(ServingRows::from_tables(self.s, self.t), "run-test", feed)
+        IndexLoader::new(
+            ServingRows::from_tables(self.s, self.t),
+            "run-test",
+            feed,
+            &["cis:line_trip".to_owned()],
+        )
     }
 }
 
@@ -369,6 +382,61 @@ fn a_keyless_line_loads_its_trip_keys_and_trips() {
 }
 
 #[test]
+fn a_trip_loads_the_trips_it_goes_on_as_in_seat_with_their_journey_keys() {
+    let mut b = Builder::new();
+    b.location("jdf:stop:1", "A", "exact")
+        .location("jdf:stop:2", "B", "exact")
+        .location("jdf:stop:3", "C", "exact")
+        .route("jdf:route:111", Some("111"), "bus")
+        .route("jdf:route:222", Some("222"), "bus");
+    let (a, b2, c) = (
+        call("jdf:stop:1", 100),
+        call("jdf:stop:2", 200),
+        call("jdf:stop:3", 300),
+    );
+    b.trip(
+        "jdf:t1",
+        "jdf:route:111",
+        &[DAY],
+        None,
+        false,
+        1,
+        &[a, call("jdf:stop:2", 150)],
+    );
+    b.trip("jdf:t2", "jdf:route:222", &[DAY], None, false, 1, &[b2, c]);
+    // A transfer to a trip the release does not have links nothing.
+    b.in_seat("jdf:t1", "jdf:t2").in_seat("jdf:t1", "jdf:gone");
+    b.key("trip", "cis:line_trip", "111:1", "jdf:t1")
+        .key("trip", "cis:line_trip", "222:7", "jdf:t2")
+        .key("trip", "delfi:gtfs_trip_id", "x", "jdf:t2");
+    let mut loader = b.loader(Feed::Jdf);
+
+    let index = loader
+        .ensure(&[key("cis:line_trip", "111:1")], [DAY], [])
+        .unwrap();
+    assert_eq!(trip_ids(&index.trips), ["jdf:t1", "jdf:t2"]);
+    let next: Vec<(&str, &str, i16)> = index.links["jdf:t1"]
+        .next
+        .iter()
+        .map(|l| (&*l.trip_id, &*l.source, l.rank))
+        .collect();
+    assert_eq!(next, [("jdf:t2", "transfer", 0)]);
+    assert_eq!(&*index.links["jdf:t2"].previous[0].trip_id, "jdf:t1");
+    // Only the journey namespaces' keys.
+    let keys = |t: &str| -> Vec<String> {
+        index.trip_keys[t]
+            .iter()
+            .map(|k| format!("{}={}", k.namespace, k.identifier))
+            .collect()
+    };
+    assert_eq!(keys("jdf:t1"), ["cis:line_trip=111:1"]);
+    assert_eq!(keys("jdf:t2"), ["cis:line_trip=222:7"]);
+    let part = index.trip("jdf:t2").unwrap().clone();
+    let run = index.run(&part, DAY).unwrap();
+    assert_eq!(&*run.trip_id, "run:jdf:t1+jdf:t2");
+}
+
+#[test]
 fn rail_trips_load_their_run_train_numbers_and_sr70_keys() {
     let (station, point) = ("czptt:location:CZ54000", "czptt:location:CZ54001");
     let track = format!("{station}:platform:2");
@@ -412,8 +480,14 @@ fn rail_trips_load_their_run_train_numbers_and_sr70_keys() {
     let refs = [key("czptt:train_number", "6600")];
     let index = loader.ensure(&refs, [day], []).unwrap();
 
-    let parts: Vec<&str> = index.runs[run_key].iter().map(|p| &**p).collect();
-    assert_eq!(parts, ["czptt:trip:1:1", "czptt:trip:1:2"]);
+    // The path's parts are linked (`trip_link`), and the part a link reaches loads too.
+    let next: Vec<(&str, &str, i16)> = index.links["czptt:trip:1:1"]
+        .next
+        .iter()
+        .map(|l| (&*l.trip_id, &*l.source, l.rank))
+        .collect();
+    assert_eq!(next, [("czptt:trip:1:2", "run", 1)]);
+    assert!(index.trips.contains_key("czptt:trip:1:2"));
     let part = index.trip("czptt:trip:1:1").unwrap().clone();
     assert_eq!(
         (

@@ -7,7 +7,8 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use super::pool::{Id, Pool};
 use super::{
-    Call, IndexMiss, KeyEntry, KeyRef, Location, Shape, Trip, TripPart, child_namespace, parent_ref,
+    Call, IndexMiss, KeyEntry, KeyRef, Link, LinkKind, Location, Shape, Trip, TripKey, TripLinks,
+    TripPart, child_namespace, parent_ref,
 };
 use crate::model::{Feed, visit_numbers};
 use crate::time::Date;
@@ -159,7 +160,7 @@ pub struct Index {
     /// trip keys of kept lines.
     pub key_entries: KeyMap<Box<[KeyEntry]>>,
     /// Loaded trips and cached run trips. Kept: trips a kept key names, the sweep's live
-    /// trips, and every part of their runs.
+    /// trips, and the trips linked to them, as far as links go.
     pub trips: HashMap<Id, Arc<Trip>>,
     /// Service dates of the loaded dates, by service. Kept: the services of kept trips and of
     /// kept `trip_services`, cut to the kept dates.
@@ -170,12 +171,14 @@ pub struct Index {
     pub locations: HashMap<Id, Location>,
     /// Kept: the shapes of kept trips.
     pub shapes: HashMap<Id, Arc<Shape>>,
-    /// Rail: the trip parts of each loaded run (PA), in `run_part` order. Kept: the runs of
-    /// kept trips.
-    pub runs: HashMap<Id, Box<[Id]>>,
-    /// The service of every trip a loaded key or run names, loaded or not: only trips that run
-    /// on a loaded date are loaded, the others when a date they run on is. Kept: trips a kept
-    /// key or kept run names.
+    /// The links of each loaded trip that has any. Kept: those of kept trips.
+    pub links: HashMap<Id, TripLinks>,
+    /// The keys of each loaded linked trip in the policy's journey namespaces, in their order
+    /// and then by identifier ([`Index::journey_key`]). Kept: those of kept trips.
+    pub trip_keys: HashMap<Id, Box<[TripKey]>>,
+    /// The service of every trip a loaded key or link names, loaded or not: only trips that
+    /// run on a loaded date are loaded, the others when a date they run on is. Kept: trips a
+    /// kept key or a kept trip's links name.
     pub trip_services: HashMap<Id, Id>,
     /// Location source keys by location: (namespace, identifier). Never swept: one per
     /// station, bounded by the release.
@@ -198,7 +201,8 @@ impl Index {
             loaded_dates: BTreeSet::new(),
             locations: HashMap::default(),
             shapes: HashMap::default(),
-            runs: HashMap::default(),
+            links: HashMap::default(),
+            trip_keys: HashMap::default(),
             trip_services: HashMap::default(),
             location_keys: HashMap::default(),
             keyed: KeyMap::default(),
@@ -341,11 +345,12 @@ impl Index {
     /// Keep only what the kept keys, lines and trips need; drop the rest in place and shrink.
     ///
     /// Kept: the keys `refs`, their parents and the trip keys of the kept `lines`; their
-    /// trips, the trips `trip_ids` (live journeys, run trips included), every part of a kept
-    /// trip's run; and those trips' shapes, locations and service dates, for dates from `since`
-    /// on. The services of the kept keys' and runs' trips not loaded are kept too, so a date
-    /// loaded later finds the ones that run on it. Whatever is dropped reloads when an
-    /// observation names it again. Location source keys (one per station) are kept.
+    /// trips, the trips `trip_ids` (live journeys, run trips included), the trips linked to
+    /// a kept trip, as far as links go; and those trips' shapes, locations and service dates,
+    /// for dates from `since` on. The services of the kept keys' and links' trips not loaded
+    /// are kept too, so a date loaded later finds the ones that run on it. Whatever is dropped
+    /// reloads when an observation names it again. Location source keys (one per station) are
+    /// kept.
     pub fn sweep<'r, 'l, 't>(
         &mut self,
         refs: impl IntoIterator<Item = &'r KeyRef>,
@@ -388,23 +393,31 @@ impl Index {
             .chain(trip_ids.into_iter().map(Arc::from))
             .filter(|t| self.trips.contains_key(t))
             .collect();
-        let runs: HashSet<Id> = trips
+        // A run trip's parts and every trip in-seat links reach are kept with it.
+        let mut pending: Vec<Id> = trips
             .iter()
-            .filter_map(|t| self.trips[t].run_key.clone())
-            .filter(|r| self.runs.contains_key(r))
+            .flat_map(|t| self.trips[t].parts.iter().map(|p| p.trip_id.clone()))
+            .chain(trips.iter().cloned())
             .collect();
-        for run in &runs {
-            for part in &self.runs[run] {
-                if self.trips.contains_key(part) {
-                    trips.insert(part.clone());
+        named.extend(pending.iter().cloned());
+        while let Some(trip_id) = pending.pop() {
+            if self.trips.contains_key(&trip_id) {
+                trips.insert(trip_id.clone());
+            }
+            let Some(links) = self.links.get(&trip_id) else {
+                continue;
+            };
+            for link in links.next.iter().chain(&links.previous) {
+                if link.kind == LinkKind::InSeat && named.insert(link.trip_id.clone()) {
+                    pending.push(link.trip_id.clone());
                 }
-                named.insert(part.clone());
             }
         }
         self.trips.retain(|t, _| trips.contains(t));
-        self.runs.retain(|r, _| runs.contains(r));
+        self.links.retain(|t, _| trips.contains(t));
+        self.trip_keys.retain(|t, _| trips.contains(t));
         self.trip_services.retain(|t, _| named.contains(t));
-        drop((trips, runs, named));
+        drop((trips, named));
         self.loaded_dates.retain(|d| *d >= since);
         let mut services: HashSet<Id> = self.trip_services.values().cloned().collect();
         let mut shapes: HashSet<Id> = HashSet::default();
@@ -427,7 +440,8 @@ impl Index {
         self.lines.retain(|line, _| kept_lines.contains(line));
         drop((services, shapes, locations, kept_lines));
         self.trips.shrink_to_fit();
-        self.runs.shrink_to_fit();
+        self.links.shrink_to_fit();
+        self.trip_keys.shrink_to_fit();
         self.trip_services.shrink_to_fit();
         self.shapes.shrink_to_fit();
         self.locations.shrink_to_fit();
@@ -435,50 +449,205 @@ impl Index {
         self.pool.sweep();
     }
 
-    /// The run trip of a trip part on `day`; a trip outside a run is its own run. Built run
-    /// trips are cached among the trips: the one read that writes.
+    /// The run trip of a trip on `day` (docs/TRIP_LINKS.md): the trips its in-seat links
+    /// reach that run that day ([`Index::chain`]), concatenated. A rail trip is always its
+    /// path's run, alone or not; another trip linked to none running that day is itself. Built
+    /// run trips are cached among the trips: the one read that writes.
+    ///
+    /// Which trip goes on as which unknown (two linked trips of the lowest rank run that day):
+    /// a rail trip gives an ambiguous run, a trip without its path's run key and empty
+    /// `parts`; another trip is itself.
     pub fn run(&mut self, trip: &Arc<Trip>, day: Date) -> Result<Arc<Trip>, IndexMiss> {
-        let Some(run_key) = trip.run_key.clone() else {
-            return Ok(trip.clone());
-        };
         if !trip.parts.is_empty() {
             return Ok(trip.clone());
         }
-        let part_ids = self
-            .runs
-            .get(&run_key)
-            .ok_or_else(|| IndexMiss(format!("run {run_key} was not loaded")))?;
-        let mut running: Vec<Arc<Trip>> = Vec::new();
-        for part in part_ids {
-            if let Some(found) = self.running_trip(part, day)? {
-                running.push(found.clone());
-            }
-        }
-        if running.is_empty() {
-            running.push(trip.clone());
-        }
-        let numbers: Vec<Option<i16>> = running.iter().map(|p| p.run_part).collect();
-        let distinct: HashSet<Option<i16>> = numbers.iter().copied().collect();
-        if distinct.len() != numbers.len() {
-            // Two versions of one part running the same day: no run is built, the binding is
-            // ambiguous (`parts` stays empty).
+        let Some(chain) = self.chain(trip, day)? else {
+            let Some(run_key) = &trip.run_key else {
+                return Ok(trip.clone());
+            };
             let mut ambiguous = Trip::clone(trip);
             ambiguous.trip_id = Arc::from(format!("run:{run_key}:ambiguous"));
             return Ok(Arc::new(ambiguous));
+        };
+        if chain.len() == 1 && trip.run_key.is_none() {
+            return Ok(trip.clone());
         }
-        let parts: Vec<String> = numbers
-            .iter()
-            .map(|n| n.map_or_else(|| "None".to_owned(), |n| n.to_string()))
-            .collect();
-        let run_id = format!("run:{run_key}:{}", parts.join(","));
+        let path = trip
+            .run_key
+            .clone()
+            .filter(|key| chain.iter().all(|p| p.run_key.as_ref() == Some(key)));
+        let run_id = match &path {
+            Some(run_key) => {
+                let parts: Vec<String> = chain
+                    .iter()
+                    .map(|p| {
+                        p.run_part
+                            .map_or_else(|| "None".to_owned(), |n| n.to_string())
+                    })
+                    .collect();
+                format!("run:{run_key}:{}", parts.join(","))
+            }
+            None => {
+                let ids: Vec<&str> = chain.iter().map(|p| &*p.trip_id).collect();
+                format!("run:{}", ids.join("+"))
+            }
+        };
         if let Some(cached) = self.trips.get(run_id.as_str()) {
             return Ok(cached.clone());
         }
         let run_id = self.pool.id(&run_id);
-        let built = Arc::new(run_trip(run_id.clone(), run_key, &running));
+        let built = Arc::new(run_trip(run_id.clone(), path, &chain));
         self.trips.insert(run_id, built.clone());
         Ok(built)
     }
+
+    /// The trips one rides through from `trip` on `day`, in order; None when that is unknown.
+    /// From each trip, of those its in-seat links reach that run on the day and are not in the
+    /// chain yet, the one of the lowest rank (then trip ID), at most [`MAX_CHAIN`] each way.
+    /// Unknown: a tie of the lowest rank at any trip of the chain, either way. The API's
+    /// `trip_chain.sql` is the same rule.
+    pub fn chain(&self, trip: &Arc<Trip>, day: Date) -> Result<Option<Vec<Arc<Trip>>>, IndexMiss> {
+        let mut after: Vec<Arc<Trip>> = vec![trip.clone()];
+        let mut before: Vec<Arc<Trip>> = Vec::new();
+        for forward in [true, false] {
+            for _ in 0..MAX_CHAIN {
+                let at = if forward { after.last() } else { before.last() };
+                let at = at.unwrap_or(trip);
+                let taken = |id: &str| after.iter().chain(&before).any(|p| &*p.trip_id == id);
+                let Some(next) = self.next_of(&at.trip_id, forward, day, &taken)?.best else {
+                    break;
+                };
+                if forward {
+                    after.push(next);
+                } else {
+                    before.push(next);
+                }
+            }
+        }
+        before.reverse();
+        before.extend(after);
+        for part in &before {
+            for forward in [true, false] {
+                if self
+                    .next_of(&part.trip_id, forward, day, &|id| id == &*part.trip_id)?
+                    .tie
+                {
+                    return Ok(None);
+                }
+            }
+        }
+        Ok(Some(before))
+    }
+
+    /// Of the trips `trip_id`'s in-seat links reach one way that run on `day`, not `taken`,
+    /// the one of the lowest rank (then trip ID), and whether another has that rank too.
+    fn next_of(
+        &self,
+        trip_id: &str,
+        forward: bool,
+        day: Date,
+        taken: &dyn Fn(&str) -> bool,
+    ) -> Result<Next, IndexMiss> {
+        let mut next = Next {
+            best: None,
+            tie: false,
+        };
+        let Some(links) = self.links.get(trip_id) else {
+            return Ok(next);
+        };
+        let links: &[Link] = if forward {
+            &links.next
+        } else {
+            &links.previous
+        };
+        // In (rank, trip ID) order: the first running one is the best.
+        let mut rank: Option<i16> = None;
+        for link in links {
+            if rank.is_some_and(|r| link.rank > r) {
+                break;
+            }
+            if link.kind != LinkKind::InSeat || taken(&link.trip_id) {
+                continue;
+            }
+            let Some(found) = self.running_trip(&link.trip_id, day)? else {
+                continue;
+            };
+            if rank.is_some() {
+                next.tie = true;
+                break;
+            }
+            rank = Some(link.rank);
+            next.best = Some(found.clone());
+        }
+        Ok(next)
+    }
+
+    /// Link `from` on to `to` (both ends' links), replacing a link of the pair of a higher rank:
+    /// what a loader's rows say, for indexes built by hand (tests, replay corpora).
+    pub fn add_link(&mut self, from: &str, to: &str, kind: LinkKind, source: &str, rank: i16) {
+        let (from, to, source) = (self.pool.id(from), self.pool.id(to), self.pool.id(source));
+        let mut put = |at: &Id, other: &Id, forward: bool| {
+            let links = self.links.entry(at.clone()).or_default();
+            let side = if forward {
+                &mut links.next
+            } else {
+                &mut links.previous
+            };
+            let mut all: Vec<Link> = side.to_vec();
+            match all.iter_mut().find(|l| l.trip_id == *other) {
+                Some(found) if found.rank <= rank => {}
+                Some(found) => found.rank = rank,
+                None => all.push(Link {
+                    trip_id: other.clone(),
+                    kind,
+                    source: source.clone(),
+                    rank,
+                }),
+            }
+            all.sort_by(|a, b| (a.rank, &a.trip_id).cmp(&(b.rank, &b.trip_id)));
+            *side = all.into_boxed_slice();
+        };
+        put(&from, &to, true);
+        put(&to, &from, false);
+    }
+
+    /// The links of a rail path's parts, given in `run_part` order, as `trip_link` has them:
+    /// each to every later part, ranked by how many parts later (by `run_part` where both
+    /// trips are loaded, else by place).
+    pub fn add_path(&mut self, parts: &[&str]) {
+        for (i, from) in parts.iter().enumerate() {
+            for (j, to) in parts.iter().enumerate().skip(i + 1) {
+                let part = |t: &str| self.trips.get(t).and_then(|t| t.run_part);
+                let rank = match (part(from), part(to)) {
+                    (Some(a), Some(b)) => b - a,
+                    _ => (j - i) as i16,
+                };
+                if rank > 0 {
+                    self.add_link(from, to, LinkKind::InSeat, "run", rank);
+                }
+            }
+        }
+    }
+
+    /// The key `trip_id` is known by publicly on `day`: its first key valid that day (the first
+    /// journey namespace it has one in, the smallest identifier there).
+    /// Only linked trips' keys are loaded.
+    pub fn journey_key(&self, trip_id: &str, day: Date) -> Option<(&Id, &Id)> {
+        self.trip_keys
+            .get(trip_id)?
+            .iter()
+            .find(|k| k.valid_from <= day && day <= k.valid_to)
+            .map(|k| (&k.namespace, &k.identifier))
+    }
+}
+
+/// The most trips a run is followed through each way from the trip it is found by.
+pub const MAX_CHAIN: usize = 16;
+
+/// The trip one goes on as, of a trip's links one way, and whether another ties with it.
+struct Next {
+    best: Option<Arc<Trip>>,
+    tie: bool,
 }
 
 /// The indexes of `trip`'s calls from `start` at a station whose SR70 code is one of `codes`,
@@ -509,17 +678,22 @@ fn timed(call: &Call) -> bool {
     call.passenger_service || call.arrival.is_some() || call.departure.is_some()
 }
 
-/// The parts concatenated into one trip: the junction call shared by consecutive parts is
-/// merged (arrival of the earlier part, departure of the later), and railway points without
-/// any time are left out (they cannot be placed).
-pub fn run_trip(run_id: Id, run_key: Id, parts: &[Arc<Trip>]) -> Trip {
+/// The parts concatenated into one trip: a junction call shared by consecutive parts of one
+/// rail path (the same sequence number) is merged (arrival of the earlier part, departure of
+/// the later), and railway points without any time are left out (they cannot be placed).
+/// Parts of different paths or none keep their own calls where they meet, so every call keeps
+/// its part's sequence.
+pub fn run_trip(run_id: Id, run_key: Option<Id>, parts: &[Arc<Trip>]) -> Trip {
     let mut calls: Vec<Call> = Vec::new();
     let mut spans: Vec<TripPart> = Vec::new();
+    let mut path: Option<&Id> = None;
     for part in parts {
+        let same_path = path.is_some() && path == part.run_key.as_ref();
+        path = part.run_key.as_ref();
         let mut first: Option<usize> = None;
         for call in part.calls.iter().filter(|c| timed(c)) {
             match calls.last_mut() {
-                Some(previous) if previous.sequence == call.sequence => {
+                Some(previous) if same_path && previous.sequence == call.sequence => {
                     *previous = Call {
                         sequence: call.sequence,
                         location_id: call.location_id.clone(),
@@ -538,6 +712,7 @@ pub fn run_trip(run_id: Id, run_key: Id, parts: &[Arc<Trip>]) -> Trip {
         if let Some(first) = first {
             spans.push(TripPart {
                 trip_id: part.trip_id.clone(),
+                run_key: part.run_key.clone(),
                 train_number: part.train_number.clone(),
                 first,
                 last: calls.len() - 1,
@@ -558,7 +733,7 @@ pub fn run_trip(run_id: Id, run_key: Id, parts: &[Arc<Trip>]) -> Trip {
         headsign: tail.headsign.clone(),
         shape_id: None,
         calls: calls.into_boxed_slice(),
-        run_key: Some(run_key),
+        run_key,
         run_part: None,
         train_number: None,
         parts: spans.into_boxed_slice(),

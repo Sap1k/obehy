@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use obehy_core::geo::cumulative_m;
 use obehy_core::index::{
-    Call, DateSet, Index, KeyEntry, KeyRef, Location, Shape, Trip, parent_ref,
+    Call, DateSet, Index, KeyEntry, KeyRef, LinkKind, Location, Shape, Trip, TripKey, parent_ref,
 };
 use obehy_core::model::Feed;
 use obehy_core::time::{Date, Instant, NaiveDateTime, wall_instant};
@@ -156,6 +156,7 @@ impl Timetable {
     pub fn index(&self) -> Index {
         let f = self.feed.as_str();
         let mut index = Index::new("test-release", self.feed);
+        let mut paths: std::collections::HashMap<String, Vec<(String, i16)>> = Default::default();
         let mut stops: Vec<String> = Vec::new();
         let location = |index: &mut Index, stops: &mut Vec<String>, name: &str| -> Arc<str> {
             let id = format!("{f}:{name}");
@@ -238,20 +239,19 @@ impl Timetable {
                 parts: Box::new([]),
                 agency_id: Some(pool.id(&format!("{f}:agency:1"))),
             };
-            if let Some((run, _)) = &spec.run {
-                let run = index.pool.id(run);
-                let mut parts: Vec<Arc<str>> =
-                    index.runs.get(&run).map(|p| p.to_vec()).unwrap_or_default();
-                parts.push(trip.trip_id.clone());
-                let order = |t: &Arc<str>| {
-                    self.trips
-                        .iter()
-                        .find(|s| *s.trip_id == **t)
-                        .and_then(|s| s.run.as_ref())
-                        .map(|(_, p)| *p)
-                };
-                parts.sort_by_key(order);
-                index.runs.insert(run, parts.into());
+            if let Some((run, p)) = &spec.run {
+                // A rail path's parts are linked, each to every later one (`trip_link`).
+                for (other, part) in paths.get(run.as_str()).into_iter().flatten() {
+                    if *part < *p {
+                        index.add_link(other, &trip.trip_id, LinkKind::InSeat, "run", p - part);
+                    } else if *part > *p {
+                        index.add_link(&trip.trip_id, other, LinkKind::InSeat, "run", part - p);
+                    }
+                }
+                paths
+                    .entry(run.to_string())
+                    .or_default()
+                    .push((trip.trip_id.to_string(), *p));
             }
             let mut dates = DateSet::default();
             for day in &spec.days {
@@ -303,7 +303,20 @@ impl Timetable {
     }
 }
 
+/// The key and, as a loader has it for a linked trip, the trip's key.
 fn add_entry(index: &mut Index, key: &KeyRef, public_id: Arc<str>, from: Date, to: Date) {
+    let mut keys = index
+        .trip_keys
+        .get(&public_id)
+        .map(|k| k.to_vec())
+        .unwrap_or_default();
+    keys.push(TripKey {
+        namespace: key.namespace.clone(),
+        identifier: key.identifier.clone(),
+        valid_from: from,
+        valid_to: to,
+    });
+    index.trip_keys.insert(public_id.clone(), keys.into());
     let mut entries = index
         .key_entries
         .get_ref(key)

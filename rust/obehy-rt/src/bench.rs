@@ -25,7 +25,7 @@ use std::time::{Duration, Instant as Monotonic};
 use obehy_core::config::Policy;
 use obehy_core::core::CORE_VERSION;
 use obehy_core::index::{
-    CallRow, KeyRow, LocationRow, Rows, RowsError, RunPartRow, ShapePointRow, TripRow,
+    CallRow, KeyRow, LinkRow, LocationRow, Rows, RowsError, ShapePointRow, TripKeyRow, TripRow,
 };
 use obehy_core::model::{Derivation, Effect, Feed, FeedState, SnapshotJourney};
 use obehy_core::publish::gtfs_rt::FeedEmitter;
@@ -176,8 +176,15 @@ impl Rows for SharedRows {
     fn calls(&mut self, trip_ids: &[&str]) -> Result<Vec<CallRow>, RowsError> {
         self.with(|r| r.calls(trip_ids))
     }
-    fn run_parts(&mut self, run_keys: &[&str]) -> Result<Vec<RunPartRow>, RowsError> {
-        self.with(|r| r.run_parts(run_keys))
+    fn links(&mut self, trip_ids: &[&str]) -> Result<Vec<LinkRow>, RowsError> {
+        self.with(|r| r.links(trip_ids))
+    }
+    fn trip_keys(
+        &mut self,
+        namespaces: &[&str],
+        trip_ids: &[&str],
+    ) -> Result<Vec<TripKeyRow>, RowsError> {
+        self.with(|r| r.trip_keys(namespaces, trip_ids))
     }
     fn station_keys(&mut self, location_ids: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
         self.with(|r| r.station_keys(location_ids))
@@ -279,7 +286,7 @@ pub fn sizes<L: Loads, B: Book>(
         add("index_dates", index.loaded_dates.len());
         add("index_locations", index.locations.len());
         add("index_shapes", index.shapes.len());
-        add("index_runs", index.runs.len());
+        add("index_links", index.links.len());
         add("index_lines", index.lines.len());
         add("index_location_keys", index.location_keys.len());
         add("index_ids", index.pool.len());

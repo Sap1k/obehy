@@ -742,6 +742,22 @@ def test_a_run_going_on_as_another_line_says_so_at_the_stop_its_parts_meet(
     ] == [("czptt:location:CZ54002", "czptt:route:other")]
 
 
+def test_a_trip_going_on_as_either_of_two_trips_shows_alone(
+    client: TestClient, connection: psycopg.Connection
+) -> None:
+    # Trip 1 also links to trip 3, a copy of trip 2 running the same day: which one the vehicle
+    # goes on as is unknown, so neither (docs/TRIP_LINKS.md).
+    connection.execute(
+        "CREATE TEMP TABLE twin AS SELECT * FROM static.trip WHERE trip_id = 'jdf:trip:2';"
+        "UPDATE twin SET trip_id = 'jdf:trip:3';"
+        "INSERT INTO static.trip SELECT * FROM twin;"
+        "INSERT INTO static.trip_link (load_id, from_trip_id, to_trip_id, kind, source, rank)"
+        " SELECT load_id, 'jdf:trip:1', 'jdf:trip:3', 'in_seat', 'transfer', 0 FROM twin"
+    )
+    run = _get(client, "/trips/jdf:trip:1/2026-10-06", include="run")["run"]
+    assert {c["trip_id"] for c in run["calls"]} == {"jdf:trip:1"}
+
+
 def test_a_road_trip_shows_the_trips_an_in_seat_transfer_links_it_to(client: TestClient) -> None:
     # Trip 1 runs on as trip 2: either shows both, in order, on one line (no line change).
     for opened in ("jdf:trip:1", "jdf:trip:2"):

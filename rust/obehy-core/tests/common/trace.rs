@@ -129,14 +129,9 @@ pub fn from_json(data: &Value) -> (Index, Vec<Observation>) {
         .into_iter()
         .flatten()
     {
-        let run = index.pool.id(s(&item[0]));
-        let parts: Vec<Arc<str>> = item[1]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|p| index.pool.id(s(p)))
-            .collect();
-        index.runs.insert(run, parts.into());
+        // A rail path's parts, in `run_part` order: their links.
+        let parts: Vec<&str> = item[1].as_array().unwrap().iter().map(s).collect();
+        index.add_path(&parts);
     }
     for item in data
         .get("location_keys")

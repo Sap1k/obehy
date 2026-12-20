@@ -1,11 +1,12 @@
 //! Which vehicles stand for their journey (BASE_PLAN.md section 30). One marker per journey on the
 //! map, as GTFS-RT publishes one vehicle per journey.
 //!
-//! A bus reported by several sources (DÚK and a city's own feed) stands once, as the vehicles
-//! of the source shown (`shown_source`: kept while its fixes are fresh). A rail run is one train
-//! however many vehicles report it: the shown source's leading vehicle stands for it, else any
-//! bound one. The vehicle standing is drawn where the tracker reads the journey from every
-//! source's fixes (`Instance.published`, [`shown`]). A vehicle bound to no journey, or to one
+//! One rule for every journey ([`standing`]): a journey reported by several sources (DÚK and a
+//! city's own feed) stands as the vehicles of one, the source shown (`shown_source`: kept while
+//! its fixes are fresh). A train is one vehicle however many units report it
+//! ([`run_is_vehicle`]): of them, the shown source's leading one stands for it. The vehicle
+//! standing is drawn where the tracker reads the journey from every source's fixes
+//! (`Instance.published`, [`shown`]). A vehicle bound to no journey, or to one
 //! without an instance, stands for itself.
 
 use std::collections::BTreeSet;
@@ -16,6 +17,7 @@ use crate::config::policy::LifecyclePolicy;
 use crate::model::{
     CallStatus, FeedState, Instance, JourneyKey, Lifecycle, Published, VehicleId, VehicleState,
 };
+use crate::runs::run_is_vehicle;
 use crate::time::{Instant, TimeDelta};
 
 /// The lifecycles of a journey being driven (`LIVE`).
@@ -102,33 +104,32 @@ pub fn shown<'a>(instance: Option<&'a Instance>, vehicle: &VehicleId) -> Option<
     }
 }
 
-/// The vehicle that stands for the run: the lead of the shown source, else that source's first
-/// vehicle, else the first with a position.
-pub fn run_position<'a>(
+/// The vehicles that stand for a journey, of its bound `vehicles` (in vehicle order): those of
+/// one source ([`one_source`]); several of one source stay (DUK-Q11), but a train is one
+/// vehicle ([`run_is_vehicle`]): of them, the shown source's lead, else the first placed one,
+/// and none while none has a position.
+pub fn standing<'a>(
     instance: &Instance,
-    bound: &[&'a VehicleState],
-) -> Option<&'a VehicleState> {
-    let placed: Vec<&'a VehicleState> = bound
-        .iter()
-        .copied()
-        .filter(|v| v.position.is_some())
-        .collect();
-    if let Some(source) = shown_source(instance) {
-        if let Some(lead) = instance.lead_for(source)
-            && let Some(found) = placed.iter().find(|c| c.vehicle == lead.vehicle)
-        {
-            return Some(found);
-        }
-        if let Some(found) = placed.iter().find(|c| c.vehicle.source == source) {
-            return Some(found);
-        }
+    vehicles: &[&'a VehicleId],
+    state: &FeedState,
+) -> Vec<&'a VehicleId> {
+    let chosen = one_source(instance, vehicles, state);
+    if !run_is_vehicle(instance) {
+        return chosen;
     }
-    placed.first().copied()
+    let placed = |v: &&VehicleId| state.vehicles[*v].position.is_some();
+    let source = shown_source(instance);
+    let lead = source
+        .filter(|s| chosen.first().is_some_and(|v| v.source == *s))
+        .and_then(|s| instance.lead_for(s))
+        .and_then(|lead| chosen.iter().find(|v| ***v == lead.vehicle && placed(v)));
+    lead.or_else(|| chosen.iter().find(|v| placed(v)))
+        .map_or_else(Vec::new, |v| vec![*v])
 }
 
-/// The vehicles that stand for a journey (not a rail run): those of one source. The shown
-/// source is chosen (`shown_source`), else the first source with a position, else the least
-/// source; several vehicles of one source stay (DUK-Q11).
+/// The vehicles of one source of a journey's: the shown source is chosen (`shown_source`) if
+/// one of its vehicles has a position, else the first source with a position, else the least
+/// source.
 pub fn one_source<'a>(
     instance: &Instance,
     vehicles: &[&'a VehicleId],
@@ -181,20 +182,16 @@ pub fn representing(state: &FeedState) -> BTreeSet<&VehicleId> {
         .map(|(vehicle, _)| vehicle)
         .collect();
     for (journey, vehicles) in vehicles_by_journey(state) {
-        match state.instances.get(journey) {
-            None => chosen.extend(vehicles),
-            Some(instance) if !instance.parts.is_empty() => {
-                let bound: Vec<&VehicleState> =
-                    vehicles.iter().map(|v| &state.vehicles[*v]).collect();
-                match run_position(instance, &bound) {
-                    Some(lead) => {
-                        chosen.insert(&lead.vehicle);
-                    }
-                    None => chosen.extend(vehicles),
-                }
-            }
-            Some(instance) => chosen.extend(one_source(instance, &vehicles, state)),
-        }
+        let standing = match state.instances.get(journey) {
+            Some(instance) => standing(instance, &vehicles, state),
+            None => Vec::new(),
+        };
+        // None placed (or no instance): each stands for itself.
+        chosen.extend(if standing.is_empty() {
+            vehicles
+        } else {
+            standing
+        });
     }
     chosen
 }

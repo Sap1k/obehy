@@ -10,7 +10,7 @@ use obehy_core::config::Policy;
 use obehy_core::config::policy::POLICY_FILE;
 use obehy_core::core::Semantics;
 use obehy_core::index::{
-    CallRow, KeyRow, LocationRow, Rows, RowsError, RunPartRow, ShapePointRow, TripRow,
+    CallRow, KeyRow, LinkRow, LocationRow, Rows, RowsError, ShapePointRow, TripKeyRow, TripRow,
 };
 use obehy_core::model::{Fact, Feed, Observation, RawRef, SourceSemantics, TripKey, VehicleKey};
 use obehy_core::runner::{Loads, Runner, Untimed};
@@ -49,7 +49,10 @@ impl Rows for KeysOnly {
     fn calls(&mut self, _: &[&str]) -> Result<Vec<CallRow>, RowsError> {
         Ok(Vec::new())
     }
-    fn run_parts(&mut self, _: &[&str]) -> Result<Vec<RunPartRow>, RowsError> {
+    fn links(&mut self, _: &[&str]) -> Result<Vec<LinkRow>, RowsError> {
+        Ok(Vec::new())
+    }
+    fn trip_keys(&mut self, _: &[&str], _: &[&str]) -> Result<Vec<TripKeyRow>, RowsError> {
         Ok(Vec::new())
     }
     fn station_keys(&mut self, _: &[&str]) -> Result<Vec<(String, String)>, RowsError> {

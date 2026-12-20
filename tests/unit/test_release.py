@@ -174,6 +174,7 @@ def test_shipped_migrations_are_contiguous() -> None:
         "alert_location",
         "source_health_drops",
         "in_seat_chain",
+        "trip_link",
     ]
 
 

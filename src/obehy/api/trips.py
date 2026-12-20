@@ -408,12 +408,16 @@ def run_alerts(
 
 
 def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> schema.TripRun:
-    """The run the trip is part of on its date, before and after it (`trip_chain.sql`): its
-    calls in order, a part starting where the previous one ends merged into its last call (with
-    the later departure); and the alerts the run shows (its parts' own and their lines', and the
-    severe ones of its stops still ahead, each at the call it is shown at)."""
+    """The run the trip is part of on its date, before and after it (`trip_chain.sql`, by the
+    trip links of docs/TRIP_LINKS.md): its calls in order, a part starting where the previous
+    one ends merged into its last call (with the later departure); and the alerts the run shows
+    (its parts' own and their lines', and the severe ones of its stops still ahead, each at the
+    call it is shown at)."""
 
     chain = snap.all("trip_chain", {"trip_id": trip.trip_id, "service_date": trip.service_date})
+    if any(link["ambiguous"] for link in chain):
+        # Two trips could go on from one: which the vehicle takes is unknown, so the trip alone.
+        chain = [link for link in chain if link["step"] == 0]
     pieces: list[tuple[TripOnDate, Assembled]] = []
     for link in chain:
         if link["step"] == 0:

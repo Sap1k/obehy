@@ -8,7 +8,8 @@ use std::sync::Arc;
 
 use obehy_core::geo::cumulative_m;
 use obehy_core::index::{
-    Call, DateSet, Index, KeyEntry, KeyRef, Location, Shape, Trip, calls_at_station, parent_ref,
+    Call, DateSet, Index, KeyEntry, KeyRef, LinkKind, Location, Shape, Trip, calls_at_station,
+    parent_ref,
 };
 use obehy_core::model::Feed;
 use obehy_core::time::Date;
@@ -51,6 +52,7 @@ impl<'a> Spec<'a> {
 fn timetable(feed: Feed, namespace: &str, specs: &[Spec<'_>]) -> Index {
     let f = feed.as_str();
     let mut index = Index::new("test-release", feed);
+    let mut paths: std::collections::HashMap<String, Vec<(String, i16)>> = Default::default();
     let mut stops: Vec<String> = Vec::new();
     let mut all_days: BTreeSet<Date> = BTreeSet::new();
     let mut location = |index: &mut Index, name: &str| -> Arc<str> {
@@ -137,12 +139,19 @@ fn timetable(feed: Feed, namespace: &str, specs: &[Spec<'_>]) -> Index {
             parts: Box::new([]),
             agency_id: Some(index.pool.id(&format!("{f}:agency:1"))),
         };
-        if let Some((run, _)) = spec.run {
-            let run = index.pool.id(run);
-            let mut parts: Vec<Arc<str>> =
-                index.runs.get(&run).map(|p| p.to_vec()).unwrap_or_default();
-            parts.push(trip.trip_id.clone());
-            index.runs.insert(run, parts.into());
+        if let Some((run, p)) = &spec.run {
+            // A rail path's parts are linked, each to every later one (`trip_link`).
+            for (other, part) in paths.get(*run).into_iter().flatten() {
+                if *part < *p {
+                    index.add_link(other, &trip.trip_id, LinkKind::InSeat, "run", p - part);
+                } else if *part > *p {
+                    index.add_link(&trip.trip_id, other, LinkKind::InSeat, "run", part - p);
+                }
+            }
+            paths
+                .entry(run.to_string())
+                .or_default()
+                .push((trip.trip_id.to_string(), *p));
         }
         let mut dates = DateSet::default();
         for day in spec.days {
@@ -265,7 +274,7 @@ fn a_sweep_keeps_what_kept_keys_and_live_trips_need() {
         set(index.trips.keys()),
         strings(&["jdf:t1", "jdf:t3", "jdf:t4"])
     );
-    assert_eq!(set(index.runs.keys()), strings(&["PA1"]));
+    assert_eq!(set(index.links.keys()), strings(&["jdf:t3", "jdf:t4"]));
     assert_eq!(
         set(index.shapes.keys()),
         strings(&["jdf:t1:shape", "jdf:t3:shape", "jdf:t4:shape"])

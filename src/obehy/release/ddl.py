@@ -93,6 +93,20 @@ DERIVED_TABLES = (
         primary_key=("location_id", "mode"),
         derived=True,
     ),
+    # Migration 0034: which trip a trip goes on as (load._derive, docs/TRIP_LINKS.md). A run
+    # is a chain of them, as the API shows it and the realtime worker follows it.
+    Table(
+        "trip_link",
+        (
+            Column("from_trip_id", "text", not_null=True),
+            Column("to_trip_id", "text", not_null=True),
+            Column("kind", "text", not_null=True),
+            Column("source", "text", not_null=True),
+            Column("rank", "smallint", not_null=True),
+        ),
+        primary_key=("from_trip_id", "to_trip_id"),
+        derived=True,
+    ),
 )
 
 # Lookup indexes beyond the primary keys, built on every load's partitions before ATTACH. The
@@ -143,9 +157,8 @@ INDEXES = (
     ),
     # Migration 0025: a trip's static block, for its circulation.
     Index("trip_block", "trip", ("load_id", "block_key")),
-    # Migration 0033: a trip's in-seat chain, both ways.
-    Index("transfer_from_trip", "transfer", ("load_id", "from_trip_id")),
-    Index("transfer_to_trip", "transfer", ("load_id", "to_trip_id")),
+    # Migration 0034: the links reaching a trip (those leaving it are its primary key).
+    Index("trip_link_to", "trip_link", ("load_id", "to_trip_id")),
 )
 
 
