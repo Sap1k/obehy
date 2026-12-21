@@ -243,7 +243,7 @@ function Stop({
           )}
         </span>
         <span className={classes.platform}>
-          <PlatformBox code={call.platform} small />
+          <PlatformBox call={call} small />
         </span>
       </li>
       {/* From this stop on, the run goes on as another line. */}

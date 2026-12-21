@@ -66,7 +66,7 @@ export function DepartureRow({
         </span>
       </span>
       <span className={classes.platform}>
-        <PlatformBox code={departure.platform} />
+        <PlatformBox call={departure} />
       </span>
       <IconChevronRight size={20} stroke={2} className={classes.chevron} aria-hidden />
       {via.length > 0 && <span className={classes.via}>přes {via.join(" – ")}</span>}

@@ -34,6 +34,13 @@ describe("DepartureRow", () => {
     expect(row.getByTitle(`Nástupiště ${first.platform}`)).toBeInTheDocument();
   });
 
+  it("shows the platform the station board shows, and that it changed", () => {
+    const first = { ...rows[0]!, platform: "2/3", live_platform: "2/3", live_sector: "J" };
+    expect(renderRow(first).getByTitle("Nástupiště 2/3J")).toHaveTextContent("2/3J");
+    const moved = { ...first, live_platform: "1/1", live_sector: null };
+    expect(renderRow(moved).getByTitle("Nástupiště 1/1, změna z 2/3")).toHaveTextContent("1/1");
+  });
+
   it("says by what stops it goes, and where an arrival comes from", () => {
     const first = { ...rows[0]!, origin: "Praha hlavní nádraží", via: ["Kralupy", "Lovosice"] };
     const row = renderRow(first);

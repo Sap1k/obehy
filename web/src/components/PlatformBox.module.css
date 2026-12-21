@@ -20,3 +20,9 @@
   font-size: 12px;
   line-height: 18px;
 }
+
+.changed {
+  border-color: transparent;
+  background: var(--ob-late-fill);
+  color: var(--ob-late-text);
+}
