@@ -73,6 +73,8 @@ class CrossBorder:
     lines: frozenset[tuple[str, str]]
     # Agency name -> the operator to publish it as, where DELFI's name says nothing.
     operators: dict[str, str]
+    # (agency name, route short name) -> the line number to publish instead of DELFI's.
+    names: dict[tuple[str, str], str]
 
 
 @dataclass(frozen=True)
@@ -112,6 +114,7 @@ def cross_border(path: Path) -> CrossBorder:
         document = tomllib.load(stream)
     lines: set[tuple[str, str]] = set()
     operators: dict[str, str | None] = {}
+    names: dict[tuple[str, str], str] = {}
     for entry in document.get("line", []):
         _text(entry.get("reason"), f"{path}: line reason")
         line = (
@@ -121,6 +124,9 @@ def cross_border(path: Path) -> CrossBorder:
         if line in lines:
             raise PipelineError(f"{path}: line {line} is listed twice")
         lines.add(line)
+        name = entry.get("name")
+        if name is not None:
+            names[line] = _text(name, f"{path}: line name").strip()
         operator = entry.get("operator")
         if operator is not None:
             _text(operator, f"{path}: line operator")
@@ -128,7 +134,9 @@ def cross_border(path: Path) -> CrossBorder:
         if operators.setdefault(line[0], operator) != operator:
             raise PipelineError(f"{path}: the lines of {line[0]!r} name different operators")
     return CrossBorder(
-        frozenset(lines), {agency: name for agency, name in operators.items() if name is not None}
+        frozenset(lines),
+        {agency: name for agency, name in operators.items() if name is not None},
+        names,
     )
 
 
@@ -211,8 +219,9 @@ def _select_routes(
     member: Callable[[str], str],
     run_lines: set[tuple[str, str]],
     reviewed: CrossBorder | None,
-) -> tuple[set[str], set[str]]:
-    """The routes of the through-run lines and of the reviewed cross-border lines."""
+) -> tuple[set[str], set[str], dict[str, str]]:
+    """The routes of the through-run lines and of the reviewed cross-border lines, and the
+    reviewed lines' published numbers by route."""
 
     with archive.open(member("agency.txt")) as stream:
         rows = _reader(stream)
@@ -221,6 +230,7 @@ def _select_routes(
         agencies = {row[agency_id]: row[agency_name] for row in rows if row}
     through: set[str] = set()
     eligible: set[str] = set()
+    renamed: dict[str, str] = {}
     with archive.open(member("routes.txt")) as stream:
         rows = _reader(stream)
         header = next(rows)
@@ -235,7 +245,9 @@ def _select_routes(
                 through.add(route)
             if reviewed is not None and (agency, short) in reviewed.lines:
                 eligible.add(route)
-    return through, eligible
+                if (agency, short) in reviewed.names:
+                    renamed[route] = reviewed.names[agency, short]
+    return through, eligible, renamed
 
 
 def subset(
@@ -268,7 +280,9 @@ def subset(
             assert found is not None
             return found
 
-        through_routes, eligible_routes = _select_routes(archive, member, run_lines, reviewed)
+        through_routes, eligible_routes, renamed = _select_routes(
+            archive, member, run_lines, reviewed
+        )
         through_trips: set[str] = set()
         eligible_trips: set[str] = set()
         with archive.open(member("trips.txt")) as stream:
@@ -308,6 +322,7 @@ def subset(
             trips: set[str],
             times: list[list[str]],
             operators: dict[str, str],
+            names: dict[str, str],
         ) -> dict[str, int]:
             tables: dict[str, _Table] = {}
 
@@ -326,6 +341,12 @@ def subset(
             services = {row[trips_header.index("service_id")] for row in trip_rows}
             route_rows = keep("routes.txt", "route_id", routes)
             routes_header = tables["routes.txt"].header
+            route_id, short_name = (
+                routes_header.index("route_id"),
+                routes_header.index("route_short_name"),
+            )
+            for row in route_rows:
+                row[short_name] = names.get(row[route_id], row[short_name])
             agencies = (
                 {row[routes_header.index("agency_id")] for row in route_rows}
                 if "agency_id" in routes_header
@@ -374,7 +395,7 @@ def subset(
                     f"DELFI GTFS has no trip of the through-run lines {sorted(run_lines)}"
                 )
             counts["through_runs"] = write(
-                through_runs, selection.through_runs, kept["through_runs"], {}
+                through_runs, selection.through_runs, kept["through_runs"], {}, {}
             )
         if cross_border_feed is not None:
             if not selection.cross_border:
@@ -386,6 +407,7 @@ def subset(
                 selection.cross_border,
                 kept["cross_border"],
                 reviewed.operators if reviewed is not None else {},
+                renamed,
             )
     return counts
 

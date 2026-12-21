@@ -33,6 +33,7 @@ reason = "test"
 [[line]]
 agency = "Regionalbus Ostbayern"
 route = "6"
+name = "x6"
 reason = "test"
 
 [[line]]
@@ -160,7 +161,8 @@ def test_the_cross_border_subset_keeps_buses_calling_in_czechia(tmp_path: Path) 
     # The 398 calls at a Czech DHID; Cheb's terminal is Czech by position, its DHID German.
     # Not taken: the listed 360 (Germany only), the coach, the unlisted 399, the train.
     assert [line.split(",")[2] for line in out["trips.txt"]] == ["t398", "tcheb"]
-    assert out["routes.txt"] == [",398,1,3,r398", ",6,2,700,cheb"]
+    # Line 6 under the number the reviewed line names.
+    assert out["routes.txt"] == [",398,1,3,r398", ",x6,2,700,cheb"]
     assert sorted(line.split(",")[2] for line in out["stops.txt"]) == [
         "cz:tep",
         "cz:tep:1",
