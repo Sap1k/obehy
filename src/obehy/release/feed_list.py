@@ -4,6 +4,10 @@ nginx serves each static feed under a stable name straight from ``releases/activ
 (``deploy/nginx.conf``), so the URLs never change; this writes the page that lists them, with
 sizes and the release they come from, as ``index.html`` and ``feeds.json``. The realtime sources
 it names come from the connector manifests (`title`, `covers` and the channels' live feeds).
+
+A static feed holding other publishers' timetables is CC BY; rail and the realtime feeds are CC0,
+which waives Oběhy's own rights only. Each static feed names whom to credit, OpenStreetMap once
+for them all; the feed's own `attributions.txt` has the full list (jrutil-rs `policy/publish.toml`).
 """
 
 from __future__ import annotations
@@ -11,7 +15,7 @@ from __future__ import annotations
 import html
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -22,18 +26,55 @@ from obehy.realtime_config import Source, load_sources
 
 
 @dataclass(frozen=True)
+class Licence:
+    name: str
+    url: str
+
+
+CC0 = Licence("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/")
+CC_BY = Licence("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")
+
+
+@dataclass(frozen=True)
+class Credit:
+    name: str
+    url: str
+
+
+PID = Credit("PID (ROPID)", "https://pid.cz/o-systemu/opendata/")
+IDS_JMK = Credit("IDS JMK (KORDIS JMK)", "https://www.idsjmk.cz/")
+DELFI = Credit("DELFI e.V.", "https://www.delfi.de/")
+OSM = Credit("OpenStreetMap", "https://www.openstreetmap.org/copyright")
+
+
+@dataclass(frozen=True)
 class Feed:
     name: str  # the published file name, served next to the list
     source: str  # path inside the release directory
     title: str
+    licence: Licence
+    credits: tuple[Credit, ...] = ()  # whose data it holds besides the national exports and OSM
 
 
 # The names the MOTIS node's /get-feeds/ directory used, so its URLs keep working when it points
 # here.
 STATIC_FEEDS = (
-    Feed("cz-jdf-gtfs.zip", "jdf/gtfs.zip", "Buses (JDF), national"),
-    Feed("cz-jdf-filtered-gtfs.zip", "jdf-filtered/gtfs.zip", "Buses (JDF), filtered"),
-    Feed("cz-czptt-gtfs.zip", "czptt/gtfs.zip", "Rail (CZPTT), national"),
+    Feed(
+        "cz-jdf-gtfs.zip",
+        "jdf/gtfs.zip",
+        "Buses (JDF), national",
+        licence=CC_BY,
+        credits=(PID, IDS_JMK, DELFI),
+    ),
+    # Copied off before the overlay, but after the cross-border through runs from DELFI.
+    Feed(
+        "cz-jdf-filtered-gtfs.zip",
+        "jdf-filtered/gtfs.zip",
+        "Buses (JDF), filtered",
+        licence=CC_BY,
+        credits=(DELFI,),
+    ),
+    Feed("cz-czptt-gtfs.zip", "czptt/gtfs.zip", "Rail (CZPTT), national", licence=CC0),
 )
 
 
@@ -103,23 +144,48 @@ def feed_list(release_dir: Path, sources: Sequence[Source] | None = None) -> dic
                     "modified": datetime.fromtimestamp(stat.st_mtime, UTC).isoformat(
                         timespec="seconds"
                     ),
+                    "licence": asdict(feed.licence),
+                    "credits": [asdict(credit) for credit in feed.credits],
                 }
             )
-    feeds.extend({"name": feed.name, "title": feed.title} for feed in REALTIME_FEEDS)
+    feeds.extend(
+        {"name": feed.name, "title": feed.title, "licence": asdict(CC0)} for feed in REALTIME_FEEDS
+    )
     return {
         "run_id": release["run_id"],
         "completed_at": release.get("completed_at"),
+        "credits": [asdict(OSM)],  # for every static feed, besides its own
         "feeds": feeds,
         "realtime_sources": _realtime_sources(load_sources() if sources is None else sources),
     }
 
 
+def _link(target: dict[str, str]) -> str:
+    return f'<a href="{html.escape(target["url"], quote=True)}">{html.escape(target["name"])}</a>'
+
+
+def _credits(listing: dict[str, Any]) -> str:
+    """Whom to credit, for each static feed that holds more than everyone's."""
+
+    return "\n".join(
+        "<li><strong>{name}</strong> ({licence}): {credits}</li>".format(
+            name=html.escape(feed["name"]),
+            licence=_link(feed["licence"]),
+            credits=", ".join(_link(credit) for credit in feed["credits"]),
+        )
+        for feed in listing["feeds"]
+        if feed.get("credits")
+    )
+
+
 def _html(listing: dict[str, Any]) -> str:
     rows = "\n".join(
-        '<tr><td><a href="{href}">{name}</a></td><td>{title}</td><td>{size}</td></tr>'.format(
+        '<tr><td><a href="{href}">{name}</a></td><td>{title}</td>'
+        "<td>{licence}</td><td>{size}</td></tr>".format(
             href=html.escape(feed["name"], quote=True),
             name=html.escape(feed["name"]),
             title=html.escape(feed["title"]),
+            licence=_link(feed["licence"]),
             size=_size(feed["size_bytes"]) if "size_bytes" in feed else "live",
         )
         for feed in listing["feeds"]
@@ -158,12 +224,23 @@ h2 {{ font-size: 1.1rem; margin-top: 2rem; }}
     }. File names stay the same across releases. Machine-readable:
 <a href="feeds.json">feeds.json</a>.</small></p>
 <table>
-<thead><tr><th>File</th><th>Feed</th><th>Size</th></tr></thead>
+<thead><tr><th>File</th><th>Feed</th><th>Licence</th><th>Size</th></tr></thead>
 <tbody>
 {rows}
 </tbody>
 </table>
+<h2>Attribution</h2>
+<p>Oběhy merges and modifies the data it takes from the sources below. Credit them when you use a
+feed, and Oběhy too when the feed is CC BY. CC0 waives Oběhy's own rights only; the sources' terms
+still apply.</p>
+<ul>
+{_credits(listing)}
+</ul>
+<p>All static feeds also use {_link(asdict(OSM))} data. If you don't credit OpenStreetMap already,
+you need to now.</p>
 <h2>Realtime sources</h2>
+<p>Most of these sources publish no licence. Oběhy, which processes their data, waives its own
+rights to the realtime feeds under {_link(asdict(CC0))}; it cannot speak for the sources.</p>
 <ul>
 {sources}
 </ul>

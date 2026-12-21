@@ -34,6 +34,39 @@ def test_feed_list_names_every_feed_of_the_release(tmp_path: Path) -> None:
     assert "<h2>Realtime sources</h2>" in page and "DCÚK (city buses)" in page
 
 
+def test_feeds_with_other_publishers_timetables_are_cc_by_and_the_rest_cc0(
+    tmp_path: Path,
+) -> None:
+    release = tmp_path / "20261221T030215Z-8cf199243726"
+    for package in ("jdf", "jdf-filtered", "czptt"):
+        (release / package).mkdir(parents=True)
+        (release / package / "gtfs.zip").write_bytes(b"x")
+    (release / "release.json").write_text(json.dumps({"run_id": release.name}), encoding="utf-8")
+
+    listing = write_feed_list(release, tmp_path / "public")
+
+    owed = {
+        feed["name"]: (
+            feed["licence"]["name"],
+            [credit["name"] for credit in feed.get("credits", [])],
+        )
+        for feed in listing["feeds"]
+    }
+    assert owed == {
+        "cz-jdf-gtfs.zip": ("CC BY 4.0", ["PID (ROPID)", "IDS JMK (KORDIS JMK)", "DELFI e.V."]),
+        "cz-jdf-filtered-gtfs.zip": ("CC BY 4.0", ["DELFI e.V."]),
+        "cz-czptt-gtfs.zip": ("CC0 1.0", []),
+        "cz-jdf-gtfs-rt.pb": ("CC0 1.0", []),
+        "cz-czptt-gtfs-rt.pb": ("CC0 1.0", []),
+    }
+    assert [credit["name"] for credit in listing["credits"]] == ["OpenStreetMap"]
+    page = (tmp_path / "public" / "index.html").read_text(encoding="utf-8")
+    assert "<strong>cz-jdf-gtfs.zip</strong>" in page
+    assert "<strong>cz-czptt-gtfs.zip</strong>" not in page
+    assert page.count("https://www.openstreetmap.org/copyright") == 1
+    assert "<strong>cz-jdf-gtfs-rt.pb</strong>" not in page
+
+
 def test_realtime_sources_come_from_the_connector_manifests(tmp_path: Path) -> None:
     release = tmp_path / "20261013T030215Z-8cf199243726"
     release.mkdir()

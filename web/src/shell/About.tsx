@@ -162,6 +162,29 @@ export function About({ opened, onClose }: { opened: boolean; onClose: () => voi
                 </ul>
               </div>
             ))}
+            <p className={classes.licence}>
+              Jízdní řády spojujeme a upravujeme. Autobusová data jsou pod licencí{" "}
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/deed.cs"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC BY 4.0
+              </a>
+              , vlaková pod{" "}
+              <a
+                href="https://creativecommons.org/publicdomain/zero/1.0/deed.cs"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC0
+              </a>
+              . Některé zastávky a trasy pocházejí z{" "}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                OpenStreetMap
+              </a>
+              .
+            </p>
           </section>
           <p className={classes.version}>
             Verze{" "}

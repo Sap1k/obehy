@@ -163,6 +163,17 @@
   mask-size: contain;
 }
 
+.licence {
+  margin: 0;
+  color: var(--ob-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.licence a {
+  color: var(--ob-link);
+}
+
 .version {
   margin: 0;
   color: var(--ob-text-secondary);

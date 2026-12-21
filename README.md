@@ -342,3 +342,11 @@ compositions (`src/obehy/data/realtime/sources/cd.toml`, `docs/sources/cd.md`), 
 train and station, at most 6 a minute and 1000 a day, each answer archived under
 `data/rt-raw/cd/composition`. `obehy jobs nightly` deletes lookup requests and their fetch
 records after `raw_days`; compositions are kept.
+
+## Licence
+
+Oběhy is free software under the [GNU General Public License](LICENSE), version 3 only
+(`GPL-3.0-only`).
+
+You're welcome to fork and rebrand this. The Oběhy name, logo and symbol are not covered by the
+licence, so please use your own.
