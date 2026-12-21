@@ -248,6 +248,7 @@ fn effects() -> Vec<Effect> {
         }),
         platform(PlatformLabel::Platform, "2026-10-08T06:02:00+00:00"),
         platform(PlatformLabel::Track, "2026-10-08T05:59:00+00:00"),
+        platform(PlatformLabel::Track, "2026-10-08T06:01:00+00:00"),
         Effect::RecordCancellation(RecordCancellation {
             journey: journey("1:1"),
             source: "pid".into(),
@@ -312,8 +313,16 @@ fn check_history(db: &TestDb) {
         [["1:1", "1:2", "continues_as"]]
     );
     assert_eq!(
-        db.query("SELECT label, first_seen, last_seen FROM history.platform_evidence"),
-        [["track", "2026-10-08 05:59:00+00", "2026-10-08 06:02:00+00"]]
+        // A platform and a track of the same number (`2 / 2`) are two rows.
+        db.query("SELECT label, first_seen, last_seen FROM history.platform_evidence ORDER BY 1"),
+        [
+            [
+                "platform",
+                "2026-10-08 06:02:00+00",
+                "2026-10-08 06:02:00+00"
+            ],
+            ["track", "2026-10-08 05:59:00+00", "2026-10-08 06:01:00+00"]
+        ]
     );
     assert_eq!(
         db.query("SELECT source, restored_at FROM history.journey_cancellation"),
@@ -378,13 +387,21 @@ fn effects_become_observations_and_history_and_read_back() {
 
 fn instance(lateness: i64) -> Instance {
     let t = at("2026-10-08T06:00:00+00:00");
+    let mut last = CallState::new(1, "C", 1);
+    last.platform = Some(ShownPlatform {
+        platform: Some("2".into()),
+        track: Some("3J".into()),
+        boarding_point_id: None,
+        assigned_at: t,
+        source: "sz-tabule".into(),
+    });
     Instance {
         journey: journey("1:1"),
         release_id: "run-a".into(),
         trip_id: "t2".into(),
         mode: "bus".into(),
         lifecycle: Lifecycle::Running,
-        calls: vec![CallState::new(0, "A", 1), CallState::new(1, "C", 1)].into(),
+        calls: vec![CallState::new(0, "A", 1), last].into(),
         freshness: Freshness {
             updated_at: t,
             heard_at: t,
@@ -511,10 +528,11 @@ fn state_tables_are_replaced_then_kept_in_step() {
     );
     assert_eq!(
         db.query(
-            "SELECT delay_s, calls->1->>'location_id', calls->0->>'passed' \
+            "SELECT delay_s, calls->1->>'location_id', calls->0->>'passed', \
+             calls->1->'platform'->>'code', calls->1->'platform'->>'sector' \
              FROM rt.trip_state_current"
         ),
-        [["120", "C", "false"]]
+        [["120", "C", "false", "2/3", "J"]]
     );
     assert_eq!(
         db.query("SELECT trip_id, first_call, last_call FROM rt.trip_part_current"),

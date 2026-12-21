@@ -2,8 +2,8 @@
 //!
 //! The first demand channel is SŽ's station boards (`station_boards`): one request per station,
 //! covering about an hour of its trains. Due passenger calls at stations with at least
-//! `boards.min_boarding_points` boarding points come from the active release in SQL (refreshed
-//! every `due_refresh_s`); each minute the planner picks the stations to read now:
+//! `boards.min_boarding_points` CZPTT tracks (several can be one platform of the board, so one
+//! stop) come from the active release in SQL (refreshed every `due_refresh_s`); each minute the planner picks the stations to read now:
 //!
 //! - once when a call comes within `early_min`;
 //! - again within `near_min` when the last read is older than `near_refresh_s`;
@@ -252,7 +252,8 @@ impl StationDemand {
                   SELECT location_id FROM static.trip_call WHERE load_id = $2 \
                   AND passenger_service AND boarding_point_id IS NOT NULL \
                   AND boarding_point_id NOT LIKE $3 \
-                  GROUP BY location_id HAVING count(DISTINCT boarding_point_id) >= $4)",
+                  GROUP BY location_id \
+                  HAVING count(DISTINCT coalesce(subsidiary_code, boarding_point_id)) >= $4)",
                 &[
                     &self.load_id,
                     &self.load_id,

@@ -1251,6 +1251,21 @@ export interface components {
             headsign: string | null;
             line: components["schemas"]["Line"];
             /**
+             * Live Platform
+             * @description The platform the station board shows now, written as `platform` is: `<platform>/<track>` where it shows both, else the one it shows; null when no board has shown one
+             */
+            live_platform?: string | null;
+            /**
+             * Live Platform Text
+             * @description `live_platform` with its sector and marks as the board writes them: `2/3J`
+             */
+            live_platform_text?: string | null;
+            /**
+             * Live Sector
+             * @description The sector of `live_platform` the train stops in, when the board says it: `J`, `B-D`
+             */
+            live_sector?: string | null;
+            /**
              * Location Id
              * @description The stop place of this row (multi-stop boards)
              */
@@ -2716,6 +2731,21 @@ export interface components {
             flags: string[];
             /** Latitude */
             latitude: number | null;
+            /**
+             * Live Platform
+             * @description The platform the station board shows now, as a departure's
+             */
+            live_platform?: string | null;
+            /**
+             * Live Platform Text
+             * @description As the board writes them, as a departure's
+             */
+            live_platform_text?: string | null;
+            /**
+             * Live Sector
+             * @description Its sector, as a departure's
+             */
+            live_sector?: string | null;
             /** Location Id */
             location_id: string;
             /** Longitude */

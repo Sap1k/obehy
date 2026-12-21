@@ -175,6 +175,7 @@ def test_shipped_migrations_are_contiguous() -> None:
         "source_health_drops",
         "in_seat_chain",
         "trip_link",
+        "platform_evidence_label",
     ]
 
 

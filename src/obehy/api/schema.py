@@ -342,6 +342,21 @@ class Departure(BaseModel):
     source_class: SourceClass | None
     stale: bool | None
     platform: str | None = Field(description="The scheduled platform, track or post code.")
+    live_platform: str | None = Field(
+        default=None,
+        description="The platform the station board shows now, written as `platform` is: "
+        "`<platform>/<track>` where it shows both, else the one it shows; null when no board has "
+        "shown one",
+    )
+    live_sector: str | None = Field(
+        default=None,
+        description="The sector of `live_platform` the train stops in, when the board says it: "
+        "`J`, `B-D`",
+    )
+    live_platform_text: str | None = Field(
+        default=None,
+        description="`live_platform` with its sector and marks as the board writes them: `2/3J`",
+    )
     vehicle: TripVehicle | None = None
     step_free: StepFree | None = Field(
         default=None,
@@ -397,6 +412,13 @@ class TripCall(BaseModel):
         "not_stopping, border_control_only"
     )
     platform: str | None
+    live_platform: str | None = Field(
+        default=None, description="The platform the station board shows now, as a departure's"
+    )
+    live_sector: str | None = Field(default=None, description="Its sector, as a departure's")
+    live_platform_text: str | None = Field(
+        default=None, description="As the board writes them, as a departure's"
+    )
     scheduled_arrival: Time | None
     scheduled_departure: Time | None
     estimated_arrival: Time | None

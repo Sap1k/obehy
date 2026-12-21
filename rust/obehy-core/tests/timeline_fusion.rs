@@ -10,6 +10,7 @@ use std::sync::Arc;
 use common::builder::{at, at2, local, timetable};
 use obehy_core::config::Policy;
 use obehy_core::config::policy::{POLICY_FILE, Predictor};
+use obehy_core::core::rebase;
 use obehy_core::index::{Index, Trip};
 use obehy_core::infer::keyed::Match;
 use obehy_core::model::{
@@ -595,26 +596,32 @@ fn monotone_repair_never_lets_times_decrease() {
     );
 }
 
-fn board(value: &str, label: PlatformLabel, when: &str, received: &str) -> Arc<Observation> {
+/// A board row at B (10002): what it shows, as (label, value) pairs.
+fn board(shown: &[(PlatformLabel, &str)], when: &str, received: &str) -> Arc<Observation> {
     observation(
         "sz-tabule",
         l(received),
-        vec![
-            PlatformAssignment {
-                station: "10002".into(),
-                kind: StopKind::Departure,
-                scheduled: l(when),
-                value: value.into(),
-                label,
-            }
-            .into(),
-        ],
+        shown
+            .iter()
+            .map(|(label, value)| {
+                PlatformAssignment {
+                    station: "10002".into(),
+                    kind: StopKind::Departure,
+                    scheduled: l(when),
+                    value: (*value).into(),
+                    label: *label,
+                }
+                .into()
+            })
+            .collect(),
     )
 }
 
 #[test]
-fn r11_r12_a_newer_assignment_replaces_the_older_and_a_row_matching_no_call_is_reported() {
+fn r11_r12_a_board_row_sets_platform_and_track_together_and_a_row_matching_no_call_is_reported() {
+    use PlatformLabel::{Platform, Track};
     let (mut index, trip, journey) = rail();
+    index.add_location_key("czptt:B:board:2:3", "sr70:board", "10002:2:3");
     let mut state = FeedState::new(Feed::Czptt);
     let found = Match {
         journey: journey.clone(),
@@ -637,43 +644,61 @@ fn r11_r12_a_newer_assignment_replaces_the_older_and_a_row_matching_no_call_is_r
             },
         )
     };
+    // Both columns: one history record per column, both naming the stop the key finds (the
+    // track's sector mark folded away).
     let effects = apply(
         &mut state,
-        &board("2", PlatformLabel::Track, "08:12", "07:40"),
+        &board(&[(Platform, "2"), (Track, "3J")], "08:12", "07:40"),
     );
-    assert!(
-        matches!(effects[0], Effect::RecordPlatform(_)),
-        "{effects:?}"
+    let records: Vec<_> = effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::RecordPlatform(r) => Some((
+                r.platform.label,
+                r.platform.value.as_str(),
+                r.platform.boarding_point_id.as_deref(),
+            )),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        records,
+        [
+            (Platform, "2", Some("czptt:B:board:2:3")),
+            (Track, "3J", Some("czptt:B:board:2:3")),
+        ]
     );
     assert!(state.dirty.contains(&journey));
-    let platform = |state: &FeedState| state.instances[&journey].calls[2].platform.clone().unwrap();
+    let shown = |state: &FeedState| state.instances[&journey].calls[2].platform.clone().unwrap();
     assert_eq!(
         (
-            platform(&state).value.as_str(),
-            platform(&state).assigned_at
+            shown(&state).platform.as_deref(),
+            shown(&state).track.as_deref(),
+            shown(&state).boarding_point_id.as_deref(),
+            shown(&state).assigned_at
         ),
-        ("2", l("07:40"))
+        (Some("2"), Some("3J"), Some("czptt:B:board:2:3"), l("07:40"))
     );
-    // The same value again keeps the first assignment; a new value or label replaces it.
+    // The same row again keeps the first assignment.
     apply(
         &mut state,
-        &board("2", PlatformLabel::Track, "08:12", "07:45"),
+        &board(&[(Platform, "2"), (Track, "3J")], "08:12", "07:45"),
     );
-    assert_eq!(platform(&state).assigned_at, l("07:40"));
-    apply(
-        &mut state,
-        &board("2", PlatformLabel::Platform, "08:12", "07:50"),
-    );
+    assert_eq!(shown(&state).assigned_at, l("07:40"));
+    // A row showing only the track clears the platform; no stop has that key.
+    apply(&mut state, &board(&[(Track, "5")], "08:12", "07:50"));
     assert_eq!(
-        (platform(&state).label, platform(&state).assigned_at),
-        (PlatformLabel::Platform, l("07:50"))
+        (
+            shown(&state).platform,
+            shown(&state).track.as_deref(),
+            shown(&state).boarding_point_id,
+            shown(&state).assigned_at
+        ),
+        (None, Some("5"), None, l("07:50"))
     );
     assert_eq!(state.instances[&journey].freshness.heard_at, l("07:50"));
     // No departure from B at 08:03: reported, nothing assigned.
-    let effects = apply(
-        &mut state,
-        &board("3", PlatformLabel::Track, "08:03", "07:55"),
-    );
+    let effects = apply(&mut state, &board(&[(Track, "3")], "08:03", "07:55"));
     let Effect::Unresolved(u) = &effects[0] else {
         panic!("unresolved: {effects:?}");
     };
@@ -685,11 +710,63 @@ fn r11_r12_a_newer_assignment_replaces_the_older_and_a_row_matching_no_call_is_r
     // Unbound: only the result.
     let effects = apply_platform(
         &mut state,
-        &board("4", PlatformLabel::Track, "08:12", "07:56"),
+        &board(&[(Track, "4")], "08:12", "07:56"),
         &mut index,
         |_, _| Err(obehy_core::model::Reason::NoTrip),
         |_, _, _| unreachable!(),
     );
     assert_eq!(effects.len(), 1);
     let _: Option<&SourceTrack> = None;
+}
+
+#[test]
+fn a_shown_platform_takes_the_stop_of_the_release_it_is_on() {
+    use PlatformLabel::{Platform, Track};
+    let (_, trip, journey) = rail();
+    let journey = JourneyKey {
+        namespace: "czptt:train_number".into(),
+        key: "100".into(),
+        ..journey
+    };
+    let found = Match {
+        journey: journey.clone(),
+        trip: trip.clone(),
+        start: l("08:00"),
+        end: l("08:20"),
+    };
+    let row = |received| board(&[(Platform, "2"), (Track, "3")], "08:12", received);
+    let read = |state: &mut FeedState, index: &mut Index, received| {
+        apply_platform(
+            state,
+            &row(received),
+            index,
+            |_, _| Ok(found.clone()),
+            |_, _, _| Vec::new(),
+        );
+    };
+    let shown = |state: &FeedState| {
+        let shown = state.instances[&journey].calls[2].platform.clone().unwrap();
+        (shown.boarding_point_id, shown.assigned_at)
+    };
+    let without = || rail().0;
+    let with = |stop: &str| {
+        let mut index = rail().0;
+        index.add_location_key(stop, "sr70:board", "10002:2:3");
+        index
+    };
+    let mut state = FeedState::new(Feed::Czptt);
+    let opened = instance(&trip, journey.clone(), Lifecycle::Running);
+    state.instances.insert(journey.clone(), opened);
+
+    // No stop yet; then the same row again once there is one: the stop, first assigned then.
+    read(&mut state, &mut without(), "07:40");
+    assert_eq!(shown(&state), (None, l("07:40")));
+    read(&mut state, &mut with("czptt:B:board:2:3"), "07:45");
+    let stop = |id: &str| Some(id.to_owned());
+    assert_eq!(shown(&state), (stop("czptt:B:board:2:3"), l("07:40")));
+    // Another release: its own stop at once, or none when it has none.
+    rebase(&mut state, &mut with("czptt:B:other")).unwrap();
+    assert_eq!(shown(&state), (stop("czptt:B:other"), l("07:40")));
+    rebase(&mut state, &mut without()).unwrap();
+    assert_eq!(shown(&state), (None, l("07:40")));
 }

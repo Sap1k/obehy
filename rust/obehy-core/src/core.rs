@@ -23,7 +23,7 @@ use crate::model::{
     ServiceDay, SourceDeparture, SourceSemantics, SourceState, TripCancelled, TripKey, VehicleId,
     VehicleKey, VehicleState, VehicleStatus, WriteEvent,
 };
-use crate::platforms::apply_platform;
+use crate::platforms::{self, apply_platform};
 use crate::runs::{journey_spans, part_spans, snapshots};
 use crate::time::{Instant, TimeDelta, local_wall};
 use crate::timeline::commit::terminus;
@@ -1254,7 +1254,8 @@ fn since(
 
 /// Move live journeys onto a newly activated release (BASE_PLAN.md section 29): each journey
 /// re-resolved through its own key and service date and re-snapshotted; calls keep their
-/// observed events by `(location_id, visit_n)`; progress restarts from the next fix. A journey
+/// observed events by `(location_id, visit_n)`, and their shown platform at its stop of the new
+/// release; progress restarts from the next fix. A journey
 /// whose key no longer runs is dropped and its vehicles unbound. The caller has loaded every
 /// live journey's key into `index`.
 pub fn rebase(state: &mut FeedState, index: &mut Index) -> Result<Vec<Effect>, IndexMiss> {
@@ -1285,6 +1286,9 @@ pub fn rebase(state: &mut FeedState, index: &mut Index) -> Result<Vec<Effect>, I
                     .map_or_else(|| fresh.clone(), |&kept| kept.clone());
                 call.sequence = i64::from(c.sequence);
                 call.passenger = fresh.passenger;
+                call.platform = call
+                    .platform
+                    .map(|shown| platforms::rebased(&shown, &c.location_id, index));
                 call
             })
             .collect();

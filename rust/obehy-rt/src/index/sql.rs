@@ -98,8 +98,8 @@ const STATION_KEYS: &str = "SELECT identifier, public_id FROM static.source_key 
  WHERE entity_kind = 'location' AND namespace = 'sr70' \
  AND public_id = ANY($1) AND load_id = $2 ORDER BY 1, 2";
 
-const TRACK_KEYS: &str = "SELECT identifier, public_id FROM static.source_key \
- WHERE entity_kind = 'location' AND namespace = 'sr70:track' \
+const POINT_KEYS: &str = "SELECT identifier, public_id FROM static.source_key \
+ WHERE entity_kind = 'location' AND namespace = $3 \
  AND split_part(identifier, ':', 1) = ANY($1) AND load_id = $2 ORDER BY 1, 2";
 
 const LOCATIONS: &str = "SELECT location_id, name, longitude, latitude FROM static.location \
@@ -334,9 +334,13 @@ impl Rows for SqlRows {
         pairs(self.query(STATION_KEYS, &[&location_ids, &load_id])?)
     }
 
-    fn track_keys(&mut self, codes: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
+    fn point_keys(
+        &mut self,
+        namespace: &str,
+        codes: &[&str],
+    ) -> Result<Vec<(String, String)>, RowsError> {
         let load_id = self.load_id;
-        pairs(self.query(TRACK_KEYS, &[&codes, &load_id])?)
+        pairs(self.query(POINT_KEYS, &[&codes, &load_id, &namespace])?)
     }
 
     fn locations(&mut self, location_ids: &[&str]) -> Result<Vec<LocationRow>, RowsError> {

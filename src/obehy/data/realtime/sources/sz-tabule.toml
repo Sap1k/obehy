@@ -19,6 +19,7 @@ capabilities = ["trip_key", "platform"]
 
 # A station board is one poll, rows across two tables: a code decoder (Rust worker).
 [channel.decode]
-version = 2
+# 3: one observation per row, a two-column board's platform and track together.
+version = 3
 reader = "html"
 decoder = "sz-tabule"

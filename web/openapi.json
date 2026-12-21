@@ -1552,6 +1552,42 @@
           "line": {
             "$ref": "#/components/schemas/Line"
           },
+          "live_platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The platform the station board shows now, written as `platform` is: `<platform>/<track>` where it shows both, else the one it shows; null when no board has shown one",
+            "title": "Live Platform"
+          },
+          "live_platform_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`live_platform` with its sector and marks as the board writes them: `2/3J`",
+            "title": "Live Platform Text"
+          },
+          "live_sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sector of `live_platform` the train stops in, when the board says it: `J`, `B-D`",
+            "title": "Live Sector"
+          },
           "location_id": {
             "description": "The stop place of this row (multi-stop boards)",
             "title": "Location Id",
@@ -5191,6 +5227,42 @@
               }
             ],
             "title": "Latitude"
+          },
+          "live_platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The platform the station board shows now, as a departure's",
+            "title": "Live Platform"
+          },
+          "live_platform_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As the board writes them, as a departure's",
+            "title": "Live Platform Text"
+          },
+          "live_sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its sector, as a departure's",
+            "title": "Live Sector"
           },
           "location_id": {
             "title": "Location Id",

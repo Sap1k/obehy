@@ -8,6 +8,7 @@ use obehy_core::model::{
     CallState, Feed, Instance, JourneyKey, LinkJourneys, ObservationResult, PartSpan,
     RecordCancellation, RecordPlatform, VehicleKey, WriteEvent,
 };
+use obehy_core::platforms;
 use obehy_core::time::Instant;
 
 use serde_json::{Value, json};
@@ -176,8 +177,10 @@ pub fn call_json(call: &CallState, passed: bool) -> Value {
         "source_class": call.source_class,
         "passenger": call.passenger,
         "platform": call.platform.as_ref().map(|p| json!({
-            "value": p.value,
-            "label": p.label,
+            "platform": p.platform,
+            "track": p.track,
+            "code": platforms::code(p),
+            "sector": platforms::sector(p),
             "boarding_point_id": p.boarding_point_id,
             "source": p.source,
         })),

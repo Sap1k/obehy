@@ -752,4 +752,8 @@ def _snapshot_sr70(config: BuildConfig, sources: Path) -> Path:
         raise PipelineError(f"SR70 snapshot does not exist: {sr70}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(sr70, destination)
+    # The reviewed CZPTT track -> passenger platform map, read by jrutil-rs when present.
+    tracks = sr70.parent / "czptt-tracks.csv"
+    if tracks.is_file():
+        shutil.copy2(tracks, destination.parent / tracks.name)
     return destination

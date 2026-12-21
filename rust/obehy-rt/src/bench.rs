@@ -189,8 +189,12 @@ impl Rows for SharedRows {
     fn station_keys(&mut self, location_ids: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
         self.with(|r| r.station_keys(location_ids))
     }
-    fn track_keys(&mut self, codes: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
-        self.with(|r| r.track_keys(codes))
+    fn point_keys(
+        &mut self,
+        namespace: &str,
+        codes: &[&str],
+    ) -> Result<Vec<(String, String)>, RowsError> {
+        self.with(|r| r.point_keys(namespace, codes))
     }
     fn locations(&mut self, location_ids: &[&str]) -> Result<Vec<LocationRow>, RowsError> {
         self.with(|r| r.locations(location_ids))

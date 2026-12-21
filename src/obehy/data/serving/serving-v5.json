@@ -1,8 +1,8 @@
 {
-  "serving_schema_version": "5.5",
+  "serving_schema_version": "5.6",
   "status": "normative",
   "parquet_metadata": {
-    "obehy.schema_version": "5.5",
+    "obehy.schema_version": "5.6",
     "obehy.relation": "<relation name>",
     "jrutil.bundle_format": "jrutil-production"
   },
@@ -237,7 +237,8 @@
         "ids-jmk:gtfs_trip_line_course": "IDS JMK GTFS trip_id, verbatim, naming every trip of its line and course in api.txt (5.3)",
         "delfi:gtfs_trip_id": "DELFI GTFS trip_id, verbatim (5.5)",
         "sr70": "SR70 code of a Czech railway point, 5 digits without the check digit",
-        "sr70:track": "SR70 code (5 digits), ':', CZPTT track designation"
+        "sr70:track": "SR70 code (5 digits), ':', CZPTT track designation",
+        "sr70:board": "SR70 code (5 digits), ':', passenger platform, ':', passenger track, as a station board shows them, '-' for a side it does not show (5.6)"
       }
     }
   },
@@ -321,6 +322,11 @@
       "entity_kind": "location",
       "encoding": "SR70 code (5 digits), ':', CZPTT track designation",
       "example": "53414:102"
+    },
+    "sr70:board": {
+      "entity_kind": "location",
+      "encoding": "SR70 code (5 digits), ':', passenger platform, ':', passenger track, as a station board shows them, '-' for a side it does not show (5.6)",
+      "example": "53289:2:3"
     }
   },
   "relations": [

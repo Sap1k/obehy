@@ -217,10 +217,10 @@ const ASSIGNMENT_COLUMNS_SQL: &str = "feed, source, source_vehicle_id, key_names
  service_date, first_seen, last_seen, method, derivation_id, vehicle_id";
 
 const PLATFORM_CONFLICT: &str = "ON CONFLICT (feed, key_namespace, key, service_date, \
- location_id, visit_n, event_type, value) DO UPDATE SET \
+ location_id, visit_n, event_type, label, value) DO UPDATE SET \
  first_seen = least(history.platform_evidence.first_seen, excluded.first_seen), \
  last_seen = greatest(history.platform_evidence.last_seen, excluded.last_seen), \
- boarding_point_id = excluded.boarding_point_id, label = excluded.label";
+ boarding_point_id = excluded.boarding_point_id";
 
 const PLATFORM_COLUMNS_SQL: &str = "feed, key_namespace, key, service_date, location_id, visit_n, \
  event_type, value, label, boarding_point_id, source, first_seen, last_seen, derivation_id";
@@ -803,12 +803,11 @@ impl Store for PgStore {
             return Ok(());
         }
         if rows.len() >= self.copy_from {
-            // first_seen least, last_seen greatest, boarding point and label the last's.
-            let folded = fold_by(rows, 8, |kept, row| {
+            // first_seen least, last_seen greatest, boarding point the last's.
+            let folded = fold_by(rows, 9, |kept, row| {
                 kept[11] = earlier(&kept[11], &row[11]);
                 kept[12] = later(&kept[12], &row[12]);
                 kept[9] = row[9].clone();
-                kept[8] = row[8].clone();
             });
             let insert = format!(
                 "INSERT INTO history.platform_evidence ({PLATFORM_COLUMNS_SQL}) \

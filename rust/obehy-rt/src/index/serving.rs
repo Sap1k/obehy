@@ -816,13 +816,17 @@ impl Rows for ServingRows {
         Ok(found)
     }
 
-    fn track_keys(&mut self, codes: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
+    fn point_keys(
+        &mut self,
+        namespace: &str,
+        codes: &[&str],
+    ) -> Result<Vec<(String, String)>, RowsError> {
         self.load_keys()?;
         let wanted: HashSet<&str> = codes.iter().copied().collect();
         let keys = &self.keys.as_ref().expect("loaded").t;
         let s = &self.strings;
         let mut found: Vec<(String, String)> = self
-            .location_keys("sr70:track")
+            .location_keys(namespace)
             .into_iter()
             .map(|row| row as usize)
             .filter(|r| wanted.contains(line(s.text(keys.identifier[*r]))))

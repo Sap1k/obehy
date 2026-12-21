@@ -302,6 +302,28 @@ def test_snapshot_sources_writes_a_reusable_source_snapshot(
     ]
 
 
+def test_snapshot_carries_the_platform_map_next_to_sr70(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    annual = RemoteObject("annual/JR2026.zip", "https://example.test/JR2026.zip", "annual_zip")
+    config, _downloads, _roots = _live_inventory_fixture(
+        tmp_path, monkeypatch, [[annual], [annual]]
+    )
+    tracks = config.geodata_root / "rail" / "czptt-tracks.csv"
+    tracks.write_text("sr70,czptt_track,platform,track,status\n", encoding="utf-8")
+
+    snapshot = national_czptt.snapshot_sources(
+        config, tmp_path / "snapshot", reporting.BuildReporter("off")
+    )
+
+    manifest = json.loads((snapshot / "sources.json").read_text(encoding="utf-8"))
+    assert {item["relative_path"] for item in manifest["auxiliary"]} == {
+        "kadr/catalog.json",
+        "sr70/SR70.csv",
+        "sr70/czptt-tracks.csv",
+    }
+
+
 def test_bridged_snapshot_holds_both_years_as_one_of_the_current_year(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

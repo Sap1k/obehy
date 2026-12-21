@@ -135,6 +135,18 @@ pub struct Platform {
     pub source: String,
 }
 
+/// What a station board shows for a call: its platform, its track, or both where the board has
+/// both columns. One board row sets both together, so a side the row leaves out is cleared.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ShownPlatform {
+    pub platform: Option<String>,
+    pub track: Option<String>,
+    /// The stop the board sends passengers to (`sr70:board` key), when the package has it.
+    pub boarding_point_id: Option<String>,
+    pub assigned_at: Instant,
+    pub source: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CallState {
     pub sequence: i64,
@@ -151,7 +163,7 @@ pub struct CallState {
     pub passed_departure: Option<Instant>,
     /// Railway points that are not passenger stops are tracked but never published.
     pub passenger: bool,
-    pub platform: Option<Platform>,
+    pub platform: Option<ShownPlatform>,
 }
 
 impl CallState {

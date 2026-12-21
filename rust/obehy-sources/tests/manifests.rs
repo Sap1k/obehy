@@ -79,7 +79,7 @@ fn every_shipped_decode_section_compiles() {
         ("pid", "vehicles", Some(4)),
         ("pid", "alerts", None),
         ("sz-mapa", "trains", Some(3)),
-        ("sz-tabule", "board", Some(2)),
+        ("sz-tabule", "board", Some(3)),
         ("dpmd", "vehicles", Some(2)),
         ("arriva-express", "buses", Some(2)),
         ("mpvnet", "idol", Some(5)),

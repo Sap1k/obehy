@@ -53,9 +53,10 @@ and `Kolej` (track) at Poniklá.
   time near reception (SZT-Q5).
 - **Call.** The run's call at the station (`source_key(sr70)`) with that scheduled arrival
   (arrivals table) or departure (departures table).
-- **Value.** It is always the call's shown platform label. Only `Kolej` values also map to a
-  boarding point (`sr70:track`, and from there GTFS-RT `assigned_stop_id`). `Nástupiště` values
-  stay labels (SZT-Q3).
+- **Value.** It is the call's shown platform or track, both on a `Nást./kolej` board (one
+  observation per row). The values map to the static stop keyed `sr70:board`
+  (`<code>:<platform>:<track>`, sectors folded away), and from there GTFS-RT `assigned_stop_id`.
+  A value no static stop has stays a label (SZT-Q3).
 
 ## Capabilities
 
@@ -71,7 +72,7 @@ form; check the server archive before relying on boards for it.
 |---|---|---|
 | SZT-Q1 | the station must be the 6-digit SR70 with check digit; a 5-digit code returns an empty shell (1.4 KB); the check digit is not always Luhn (Poniklá `571500`) | codes come from `source_key(sr70)`, never computed |
 | SZT-Q2 | the last column is `Nástupiště` (platform) at some stations and `Kolej` (track) at others | the header label is decoded per response into `PlatformAssignment.label` |
-| SZT-Q3 | platform numbers do not match the static boarding points, which are CZPTT tracks (Kolín: board `1`–`5`, `1a`; static `100`–`116`); static assignments are not the real ones at larger stations anyway | the value overrides the shown label; with no track-to-platform layout and no per-platform coordinates, platform-numbered values never become stop IDs or GTFS-RT |
+| SZT-Q3 | platform numbers do not match the static boarding points, which are CZPTT tracks (Kolín: board `1`–`5`, `1a`; static `100`–`116`); static assignments are not the real ones at larger stations anyway | the value overrides the shown label. Since GVD 2027 a reviewed map learned from the boards (jrunify-ext-geodata `rail/czptt-tracks.csv`) publishes every shown platform and track as a stop keyed `sr70:board`, so the values become GTFS-RT `assigned_stop_id`; the stops sit at the station's position |
 | SZT-Q4 | a platform is shown only about 60 min ahead; later rows show `-`; `ND` was also seen (meaning unconfirmed) | `-` and `ND` are "not assigned" and never clear an earlier assignment |
 | SZT-Q5 | times are bare `HH:mm` | resolved to the nearest occurrence around reception (`docs/R2_SLICE.md` R13) |
 | SZT-Q6 | a fixed number of rows (about 20 per table), not a fixed time span | demand scheduling reads busy stations more often (`[boards]` policy) |

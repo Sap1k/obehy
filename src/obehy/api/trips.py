@@ -107,6 +107,9 @@ def trip_call(
         alighting=alighting,
         flags=flags,
         platform=row["platform"],
+        live_platform=row["live_platform"],
+        live_sector=row["live_sector"],
+        live_platform_text=row["live_platform_text"],
         scheduled_arrival=row["scheduled_arrival"],
         scheduled_departure=row["scheduled_departure"],
         estimated_arrival=row["estimated_arrival"],
@@ -442,6 +445,7 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
             start = len(calls) - 1 if merged else len(calls)
         if merged:
             last, first = calls[-1].call, own[0]
+            board = last if last.live_platform_text else first
             calls[-1] = calls[-1].model_copy(
                 update={
                     # The stop they meet at is where it goes on as the other line.
@@ -451,6 +455,9 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
                             "scheduled_departure": first.scheduled_departure,
                             "estimated_departure": first.estimated_departure,
                             "platform": last.platform or first.platform,
+                            "live_platform": board.live_platform,
+                            "live_sector": board.live_sector,
+                            "live_platform_text": board.live_platform_text,
                             "passed": first.passed,
                         }
                     ),

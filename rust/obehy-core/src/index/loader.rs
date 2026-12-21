@@ -154,8 +154,13 @@ pub trait Rows {
     /// (sr70 code, location_id) of the locations, ordered.
     fn station_keys(&mut self, location_ids: &[&str]) -> Result<Vec<(String, String)>, RowsError>;
 
-    /// (`sr70:track` key, location_id) of the tracks of the stations `codes`, ordered.
-    fn track_keys(&mut self, codes: &[&str]) -> Result<Vec<(String, String)>, RowsError>;
+    /// (key, location_id) of the boarding points of the stations `codes` keyed in `namespace`
+    /// (`sr70:track`, `sr70:board`: `<code>:…`), ordered.
+    fn point_keys(
+        &mut self,
+        namespace: &str,
+        codes: &[&str],
+    ) -> Result<Vec<(String, String)>, RowsError>;
 
     /// The locations found, in no promised order.
     fn locations(&mut self, location_ids: &[&str]) -> Result<Vec<LocationRow>, RowsError>;
@@ -594,7 +599,8 @@ impl<R: Rows> IndexLoader<R> {
         Ok(())
     }
 
-    /// `sr70` keys of the locations, and the `sr70:track` keys of those stations' tracks.
+    /// `sr70` keys of the locations, and the `sr70:track` and `sr70:board` keys of those
+    /// stations' tracks and board platforms.
     fn load_rail_keys(&mut self, location_ids: &[Id]) -> Result<(), LoadError> {
         if location_ids.is_empty() {
             return Ok(());
@@ -608,9 +614,11 @@ impl<R: Rows> IndexLoader<R> {
             return Ok(());
         }
         let codes: Vec<&str> = codes.iter().map(String::as_str).collect();
-        for (identifier, public_id) in self.rows.track_keys(&codes)? {
-            self.index
-                .add_location_key(&public_id, "sr70:track", &identifier);
+        for namespace in ["sr70:track", crate::platforms::BOARD_KEY] {
+            for (identifier, public_id) in self.rows.point_keys(namespace, &codes)? {
+                self.index
+                    .add_location_key(&public_id, namespace, &identifier);
+            }
         }
         Ok(())
     }

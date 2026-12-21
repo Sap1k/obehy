@@ -455,7 +455,17 @@ def client(
         [
             _call(1, "czptt:location:CZ54000", "actual", "2026-10-07T06:07:00"),
             _call(2, "czptt:location:CZ54001", "actual", "2026-10-07T06:09:00"),
-            _call(3, "czptt:location:CZ54002", "predicted", "2026-10-07T06:19:00"),
+            # The station board shows a platform and a track (sz-tabule, two columns).
+            _call(3, "czptt:location:CZ54002", "predicted", "2026-10-07T06:19:00")
+            | {
+                "platform": {
+                    "platform": "2",
+                    "track": "3J",
+                    "code": "2/3",
+                    "sector": "J",
+                    "boarding_point_id": None,
+                }
+            },
             _call(4, "czptt:location:CZ54003", "predicted", "2026-10-07T06:33:00"),
         ],
         [("czptt:trip:1:1", 0, 2), ("czptt:trip:1:2", 2, 3)],
@@ -699,6 +709,11 @@ def test_a_rail_part_departs_with_the_run_realtime(client: TestClient) -> None:
         ("czptt:trip:1:2", "2026-10-07T06:16:00+02:00", "2026-10-07T06:19:00+02:00", "predicted")
     ]
     assert (board[0]["delay_min"], board[0]["punctuality"]) == (3, "late")
+    assert [board[0][k] for k in ("live_platform", "live_sector", "live_platform_text")] == [
+        "2/3",
+        "J",
+        "2/3J",
+    ]
     # The run from part 1 on: Zákupy, where part 1 ends and part 2 starts, is one call with
     # part 2's departure; every call long passed (the 7th is weeks ago).
     run = _get(client, "/trips/czptt:trip:1:1/2026-10-07", include="run")["run"]
@@ -711,6 +726,24 @@ def test_a_rail_part_departs_with_the_run_realtime(client: TestClient) -> None:
     )
     assert run["calls"][-1]["trip_id"] == "czptt:trip:1:2"
     assert all(c["call"]["passed"] for c in run["calls"]) and run["next"] is None
+    assert [c["call"]["live_platform"] for c in run["calls"]].count("2/3") == 1
+
+
+def test_a_merged_run_call_takes_the_live_platform_of_the_trip_it_goes_on_as(
+    client: TestClient, connection: psycopg.Connection
+) -> None:
+    # Only part 2 has realtime at Zákupy, the stop where part 1 ends.
+    connection.execute(
+        "UPDATE rt.trip_part_current SET last_call = 1 WHERE trip_id = 'czptt:trip:1:1'"
+    )
+    part = _get(client, "/trips/czptt:trip:1:1/2026-10-07")
+    assert part["calls"][-1]["live_platform"] is None
+    run = _get(client, "/trips/czptt:trip:1:1/2026-10-07", include="run")["run"]
+    assert [
+        (c["call"]["live_platform"], c["call"]["live_sector"], c["call"]["live_platform_text"])
+        for c in run["calls"]
+        if c["call"]["location_id"] == "czptt:location:CZ54002"
+    ] == [("2/3", "J", "2/3J")]
 
 
 def test_a_rail_part_shows_the_whole_run_with_the_parts_before_it(client: TestClient) -> None:

@@ -58,7 +58,7 @@ impl Rows for KeysOnly {
     fn station_keys(&mut self, _: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
         Ok(Vec::new())
     }
-    fn track_keys(&mut self, _: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
+    fn point_keys(&mut self, _: &str, _: &[&str]) -> Result<Vec<(String, String)>, RowsError> {
         Ok(Vec::new())
     }
     fn locations(&mut self, _: &[&str]) -> Result<Vec<LocationRow>, RowsError> {

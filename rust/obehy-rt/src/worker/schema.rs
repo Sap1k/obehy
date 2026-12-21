@@ -10,8 +10,8 @@ use tokio_postgres::Client;
 use super::WorkerError;
 
 /// The last migration this worker was written against: version and name.
-pub const SCHEMA_VERSION: i32 = 34;
-pub const SCHEMA_NAME: &str = "trip_link";
+pub const SCHEMA_VERSION: i32 = 35;
+pub const SCHEMA_NAME: &str = "platform_evidence_label";
 
 /// Why `applied` (the recorded migrations, by version) is not the schema this worker knows.
 pub fn verdict(applied: &[(i32, String)]) -> Result<(), String> {

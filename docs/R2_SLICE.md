@@ -124,8 +124,9 @@ a chord path uses the unshaped sigma.
   platform.
 - **Decode.** The stdlib `html.parser`, keyed on the `prijezdy`/`odjezdy` tables, the
   `data-trainnumber` attribute, the scheduled-time cell and the last cell. The last column's
-  header (`Nástupiště` or `Kolej`) gives `label`. Each row is one observation:
-  `TripKey(czptt:train_number)` plus `PlatformAssignment`.
+  header (`Nástupiště`, `Kolej` or both, `Nást./kolej`) gives `label`. Each row is one
+  observation: `TripKey(czptt:train_number)` plus a `PlatformAssignment` per value shown (two on
+  a two-column board, so the platform and track arrive together; decoder version 3).
 - The quirks are in `docs/sources/sz-tabule.md` (SZT-Q1 onwards).
 
 ## 5. Fusion on one run
@@ -174,22 +175,26 @@ The policy default is set from that report.
 - **An origin train without an instance** gets a `forecast` instance from the assignment, so
   trains not yet on the map still get their platform. A row matching no call is reported
   (`platform_unbound`).
-- **Storage.** `CallState.platform = (value, label, boarding_point_id | None, assigned_at,
-  source)`. The newest assignment wins; `-` and empty mean "not yet assigned" and never clear a
-  value.
-- **Display.** The board value is the platform label shown for the call (history and
-  realtime state). It overrides the scheduled boarding point's `public_code`, which at larger
-  stations is a CZPTT track and not the real assignment. The label kind (`platform` or `track`)
-  is kept with it.
-- **Mapping** (`track` labels only). A `Kolej` value is looked up in `sr70:track`. A hit sets
-  `boarding_point_id`; a miss is reported (`platform_unmapped`, per station).
-- **Platform labels are never mapped.** Static boarding points are CZPTT tracks (Kolín has
-  tracks `100`–`116`, while its board shows platforms `1`–`5`). No track-to-platform layout is
-  available, and there are no per-platform coordinates, so a platform-numbered value has no stop
-  to point at. It is a label only, never a stop ID.
-- **GTFS-RT.** Only a mapped track becomes `StopTimeUpdate.stop_time_properties.assigned_stop_id`
-  on the part's call, emitted even when the call has no predicted times. Platform-numbered
-  stations add nothing to GTFS-RT.
+- **Storage.** `CallState.platform = (platform | None, track | None, boarding_point_id | None,
+  assigned_at, source)`: what one board row shows, set together, so a two-column board never
+  flips between its columns. A row that differs replaces it (a side it leaves out is cleared);
+  the same row keeps the first `assigned_at`; its stop is looked up again on every row and
+  release switch. A row showing nothing (`-`, `ND`, empty) is no
+  observation and never clears a value. History keeps one row per column.
+- **Display.** The board's platform and track are what is shown for the call (history and
+  realtime state). They override the scheduled boarding point's `public_code`.
+- **Sectors.** The boards say where along the platform a train stops, as a mark (`3J`) or a range
+  (`2 / B-D`). The timetable never does, so stops have none. The API gives `live_platform` as
+  `public_code` writes it (`2/3`), `live_sector` (`J`; the track's, else the platform's) and
+  `live_platform_text`, the board's own values (`2/3J`).
+- **Mapping.** The static package publishes every platform and track the boards show as a
+  boarding point keyed `sr70:board` = `<code>:<platform>:<track>` (`-` for a side not shown;
+  jrutil-rs CZPTT-R123–R125, from the reviewed map `czptt-tracks.csv`). The row's values,
+  folded as the map's generator folds them (`1J` → `1`, `«10` → `10`, `2 / B-D` → `2`), build the
+  same key; exactly one stop with it sets `boarding_point_id`. A value no stop has stays a label.
+- **GTFS-RT.** A mapped row becomes `StopTimeUpdate.stop_time_properties.assigned_stop_id` on the
+  part's call, emitted even when the call has no predicted times. The index does not carry the
+  scheduled stop, so it is emitted even when equal to it (valid GTFS-RT, no change).
 
 ## 7. Egress and demand polling (generic runtime)
 
@@ -217,7 +222,7 @@ The policy default is set from that report.
 **Demand polling** (`poll = { kind = "demand", query = "station_boards" }`) is the first
 `[[lookup]]`-style channel.
 - Each minute the runtime runs a named SQL query over the active release: stations with at
-  least `boards.min_boarding_points` boarding points and passenger calls due in the next
+  least `boards.min_boarding_points` CZPTT tracks and passenger calls due in the next
   `boards.window_min`.
 - **A station is read:**
   - once when a call enters `boards.early_min`;
@@ -273,7 +278,7 @@ simplified from the RÚIAN region boundary.
 ```text
 history.journey_link        feed, from journey key, to journey key, kind (continues_as |
                             splits_from | joins), service_date, derivation_id; daily partitions
-history.platform_evidence   journey, location_id, visit_n, kind; value, label,
+history.platform_evidence   journey, location_id, visit_n, kind, label, value (key, 0035);
                             boarding_point_id, source, first_seen, last_seen, derivation_id
 history.journey_schedule    + run_key text, tr text (nullable; rail only)
 rt.source_health            + dropped (demand reads over the cap), proxy_benched
@@ -294,7 +299,7 @@ rt.source_health            + dropped (demand reads over the cap), proxy_benched
 | R9 | `cna` is an operational point (SZ-Q7) | The passage is recorded in history and never exported. |
 | R10 | A platform on the board for a train without an instance | A `forecast` instance; GTFS-RT carries `assigned_stop_id` without times. |
 | R11 | The board shows `-` after an assignment | The assignment is kept. |
-| R12 | A `Nástupiště` value (a platform label) | It is the shown label in history and state; nothing goes to GTFS-RT. |
+| R12 | A `Nástupiště` value, or `3 / 6` on a `Nást./kolej` board | Shown in history and state as one platform and track; GTFS-RT carries the `sr70:board` stop when the package has it. |
 | R13 | A board read at 23:50 lists a 00:10 departure; read during the repeated autumn hour | The next service day; the nearest occurrence is used. |
 | R14 | DÚK GPS 3 km from SŽ's last point | Fresh GPS wins if on the path. The conflict is recorded and the SŽ evidence is kept. |
 | R15 | A GPS crossing inside SŽ's minute, then one 3 minutes outside it | Intersected; then SŽ wins and a conflict is logged. |

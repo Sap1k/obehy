@@ -3,7 +3,8 @@
 //!
 //! One poll is one station's board: arrivals and departures. Each row with a platform becomes a
 //! vehicle-less observation keyed by train number, carrying a `PlatformAssignment` for the
-//! request's station. SZT-Q1 (the 6-digit request code loses its check digit), SZT-Q2/Q9 (the
+//! request's station per value it shows (a platform and a track where the board has both,
+//! together, so the call takes them as one). SZT-Q1 (the 6-digit request code loses its check digit), SZT-Q2/Q9 (the
 //! last column's header says platforms, tracks or both), SZT-Q4 (`-` and `ND` are none),
 //! SZT-Q5 (bare `HH:mm` resolved near reception). Only desktop cells are read.
 
@@ -139,7 +140,7 @@ pub fn decode(
             continue;
         };
         for row in &table.rows {
-            for (key, assignment) in row_facts(
+            if let Some(facts) = row_facts(
                 row,
                 table.kind,
                 &station,
@@ -159,7 +160,7 @@ pub fn decode(
                         item,
                     },
                     decoder_version: version,
-                    facts: vec![key, assignment],
+                    facts,
                 });
             }
             item += 1;
@@ -176,7 +177,7 @@ fn row_facts(
     scheduled_column: &str,
     platform_column: &str,
     received_at: Instant,
-) -> Vec<(Fact, Fact)> {
+) -> Option<Vec<Fact>> {
     let desktop: Vec<&Cell> = row.iter().filter(|c| !c.mobile).collect();
     let train = row
         .iter()
@@ -189,11 +190,9 @@ fn row_facts(
         .iter()
         .find(|c| c.column.as_deref() == Some(platform_column))
         .map(|c| c.text.as_str());
-    let (Some(train), Some(scheduled), Some(value)) = (train, scheduled, value) else {
-        return Vec::new();
-    };
+    let (train, scheduled, value) = (train?, scheduled?, value?);
     if !train.bytes().all(|b| b.is_ascii_digit()) {
-        return Vec::new();
+        return None;
     }
     let parts: Vec<&str> = if labels.len() > 1 {
         value.split(" / ").collect()
@@ -201,7 +200,7 @@ fn row_facts(
         vec![value]
     };
     if parts.len() != labels.len() {
-        return Vec::new();
+        return None;
     }
     let shown: Vec<(PlatformLabel, String)> = labels
         .iter()
@@ -210,31 +209,21 @@ fn row_facts(
         .filter(|(_, p)| !matches!(p.as_str(), "" | "-" | "ND"))
         .collect();
     if shown.is_empty() {
-        return Vec::new();
+        return None;
     }
-    let Some(clock) = hhmm(scheduled) else {
-        return Vec::new();
-    };
-    let Some(when) = resolve_clock(clock, received_at) else {
-        return Vec::new();
-    };
+    let when = resolve_clock(hhmm(scheduled)?, received_at)?;
     let key = Fact::TripKey(TripKey {
         namespace: "czptt:train_number".into(),
         key: train.clone(),
     });
-    shown
-        .into_iter()
-        .map(|(label, part)| {
-            (
-                key.clone(),
-                Fact::PlatformAssignment(PlatformAssignment {
-                    station: station.into(),
-                    kind,
-                    scheduled: when,
-                    value: part,
-                    label,
-                }),
-            )
+    let assignments = shown.into_iter().map(|(label, part)| {
+        Fact::PlatformAssignment(PlatformAssignment {
+            station: station.into(),
+            kind,
+            scheduled: when,
+            value: part,
+            label,
         })
-        .collect()
+    });
+    Some(std::iter::once(key).chain(assignments).collect())
 }
