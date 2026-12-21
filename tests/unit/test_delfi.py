@@ -27,6 +27,7 @@ CROSS_BORDER = """
 [[line]]
 agency = "RVD-Busverkehr"
 route = "398"
+operator = "České dráhy, a.s."
 reason = "test"
 
 [[line]]
@@ -168,7 +169,11 @@ def test_the_cross_border_subset_keeps_buses_calling_in_czechia(tmp_path: Path) 
         "de:alt:2",
         "de:wald",
     ]
-    assert [line.split(",")[0] for line in out["agency.txt"]] == ["1", "2"]
+    # RVD under the operator the reviewed line names.
+    assert out["agency.txt"] == [
+        '1,"České dráhy, a.s.",https://www.vvo-online.de,Europe/Berlin',
+        "2,Regionalbus Ostbayern,https://www.bahn.de,Europe/Berlin",
+    ]
 
 
 def test_a_stop_without_a_czech_dhid_is_czech_only_deep_inside(tmp_path: Path) -> None:
@@ -218,6 +223,9 @@ def test_a_reviewed_line_states_its_reason_once(tmp_path: Path) -> None:
     entry = '[[line]]\nagency = "Bus"\nroute = "599"\nreason = "x"\n'
     path.write_text(entry * 2, encoding="utf-8")
     with pytest.raises(PipelineError, match="twice"):
+        delfi.cross_border(path)
+    path.write_text(entry + 'operator = "A"\n' + entry.replace("599", "600"), encoding="utf-8")
+    with pytest.raises(PipelineError, match="different operators"):
         delfi.cross_border(path)
 
 

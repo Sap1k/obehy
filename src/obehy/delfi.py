@@ -71,6 +71,8 @@ class CrossBorder:
 
     # (agency name, route short name)
     lines: frozenset[tuple[str, str]]
+    # Agency name -> the operator to publish it as, where DELFI's name says nothing.
+    operators: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -109,6 +111,7 @@ def cross_border(path: Path) -> CrossBorder:
     with path.open("rb") as stream:
         document = tomllib.load(stream)
     lines: set[tuple[str, str]] = set()
+    operators: dict[str, str | None] = {}
     for entry in document.get("line", []):
         _text(entry.get("reason"), f"{path}: line reason")
         line = (
@@ -118,7 +121,15 @@ def cross_border(path: Path) -> CrossBorder:
         if line in lines:
             raise PipelineError(f"{path}: line {line} is listed twice")
         lines.add(line)
-    return CrossBorder(frozenset(lines))
+        operator = entry.get("operator")
+        if operator is not None:
+            _text(operator, f"{path}: line operator")
+        # The agency is renamed as a whole.
+        if operators.setdefault(line[0], operator) != operator:
+            raise PipelineError(f"{path}: the lines of {line[0]!r} name different operators")
+    return CrossBorder(
+        frozenset(lines), {agency: name for agency, name in operators.items() if name is not None}
+    )
 
 
 def czechia(countries: Path) -> shapely.Geometry:
@@ -292,7 +303,12 @@ def subset(
             archive, member("stop_times.txt"), through_trips, eligible_trips, czech, selection
         )
 
-        def write(destination: Path, trips: set[str], times: list[list[str]]) -> dict[str, int]:
+        def write(
+            destination: Path,
+            trips: set[str],
+            times: list[list[str]],
+            operators: dict[str, str],
+        ) -> dict[str, int]:
             tables: dict[str, _Table] = {}
 
             def keep(name: str, column: str, wanted: set[str]) -> list[list[str]]:
@@ -324,6 +340,9 @@ def subset(
                     for row in rows
                     if row and (agencies is None or index is None or row[index] in agencies)
                 ]
+                name_column = table.header.index("agency_name")
+                for row in table.rows:
+                    row[name_column] = operators.get(row[name_column], row[name_column])
                 tables["agency.txt"] = table
             times_table = _Table(times_header)
             times_table.rows = times
@@ -355,7 +374,7 @@ def subset(
                     f"DELFI GTFS has no trip of the through-run lines {sorted(run_lines)}"
                 )
             counts["through_runs"] = write(
-                through_runs, selection.through_runs, kept["through_runs"]
+                through_runs, selection.through_runs, kept["through_runs"], {}
             )
         if cross_border_feed is not None:
             if not selection.cross_border:
@@ -363,7 +382,10 @@ def subset(
                     "DELFI GTFS has no trip of the reviewed lines calling in Czechia"
                 )
             counts["cross_border"] = write(
-                cross_border_feed, selection.cross_border, kept["cross_border"]
+                cross_border_feed,
+                selection.cross_border,
+                kept["cross_border"],
+                reviewed.operators if reviewed is not None else {},
             )
     return counts
 
