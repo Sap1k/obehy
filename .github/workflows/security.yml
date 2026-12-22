@@ -1,0 +1,124 @@
+name: security
+
+# Known vulnerabilities. In what we depend on (uv.lock, rust/Cargo.lock, web/package-lock.json,
+# development packages included), medium and above with a fix available fails; in the images on the
+# server, high and above. Everything found, fixable or not, is listed in the repository's Security
+# tab. Exceptions: .trivyignore.yaml. An image that turned red because of its distribution's
+# packages is fixed by running `ci` again: every build installs the current ones.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions: {}
+
+env:
+  TRIVY_VERSION: v0.77.0
+  TRIVY_INCLUDE_DEV_DEPS: "true"
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Exceptions have a reason and an expiry date
+        run: /usr/bin/python3 .github/check-trivyignore.py .trivyignore.yaml
+
+      # Trivy leaves development packages out of uv.lock, but reads them here.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.15
+      - run: |
+          mkdir uv-all
+          uv export --locked --all-groups --no-hashes --no-emit-project -q -o uv-all/requirements.txt
+
+      - name: Fixable vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scanners: vuln
+          severity: MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+
+  # Not on pull requests: the Security tab follows main, and forks get no write token.
+  report:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scanners: vuln
+          format: sarif
+          output: trivy.sarif
+          trivyignores: .trivyignore.yaml
+
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+
+  # What runs on the server now: `latest` of our images, and the others compose.yaml names.
+  server-images:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          images=$(sed -nE 's/^ *image: ([^ ]+).*/\1/p' deploy/compose.yaml |
+            sed 's/\${OBEHY_TAG:-latest}/latest/' | sort -u | jq -Rnc '[inputs]')
+          echo "images=$images" | tee -a "$GITHUB_OUTPUT"
+
+  server-image:
+    needs: server-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.server-images.outputs.images) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ matrix.image }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          # PostgreSQL's image switches user with gosu once at start. It is built with an old Go,
+          # whose library's findings (TLS, HTTP, archives) are in code gosu never runs.
+          skip-files: usr/local/bin/gosu
+          exit-code: "1"

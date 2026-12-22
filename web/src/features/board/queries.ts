@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { api, unwrap, type Alert, type Departure, type Stop } from "../../api/client";
+import { api, type Alert, type Departure, type Stop } from "../../api/client";
 
 /** Boards and trips poll this often while the page is visible. */
 export const POLL_MS = 15_000;
@@ -7,13 +7,7 @@ export const POLL_MS = 15_000;
 export function useStopPlace(stopId: string | undefined) {
   return useQuery({
     queryKey: ["stop-place", stopId],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/stop-places/{location_id}", {
-          params: { path: { location_id: stopId! } },
-          signal,
-        }),
-      ),
+    queryFn: ({ signal }) => api.stopPlace(stopId!, undefined, { signal }),
     enabled: Boolean(stopId),
     staleTime: 60 * 60_000,
   });
@@ -51,14 +45,10 @@ export interface BoardScope {
 
 /** One answer: the API looks far enough ahead to fill the page. */
 export async function fetchBoard(scope: BoardScope, signal: AbortSignal): Promise<Board> {
-  const params = {
-    path: { location_id: scope.only ?? scope.stopId },
-    query: { from: scope.from, limit: scope.limit, group: scope.only === undefined },
-  };
+  const stopId = scope.only ?? scope.stopId;
+  const params = { from: scope.from, limit: scope.limit, group: scope.only === undefined };
   if (scope.arrivals) {
-    const a = unwrap(
-      await api.GET("/api/v1/stop-places/{location_id}/arrivals", { params, signal }),
-    );
+    const a = await api.arrivals(stopId, params, { signal });
     return {
       generatedAt: a.generated_at,
       stop: a.stop,
@@ -71,9 +61,7 @@ export async function fetchBoard(scope: BoardScope, signal: AbortSignal): Promis
       stopAlerts: a.alerts.filter((x) => a.stop_alerts.includes(x.alert_id)),
     };
   }
-  const d = unwrap(
-    await api.GET("/api/v1/stop-places/{location_id}/departures", { params, signal }),
-  );
+  const d = await api.departures(stopId, params, { signal });
   return {
     generatedAt: d.generated_at,
     stop: d.stop,

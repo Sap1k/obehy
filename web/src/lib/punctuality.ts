@@ -7,7 +7,7 @@ import type { Schemas } from "../api/client";
 export type CallStatus =
   "scheduled" | "predicted" | "actual" | "inferred" | "no_realtime" | "cancelled";
 
-export type Punctuality = Schemas["Departure"]["punctuality"];
+export type Punctuality = Schemas.Departure["punctuality"];
 
 export type Tone = "early" | "onTime" | "late" | "veryLate" | "cancelled" | "unknown";
 

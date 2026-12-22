@@ -44,7 +44,7 @@ tokio-postgres = "0.7.18"
 # R2, the connectors: GTFS-RT alerts (obehy-sources); the archive's zstd objects and gzip
 # compare streams (obehy-rt).
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
-zstd = "0.13"
+zstd = "0.14"
 flate2 = "1.1"
 # R8, the I/O shell (obehy-rt only): HTTP/1.1 with rustls and no automatic decompression (the
 # runtime decodes gzip itself), the archive's sha256 names.

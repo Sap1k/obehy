@@ -3,13 +3,13 @@ name = "obehy"
 version = "0.1.0"
 description = "Czech public-transport static feed builds and publication"
 readme = "README.md"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.14,<3.15"
 dependencies = [
   "fastapi>=0.149,<1",
   "gtfs-realtime-bindings>=3.0.0",
   "psycopg[binary,pool]>=3.3,<4",
-  "pyarrow>=25,<26",
-  "rich>=14,<15",
+  "pyarrow>=26,<27",
+  "rich>=15,<16",
   "shapely>=2.1,<3",
   "uvicorn[standard]>=0.54,<1",
 ]
@@ -24,14 +24,19 @@ dev = [
   "import-linter>=2.15",
   "pyarrow-stubs>=20,<21",
   "pyright>=1.1.403,<2",
-  "pytest>=8.4,<9",
-  "pytest-cov>=6.2,<7",
+  "pytest>=9.1,<10",
+  "pytest-cov>=7,<8",
   "ruff>=0.12,<1",
 ]
 
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+# Supply-chain guard: only versions public for a week, indirect ones included. A security fix
+# needed sooner goes in by name: exclude-newer-package = { name = "0 days" }.
+[tool.uv]
+exclude-newer = "7 days"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/obehy"]
@@ -49,14 +54,14 @@ testpaths = ["tests"]
 markers = ["postgres: needs OBEHY_TEST_DATABASE_URL (skipped without it)"]
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py314"
 line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "DTZ"]
 
 [tool.pyright]
-pythonVersion = "3.13"
+pythonVersion = "3.14"
 typeCheckingMode = "strict"
 include = ["src", "tests"]
 exclude = ["converters"]

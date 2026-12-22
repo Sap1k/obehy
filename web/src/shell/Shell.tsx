@@ -23,7 +23,7 @@ import { setPanelsRight } from "../features/map/store";
 import { DukfinderWelcome } from "../features/welcome/DukfinderWelcome";
 import { Search } from "../features/search/Search";
 import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "../api/client";
+import { api } from "../api/client";
 import { freshnessOf, useStatusQueriesFailing } from "../lib/freshness";
 import { useNow } from "../lib/hooks";
 import { usePhone } from "../lib/layout";
@@ -146,7 +146,7 @@ function MoreSheet() {
 function useFreshness() {
   const status = useQuery({
     queryKey: ["status"],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/status", { signal })),
+    queryFn: ({ signal }) => api.status({ signal }),
     refetchInterval: 30_000,
     staleTime: 20_000,
   });

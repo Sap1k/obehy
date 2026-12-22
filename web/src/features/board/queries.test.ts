@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, type Departure } from "../../api/client";
+import type { Departure } from "../../api/client";
 import { boardRowKey, fetchBoard } from "./queries";
 
 const stop = {
@@ -15,27 +15,23 @@ const stop = {
 };
 
 function answer(rows: number, next: string | null) {
-  const departures = Array.from({ length: rows }, (_, i) => ({ trip_id: `t${i}` }));
   return {
-    data: {
-      release_id: "run",
-      generated_at: "2026-10-22T12:00:00+02:00",
-      stop,
-      stops: [stop],
-      since: "2026-10-22T10:30:00+02:00",
-      until: "2026-10-22T13:30:00+02:00",
-      departures,
-      next,
-      alerts: [{ alert_id: "stop" }, { alert_id: "line" }],
-      stop_alerts: ["stop"],
-    },
-    response: new Response(null, { status: 200 }),
+    release_id: "run",
+    generated_at: "2026-10-22T12:00:00+02:00",
+    stop,
+    stops: [stop],
+    since: "2026-10-22T10:30:00+02:00",
+    until: "2026-10-22T13:30:00+02:00",
+    departures: Array.from({ length: rows }, (_, i) => ({ trip_id: `t${i}` })),
+    next,
+    alerts: [{ alert_id: "stop" }, { alert_id: "line" }],
+    stop_alerts: ["stop"],
   };
 }
 
 /** The API, answering one page. */
 function serve(page: ReturnType<typeof answer>) {
-  return vi.spyOn(api, "GET").mockImplementation((() => Promise.resolve(page)) as never);
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(page));
 }
 
 const scope = {
@@ -61,14 +57,13 @@ describe("fetchBoard", () => {
 
   it("asks for the stop's group, or for the one stop of it chosen", async () => {
     const get = serve(answer(40, "cursor"));
-    const asked = () =>
-      get.mock.lastCall?.[1] as unknown as { params: { path: unknown; query: unknown } };
+    const asked = () => new URL(get.mock.lastCall?.[0] as string, "http://x");
     await fetchBoard(scope, new AbortController().signal);
-    expect(asked().params.path).toEqual({ location_id: "jdf:stop:1" });
-    expect(asked().params.query).toMatchObject({ group: true });
+    expect(asked().pathname).toBe("/api/v1/stop-places/jdf%3Astop%3A1/departures");
+    expect(asked().searchParams.get("group")).toBe("true");
     await fetchBoard({ ...scope, only: "czptt:location:1" }, new AbortController().signal);
-    expect(asked().params.path).toEqual({ location_id: "czptt:location:1" });
-    expect(asked().params.query).toMatchObject({ group: false });
+    expect(asked().pathname).toBe("/api/v1/stop-places/czptt%3Alocation%3A1/departures");
+    expect(asked().searchParams.get("group")).toBe("false");
   });
 });
 

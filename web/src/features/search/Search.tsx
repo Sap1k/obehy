@@ -4,7 +4,7 @@ import { IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { api, unwrap, type Stop, type Vehicle } from "../../api/client";
+import { api, type Stop, type Vehicle } from "../../api/client";
 import { LineBadge, lineLabel } from "../../components/LineBadge";
 import { ModeIcons } from "../../components/ModeIcon";
 import { distanceText, metresBetween, roughly, useKnownPosition } from "../../lib/position";
@@ -41,22 +41,13 @@ export function Search({
   const vehiclesOn = /[\p{L}\p{N}]/u.test(q);
   const stopResults = useQuery({
     queryKey: ["stops", q, near],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/stops", { params: { query: { q, near, limit: STOPS } }, signal }),
-      ),
+    queryFn: ({ signal }) => api.stops({ q, near, limit: STOPS }, { signal }),
     enabled: stopsOn,
     staleTime: 5 * 60_000,
   });
   const vehicleResults = useQuery({
     queryKey: ["vehicle-search", q, near],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/vehicles", {
-          params: { query: { q, near, limit: VEHICLES } },
-          signal,
-        }),
-      ),
+    queryFn: ({ signal }) => api.vehicles({ q, near, limit: VEHICLES }, { signal }),
     enabled: vehiclesOn,
     staleTime: 10_000,
   });

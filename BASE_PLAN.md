@@ -146,7 +146,7 @@ realtime process are enough for one machine. Revisit only when measurements show
 
 ## Static build (GitHub Actions)
 
-- **Python 3.13** — `obehy build`: source acquisition, GVD resolution, OSM snapshot, the build
+- **Python 3.14** — `obehy build`: source acquisition, GVD resolution, OSM snapshot, the build
   specification, validation and publication.
 - **Rust and jrutil-rs** — national conversion, overlays, identity, the filtered feed, GTFS and
   serving packages.
@@ -154,7 +154,7 @@ realtime process are enough for one machine. Revisit only when measurements show
 
 ## Application server
 
-- **Python 3.13** — the API, release loading, migrations, `obehy jobs` and the diagnostics
+- **Python 3.14** — the API, release loading, migrations, `obehy jobs` and the diagnostics
   over the worker's output.
 - **Rust** (stable) — the realtime worker `obehy-rt`: tokio, tokio-postgres (binary COPY),
   reqwest with rustls, prost for GTFS-RT; the core and the decoders synchronous and free of I/O.

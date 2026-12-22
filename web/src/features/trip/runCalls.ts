@@ -6,7 +6,7 @@ import type { Schemas, Trip, TripCall } from "../../api/client";
 // the rider opened the trip at, and which time a call shows.
 
 /** A call of the whole run: the parts before the trip, its own calls, the parts after it. */
-export type RunCall = Schemas["RunCall"];
+export type RunCall = Schemas.RunCall;
 
 /** The run's calls: the API's, else (no run asked) the trip's own. */
 export function runCalls(trip: Trip): RunCall[] {

@@ -170,7 +170,7 @@ def czech_stops(
     def coordinate(row: list[str], name: str) -> float:
         try:
             return float(row[column[name]])
-        except (KeyError, IndexError, ValueError):
+        except KeyError, IndexError, ValueError:
             return math.nan
 
     lat = np.array([coordinate(stops[stop], "stop_lat") for stop in ids])

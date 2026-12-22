@@ -1,8 +1,9 @@
 # Development and test PostgreSQL with PostGIS for the release mirror.
-# Put POSTGRES_PASSWORD=... in .env next to this file (gitignored).
+# Put POSTGRES_PASSWORD=... in .env next to this file (gitignored). A volume from PostgreSQL 17 is
+# upgraded by deploy/upgrade-postgres-18.sh; 18 refuses to start on it before that.
 services:
   db:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:18-3.7@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a
     restart: unless-stopped
     environment:
       POSTGRES_DB: obehy_test
@@ -18,6 +19,6 @@ services:
       timeout: 3s
       retries: 30
     volumes:
-      - obehy-pgdata:/var/lib/postgresql/data
+      - obehy-pgdata:/var/lib/postgresql
 volumes:
   obehy-pgdata: null

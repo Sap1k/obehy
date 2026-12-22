@@ -1,5 +1,6 @@
-import { MapboxOverlay } from "@deck.gl/mapbox";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import * as maplibregl from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { atlasWith, puckKey, resetAtlas } from "./badges";
 import {
   afterGesture,
@@ -27,6 +28,9 @@ import { PUCK_ZOOM, vehicleLayers } from "./VehicleLayers";
 // its style (`getSource` and the like throw until it is back) and cannot bring back deck.gl's
 // layer, so while the context is lost the controller only takes the input, and once it is back
 // (or the page shows again without it) it asks to be rebuilt.
+
+// Vite bundles MapLibre's worker as a file of its own.
+maplibregl.setWorkerUrl(workerUrl);
 
 const VIEW_KEY = "obehy.map.view";
 const DEFAULT_VIEW = { lng: 15.45, lat: 49.8, zoom: 6.6 };
@@ -118,7 +122,7 @@ const zoomBand = (z: number) => (z >= PUCK_ZOOM ? 2 : z >= 9 ? 1 : 0);
 
 export class MapController {
   private readonly map: maplibregl.Map;
-  private readonly overlay: MapboxOverlay;
+  private readonly overlay: MapLibreOverlay;
   private readonly resize: ResizeObserver;
   private input: MapInput;
   private dark: boolean;
@@ -180,11 +184,9 @@ export class MapController {
       fitBoundsOptions: { maxZoom: 15 },
     });
     locate.on("trackuserlocationstart", () => handlers.locateStart());
-    locate.on("geolocate", (e: GeolocationPosition) =>
-      handlers.locate(e.coords.latitude, e.coords.longitude),
-    );
+    locate.on("geolocate", (e) => handlers.locate(e.coords.latitude, e.coords.longitude));
     map.addControl(locate, "top-right");
-    this.overlay = new MapboxOverlay({
+    this.overlay = new MapLibreOverlay({
       interleaved: true,
       layers: [],
       pickingRadius: 6,
@@ -203,8 +205,8 @@ export class MapController {
 
     // A new style (the colour scheme) starts with an empty trip and no arrow.
     map.on("style.load", () => this.drawTrip());
-    map.on("styleimagemissing", (e: { id: string }) => {
-      if (e.id === TRIP_ARROW) map.addImage(TRIP_ARROW, arrowImage(), { pixelRatio: 2 });
+    map.setMissingStyleImageResolver((id) => {
+      if (id === TRIP_ARROW) map.addImage(TRIP_ARROW, arrowImage(), { pixelRatio: 2 });
     });
     map.on("load", this.onMoveEnd);
     map.on("moveend", this.onMoveEnd);

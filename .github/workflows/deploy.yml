@@ -1,0 +1,61 @@
+name: deploy
+
+# Moves `latest` to a commit's images; Watchtower on the server (deploy/compose.yaml) picks it up
+# within five minutes. Images whose content did not change stay where they are. A commit with new
+# migrations waits for approval in the production-migrations environment.
+#
+# By hand: a rollback to an earlier commit of main. The next push to main goes forward again.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of the commit of main to go to
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  COMMIT: ${{ inputs.commit || github.sha }}
+  ROLLBACK: ${{ inputs.commit && 'true' || 'false' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      move: ${{ steps.plan.outputs.move }}
+      environment: ${{ steps.plan.outputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: plan
+        run: scripts/promote-images.sh plan "$COMMIT"
+
+  promote:
+    needs: plan
+    if: needs.plan.outputs.move == 'true'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.plan.outputs.environment }}
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Decides again: another deploy may have finished while this one waited.
+      - env:
+          MIGRATIONS_APPROVED: ${{ needs.plan.outputs.environment == 'production-migrations' }}
+        run: scripts/promote-images.sh apply "$COMMIT"

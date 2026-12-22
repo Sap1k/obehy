@@ -421,7 +421,7 @@ def filter_railway_locations(
                     f"source key={source_key[:24]}"
                 )
                 return destination
-        except (json.JSONDecodeError, OSError, TypeError, ValueError):
+        except json.JSONDecodeError, OSError, TypeError, ValueError:
             pass
 
     runtime = _discover_osmium()
@@ -542,7 +542,7 @@ def _filter_jdf_osm(
                     f"source key={source_key[:24]}"
                 )
                 return destination
-        except (json.JSONDecodeError, OSError, TypeError, ValueError):
+        except json.JSONDecodeError, OSError, TypeError, ValueError:
             pass
 
     runtime = _discover_osmium()
@@ -823,7 +823,7 @@ def build_snapshot(
                 dict[str, Any],
                 json.loads(manifest_path.read_text(encoding="utf-8")),
             )
-        except (json.JSONDecodeError, OSError):
+        except json.JSONDecodeError, OSError:
             existing_manifest = None
         if (
             existing_manifest is not None

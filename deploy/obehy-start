@@ -1,0 +1,6 @@
+#!/bin/sh
+# Applies new migrations, then becomes the given command. Several containers may start at once:
+# `obehy db migrate` takes a lock. When it fails, the container stops and Docker starts it again.
+set -eu
+obehy db migrate
+exec "$@"

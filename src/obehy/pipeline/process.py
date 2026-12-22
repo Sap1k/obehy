@@ -168,7 +168,7 @@ def run_command(
                         dict[str, object],
                         json.loads(clean[len(_JRUTIL_PROGRESS_PREFIX) :]),
                     )
-                except (json.JSONDecodeError, TypeError):
+                except json.JSONDecodeError, TypeError:
                     event = {}
                 event_name = event.get("event")
                 event_stage = event.get("stage")

@@ -1,0 +1,94 @@
+# Monthly updates, merged by hand. The cooldown matches the 7-day rule in pyproject.toml,
+# rust/.cargo/config.toml and web/.npmrc; security updates ignore it.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      uv:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      cargo:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      npm:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript up to 6.0, deck.gl luma.gl 9.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+      - dependency-name: "@luma.gl/*"
+        update-types: [version-update:semver-major]
+      # Node's major is ours to choose (.nvmrc).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker
+    directories: [/, /web]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      docker:
+        update-types: [minor, patch]
+    ignore:
+      # Python's and Node's versions are ours to choose.
+      - dependency-name: "*uv"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: "*node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      docker-compose:
+        update-types: [minor, patch]
+    ignore:
+      # A new PostgreSQL major needs pg_upgrade.
+      - dependency-name: "*postgis/postgis"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        update-types: [minor, patch]

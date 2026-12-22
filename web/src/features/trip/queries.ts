@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, api, unwrap, type Trip } from "../../api/client";
+import { ApiError, api, type Trip } from "../../api/client";
 import { POLL_MS } from "../board/queries";
 
 // One query per trip, polled, shared by everything that shows it (a board's trip panel, the
@@ -7,20 +7,13 @@ import { POLL_MS } from "../board/queries";
 // it does not change while the trip runs, and it is large.
 
 function fetchTrip(tripId: string, date: string, shape: boolean, signal: AbortSignal) {
-  return api.GET("/api/v1/trips/{trip_id}/{service_date}", {
-    params: {
-      path: { trip_id: tripId, service_date: date },
-      query: { include: shape ? "shape" : "run" },
-    },
-    signal,
-  });
+  return api.trip(tripId, date, { include: shape ? "shape" : "run" }, { signal });
 }
 
 function tripQuery(tripId: string, date: string) {
   return {
     queryKey: ["trip", tripId, date],
-    queryFn: async ({ signal }: { signal: AbortSignal }) =>
-      unwrap(await fetchTrip(tripId, date, false, signal)),
+    queryFn: ({ signal }: { signal: AbortSignal }) => fetchTrip(tripId, date, false, signal),
     refetchInterval: POLL_MS,
     meta: { status: true },
   };
@@ -49,7 +42,7 @@ export function useTrip(
 export function useTripShape(tripId: string | undefined, date: string | undefined) {
   return useQuery({
     queryKey: ["trip-shape", tripId, date],
-    queryFn: async ({ signal }) => unwrap(await fetchTrip(tripId!, date!, true, signal)),
+    queryFn: ({ signal }) => fetchTrip(tripId!, date!, true, signal),
     select: (trip: Trip) => pathsOf(trip.shape),
     enabled: Boolean(tripId && date),
     staleTime: Infinity,
@@ -76,16 +69,8 @@ export function useComposition(trip: Trip | undefined, from: string | undefined)
   const key = ["composition", trip?.trip_id, trip?.service_date, from ?? null];
   const query = useQuery({
     queryKey: key,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/trips/{trip_id}/{service_date}/composition", {
-          params: {
-            path: { trip_id: trip!.trip_id, service_date: trip!.service_date },
-            query: from ? { from } : {},
-          },
-          signal,
-        }),
-      ),
+    queryFn: ({ signal }) =>
+      api.composition(trip!.trip_id, trip!.service_date, from ? { from } : {}, { signal }),
     enabled,
     staleTime: 10 * 60_000,
     // Pending, or an older answer while a newer one is asked: polled at the API's pace until
@@ -117,17 +102,9 @@ export interface HistorySegmentQuery {
 export function useTripHistory(tripId: string, enabled: boolean, segment: HistorySegmentQuery) {
   return useQuery({
     queryKey: ["trip-history", tripId, segment.from ?? null, segment.to ?? null],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/trips/{trip_id}/history", {
-          // Every day history keeps: the API's default.
-          params: {
-            path: { trip_id: tripId },
-            query: { from: segment.from, to: segment.to, include: "calls" },
-          },
-          signal,
-        }),
-      ),
+    queryFn: ({ signal }) =>
+      // Every day history keeps: the API's default.
+      api.tripHistory(tripId, { from: segment.from, to: segment.to, include: "calls" }, { signal }),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: 10 * 60_000,

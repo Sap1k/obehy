@@ -1,16 +1,27 @@
 name: ci
 
+# Every push to main that passes everything here goes live by itself (deploy.yml).
+
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  python:
     runs-on: ubuntu-latest
     services:
       postgres:
         # Google's Docker Hub mirror: runners share IPs, so Docker Hub rate-limits and times out.
-        image: mirror.gcr.io/postgis/postgis:17-3.5
+        image: mirror.gcr.io/postgis/postgis:18-3.7@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a
         env:
           POSTGRES_DB: obehy_test
           POSTGRES_USER: obehy
@@ -25,42 +36,37 @@ jobs:
     env:
       OBEHY_TEST_DATABASE_URL: postgresql://obehy:obehy-ci@localhost:5432/obehy_test
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          submodules: false
-      - uses: astral-sh/setup-uv@v10.4.0  # no floating major tags since v8
-        with:
-          python-version: "3.13"
+          version: 0.13.15
           enable-cache: true
       - run: uv sync --locked
       - run: uv run pytest
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pyright
-      # The frontend's types come from this document: it must match the API.
+      # The frontend's client comes from this document: it must match the API.
       - run: uv run obehy api openapi --out web/openapi.json && git diff --exit-code web/openapi.json
 
-  # The realtime worker in Rust (rust/, docs/RUST_PORT.md), on Linux as the worker image runs
-  # it (Dockerfile, target `worker`): lints, tests and the release binary.
+  # The realtime worker (rust/, docs/RUST_PORT.md), on Linux as the worker image runs it.
   rust:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
         with:
-          submodules: false
-      - uses: dtolnay/rust-toolchain@stable
-        with:
+          toolchain: stable
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: rust
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
-      - run: cargo build --release --locked -p obehy-rt
 
   web:
     runs-on: ubuntu-latest
@@ -68,105 +74,103 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: false
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm run gen:api && git diff --exit-code src/api/schema.d.ts
+      - run: npm run gen:api && git diff --exit-code src/api/generated.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - run: npm run build
 
-  # The server image, the worker image (Dockerfile targets `server` and `worker`,
-  # deploy/compose.yaml) and the web image (web/Dockerfile: nginx with the app), published for
-  # every green main.
-  image:
-    needs: [test, rust, web]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      security-events: write
+
+  # The images deploy/compose.yaml runs: built, tried, scanned, and only then pushed, as
+  # sha-<commit>. `latest`, which the server follows, is moved by deploy.yml.
+  images:
+    needs: [python, rust, web, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    strategy:
+      matrix:
+        # `inputs` is what the image is made of: a commit that changes none of it does not
+        # restart the service. Keep it in step with the Dockerfiles' COPY lines.
+        include:
+          - target: server
+            package: obehy
+            dockerfile: Dockerfile
+            inputs: >-
+              Dockerfile .dockerignore pyproject.toml uv.lock src deploy/obehy-*
+          - target: worker
+            package: obehy-worker
+            dockerfile: Dockerfile
+            inputs: >-
+              Dockerfile .dockerignore rust :!rust/*/tests :!rust/docs :!rust/README.md
+              src/obehy/data/realtime src/obehy/data/vehicles/attributes.toml
+          - target: web
+            package: obehy-web
+            dockerfile: web/Dockerfile
+            inputs: >-
+              web deploy/nginx.conf
+    env:
+      IMAGE: ghcr.io/sap1k/${{ matrix.package }}:sha-${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: false
-      # Nothing here pulls from Docker Hub: the server's base image is on GHCR; the worker's
-      # (rust, debian) and BuildKit come from Google's Docker Hub mirror.
-      - uses: docker/setup-buildx-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Nothing here pulls from Docker Hub: GHCR, and Google's mirror of Docker Hub.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-      - uses: docker/login-action@v4
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          build-args: VITE_COMMIT=${{ github.sha }}
+          # The final stage installs the distribution's security updates: never from the cache.
+          no-cache-filters: ${{ matrix.target }}
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+          load: true
+          tags: built
+      - name: Label
+        env:
+          INPUTS: ${{ matrix.inputs }}
+        run: scripts/label-image.sh built "$IMAGE" "$GITHUB_SHA" "$INPUTS"
+      - name: Smoke test
+        run: scripts/smoke-image.sh ${{ matrix.target }} "$IMAGE"
+      - name: Fixable vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=sha,format=long
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: server
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - id: worker-meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}-worker
-          tags: |
-            type=sha,format=long
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: worker
-          push: true
-          tags: ${{ steps.worker-meta.outputs.tags }}
-          labels: ${{ steps.worker-meta.outputs.labels }}
-          cache-from: type=gha,scope=worker
-          cache-to: type=gha,mode=max,scope=worker
-      - id: web-meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}-web
-          tags: |
-            type=sha,format=long
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: web
-          build-args: VITE_COMMIT=${{ github.sha }}
-          push: true
-          tags: ${{ steps.web-meta.outputs.tags }}
-          labels: ${{ steps.web-meta.outputs.labels }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
-      - name: Smoke test
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
-          docker run --rm "$image" release fetch --help
-          docker run --rm --entrypoint sh "$image" -c 'date && ls -la /app/data /app/deploy'
-          # The worker finds its manifests, policy and SQL under /app as in the repository.
-          worker="ghcr.io/${GITHUB_REPOSITORY,,}-worker:sha-$GITHUB_SHA"
-          docker run --rm "$worker" worker --help
-          docker run --rm --entrypoint sh "$worker" \
-            -c 'date && ls /app/src/obehy/data/realtime/sources/duk.toml /app/data/rt-raw'
-          # With a volume at /srv, as deploy/compose.yaml mounts the data there.
-          web="ghcr.io/${GITHUB_REPOSITORY,,}-web:sha-$GITHUB_SHA"
-          docker run --rm -v "$RUNNER_TEMP:/srv:ro" --entrypoint sh "$web" \
-            -c 'test -f /usr/share/nginx/obehy/index.html && nginx -v'
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: docker push "$IMAGE"
+
+  deploy:
+    needs: images
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: write

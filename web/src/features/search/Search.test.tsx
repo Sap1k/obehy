@@ -34,11 +34,12 @@ const tram = (id: string, headsign: string, fleet: string): Vehicle => ({
   sources: ["pid"],
 });
 
-const get = vi.fn();
-vi.mock("../../api/client", async (original) => ({
-  ...(await original<typeof import("../../api/client")>()),
-  api: { GET: (...args: unknown[]) => get(...args) },
-}));
+/** The API: what it answers for a path. */
+const get = vi.fn<(path: string) => unknown>();
+vi.stubGlobal("fetch", async (url: string) => {
+  const data = get(url.split("?")[0]!);
+  return Response.json(data ?? null, { status: data ? 200 : 500 });
+});
 
 function renderSearch() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -52,8 +53,6 @@ function renderSearch() {
   return screen.getByRole("textbox", { name: "Hledat zastávku nebo vozidlo" });
 }
 
-const answer = (data: unknown) => ({ data, response: new Response(null, { status: 200 }) });
-
 describe("Search", () => {
   beforeEach(() => {
     get.mockReset();
@@ -62,13 +61,9 @@ describe("Search", () => {
 
   it("finds vehicles by a line of one character, and opens the one picked", async () => {
     get.mockImplementation((path: string) =>
-      Promise.resolve(
-        answer(
-          path === "/api/v1/vehicles"
-            ? { vehicles: [tram("pid:0:8151", "Sídliště Spořilov", "8151")] }
-            : { stops: [] },
-        ),
-      ),
+      path === "/api/v1/vehicles"
+        ? { vehicles: [tram("pid:0:8151", "Sídliště Spořilov", "8151")] }
+        : { stops: [] },
     );
     const input = renderSearch();
     fireEvent.change(input, { target: { value: "9" } });
@@ -76,8 +71,8 @@ describe("Search", () => {
     expect(screen.getByText("Vozidla")).toBeInTheDocument();
     expect(screen.getByText("č. 8151")).toBeInTheDocument();
     // One character is no stop search (the API's shortest is two).
-    expect(get).toHaveBeenCalledWith("/api/v1/vehicles", expect.anything());
-    expect(get).not.toHaveBeenCalledWith("/api/v1/stops", expect.anything());
+    expect(get).toHaveBeenCalledWith("/api/v1/vehicles");
+    expect(get).not.toHaveBeenCalledWith("/api/v1/stops");
     fireEvent.click(option);
     expect(navigate).toHaveBeenCalledWith({
       to: "/vozidlo/$vehicleId",
@@ -87,15 +82,11 @@ describe("Search", () => {
 
   it("lists stops first for a name, vehicles first for a number", async () => {
     get.mockImplementation((path: string) =>
-      Promise.resolve(
-        answer(
-          path === "/api/v1/vehicles"
-            ? { vehicles: [tram("pid:0:1", "Bílá Hora", "1")] }
-            : {
-                stops: [{ location_id: "s1", name: "Bílá Hora", municipality: "Praha" }],
-              },
-        ),
-      ),
+      path === "/api/v1/vehicles"
+        ? { vehicles: [tram("pid:0:1", "Bílá Hora", "1")] }
+        : {
+            stops: [{ location_id: "s1", name: "Bílá Hora", municipality: "Praha" }],
+          },
     );
     const input = renderSearch();
     fireEvent.change(input, { target: { value: "bílá hora" } });
@@ -108,10 +99,7 @@ describe("Search", () => {
   });
 
   it("says the search failed when the only search that runs fails", async () => {
-    get.mockResolvedValue({
-      error: { title: "Bad" },
-      response: new Response(null, { status: 422 }),
-    });
+    get.mockReturnValue(undefined);
     const input = renderSearch();
     fireEvent.change(input, { target: { value: "9" } });
     expect(await screen.findByText("Hledání se nepodařilo")).toBeInTheDocument();

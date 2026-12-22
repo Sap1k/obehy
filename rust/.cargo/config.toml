@@ -1,0 +1,3 @@
+# Supply-chain guard: only versions public for a week, indirect ones included.
+[registry]
+global-min-publish-age = "7 days"

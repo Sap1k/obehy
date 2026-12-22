@@ -313,6 +313,14 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-22** — Dependencies brought up to date, and a green push to main now goes live by
+  itself (README, "Updates" and "Dependencies"). Python 3.14, Node 26, TypeScript 6, MapLibre
+  GL 6; orval generates the web app's API client. CI builds, tries and scans the three images,
+  pushes them, and `scripts/promote-images.sh` moves `latest`, which Watchtower follows;
+  migrations wait for approval and run when the Python services start. Trivy fails CI on a known
+  vulnerability with a fix; no version younger than 7 days goes in, security fixes aside.
+  PostgreSQL 18 with PostGIS 3.7 is ready: `deploy/upgrade-postgres-18.sh` upgrades in place.
+  Remaining: its rehearsal, the first CI run, then the development database and the server.
 - **2026-12-20** — The worker follows in-seat runs on every mode (`docs/TRIP_LINKS.md`). Runs
   are now built from trip links: `static.trip_link`, which is derived on load and in migration
   0034. A link is an in-seat transfer or a later part of a train path. The API's chain and the

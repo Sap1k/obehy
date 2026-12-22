@@ -66,16 +66,16 @@ jobs:
             gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/build-$run_id" -f sha="$GITHUB_SHA" \
               --silent
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: obehy
           submodules: false
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Sap1k/jrutil-rs
           ref: ${{ inputs.jrutil_rs_ref || 'main' }}
           path: jrutil-rs
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Sap1k/jrunify-ext-geodata
           ref: ${{ inputs.geodata_ref || 'main' }}
@@ -115,14 +115,16 @@ jobs:
           osmium --version
 
       # `obehy build` builds the compiler (cargo build --release --locked -p jrutil).
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: jrutil-rs -> target
 
-      - uses: astral-sh/setup-uv@v10.4.0  # no floating major tags since v8
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.13"
+          version: 0.13.15
           enable-cache: true
           cache-dependency-glob: obehy/uv.lock
       - name: Install Oběhy
@@ -150,12 +152,12 @@ jobs:
       # The merged regional snapshot and its derived extracts, refreshed once a month.
       - name: Restore OSM snapshot
         id: osm
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/osm
           key: osm-v1-${{ env.OSM_MONTH }}
       - name: Restore routing cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/cache/routing
           key: routing-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -163,7 +165,7 @@ jobs:
       # CZPTT objects are published once and never rewritten; ~170k tiny files are round-trip
       # bound from the runner, so a run only downloads what was published since the last one.
       - name: Restore CZPTT source cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/cache/czptt-sources
           key: czptt-sources-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -171,7 +173,7 @@ jobs:
       # Routing PBF, osr graph and companion results; each is checked against its inputs
       # (snapshot, box, osr commit) and rebuilt when stale.
       - name: Restore route-shapes cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/cache/route-shapes
           key: route-shapes-v1-${{ env.SHAPES_HASH }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -210,31 +212,31 @@ jobs:
           fi
       - name: Save OSM snapshot
         if: always() && steps.osm-built.outputs.exists == 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/osm
           key: osm-v1-${{ env.OSM_MONTH }}
       - name: Save routing cache
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/cache/routing
           key: routing-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save CZPTT source cache
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/cache/czptt-sources
           key: czptt-sources-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save route-shapes cache
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.WORK }}/cache/route-shapes
           key: route-shapes-v1-${{ env.SHAPES_HASH }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload run logs and diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-run-${{ github.run_id }}
           path: ${{ env.WORK }}/runs/production

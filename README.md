@@ -17,7 +17,7 @@ for the static boundary, and [PROGRESS.md](PROGRESS.md) for the current state an
 
 ## Development
 
-Requirements: Python 3.13 and [uv](https://docs.astral.sh/uv/). The shared OSM
+Requirements: Python 3.14 and [uv](https://docs.astral.sh/uv/). The shared OSM
 builder requires the native `osmium-tool` command. On Windows it automatically uses `osmium`
 from the default WSL distribution when no native executable is on `PATH`.
 
@@ -146,7 +146,7 @@ The compiler writes `jrutil-production` packages (bundle 3, serving schema 5.0; 
 `STATIC_PIPELINE.md`). They load into a PostgreSQL + PostGIS mirror (`BASE_PLAN.md` section 16):
 
 ```powershell
-docker compose up -d                       # PostGIS 17 for development and DB tests
+docker compose up -d                       # PostGIS 18 for development and DB tests
 $env:OBEHY_DATABASE_URL = "postgresql://..."
 uv run obehy db migrate
 uv run obehy release fetch                 # newest build -> data/releases/<run-id>; prints the dir
@@ -176,11 +176,11 @@ another copy plus the realtime guard's free space. `fetch` keeps the newest fetc
 
 ## Running the server
 
-CI publishes `ghcr.io/sap1k/obehy:latest` (the Python side) and
-`ghcr.io/sap1k/obehy-worker:latest` (`obehy-rt worker`), with `:sha-<commit>`, from the
-`Dockerfile`'s `server` and `worker` targets for every green push to main. `deploy/compose.yaml` runs the server from it: PostGIS, migrations,
-an hourly release update, the realtime worker, the nightly jobs and nginx serving over plain
-HTTP to your reverse proxy, which owns TLS and the hostname. `/get-feeds/` lists every feed
+`deploy/compose.yaml` runs the server from three images: `ghcr.io/sap1k/obehy` (the Python side),
+`obehy-worker` (`obehy-rt worker`) and `obehy-web` (nginx with the web app and
+`deploy/nginx.conf`). It starts PostGIS, an hourly release update, the realtime worker, the nightly
+jobs, the API, and nginx serving over plain HTTP to your reverse proxy, which owns TLS and the
+hostname. `/get-feeds/` lists every feed
 under a stable name (`cz-jdf-gtfs.zip`, `cz-jdf-filtered-gtfs.zip`, `cz-czptt-gtfs.zip` from
 the active release, `cz-jdf-gtfs-rt.pb` live; `feeds.json` for scripts); the release update
 rewrites the list (`obehy release feed-list`). Each download is capped at about 100 Mbit/s.
@@ -199,6 +199,33 @@ docker compose up -d
 
 The first release update downloads and loads a full release; the worker restarts until it is
 active. The packages must be public on GitHub (or `docker login ghcr.io` on the server).
+
+### Updates
+
+Every push to main that passes CI goes live by itself. CI pushes the images as `sha-<commit>` and
+moves `latest` for those whose content changed; Watchtower on the server looks every five minutes
+and recreates their containers. The Python services apply new migrations when they start, so a
+commit with migrations first waits for approval (Actions, environment `production-migrations`).
+
+- **Go back:** run the `deploy` workflow by hand with an earlier commit. It refuses to go back past
+  a migration. The next push to main goes forward again.
+- **Stay on a version:** `OBEHY_TAG=sha-<commit>` in the server's `.env`, then `docker compose up -d`.
+- **Changes to `compose.yaml`** still have to be copied to the server, followed by
+  `docker compose up -d --remove-orphans`.
+- **From PostgreSQL 17:** copy the new `deploy/`, leave everything running, and run
+  `./upgrade-postgres-18.sh` there. It upgrades in place and asks before it stops anything.
+
+## Dependencies
+
+- No version enters a lockfile until it has been public for 7 days: `[tool.uv] exclude-newer`,
+  `rust/.cargo/config.toml`, `web/.npmrc`, and the cooldown in `.github/dependabot.yml`. The
+  exception is a fix for a known vulnerability, which goes in at once: pass that one package's
+  date (`uv lock --exclude-newer-package`), or `npm install --min-release-age=0 <package>`.
+- Actions and images are pinned to a commit SHA or digest. Dependabot proposes updates monthly.
+- A known vulnerability with a fix available turns CI red, and nothing deploys until it is gone
+  (`.github/workflows/security.yml`): medium and above in the lockfiles, high and above in the
+  images. The same check runs daily, on the server's images too. An exception goes in
+  `.trivyignore.yaml` with a reason and an expiry date.
 
 ## Running the API
 
@@ -237,7 +264,7 @@ npm run dev                                  # http://localhost:5173
 npm test; npm run lint; npm run typecheck
 ```
 
-Its API types are generated from the OpenAPI document. After an API change, run
+Its API client (`src/api/generated.ts`) is generated from the OpenAPI document by orval. After an API change, run
 `uv run obehy api openapi --out web/openapi.json` and `npm run gen:api` (CI fails when either
 is stale). On the server the `web` service is the `obehy-web` image, which is nginx with the
 built app: it serves the app at `/`, next to the feeds and `/api/`.

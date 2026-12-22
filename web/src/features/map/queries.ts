@@ -1,6 +1,6 @@
 import { useQueries, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, unwrap, type Vehicle, type VehicleDetail } from "../../api/client";
+import { api, type Vehicle, type VehicleDetail } from "../../api/client";
 import { VEHICLES_LIMIT, cellsFor, type Bounds } from "./grid";
 
 /** Vehicles poll at the worker's tick. */
@@ -107,8 +107,7 @@ export function useVehiclesIn(bounds: Bounds | null) {
   const results = useQueries({
     queries: cells.map((c) => ({
       queryKey: ["vehicles", c.key],
-      queryFn: async ({ signal }: { signal: AbortSignal }) =>
-        unwrap(await api.GET("/api/v1/vehicles", { params: { query: { bbox: c.key } }, signal })),
+      queryFn: ({ signal }: { signal: AbortSignal }) => api.vehicles({ bbox: c.key }, { signal }),
       staleTime: VEHICLES_POLL_MS - 1000,
       meta: { status: true },
     })),
@@ -139,13 +138,7 @@ export function useVehicle(vehicleId: string | undefined) {
   const client = useQueryClient();
   return useQuery<VehicleDetail>({
     queryKey: ["vehicle", vehicleId],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/api/v1/vehicles/{vehicle_id}", {
-          params: { path: { vehicle_id: vehicleId! } },
-          signal,
-        }),
-      ),
+    queryFn: ({ signal }) => api.vehicle(vehicleId!, { signal }),
     enabled: Boolean(vehicleId),
     staleTime: VEHICLES_POLL_MS - 1000,
     placeholderData: () => {

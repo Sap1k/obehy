@@ -153,7 +153,7 @@ def decode_cursor(text: str) -> Cursor:
             str(body["l"]),
             int(body["q"]),
         )
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         raise ParameterError("cursor is not one this API gave") from None
     if cursor.expected.tzinfo is None or cursor.scheduled.tzinfo is None:
         raise ParameterError("cursor is not one this API gave")

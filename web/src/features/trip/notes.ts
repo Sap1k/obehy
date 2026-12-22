@@ -5,7 +5,7 @@ import type { Schemas, Trip } from "../../api/client";
 // they are laid out: the plain signs as badges, the stated ones with their text, the plain
 // ones' texts and the details on request.
 
-export type MarkedNote = Schemas["MarkedNote"];
+export type MarkedNote = Schemas.MarkedNote;
 
 export interface NoteGroups {
   operates: MarkedNote[];
