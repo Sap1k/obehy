@@ -74,6 +74,10 @@ for db in $databases; do
     fi
 done
 
+say "Downloading the images compose.yaml names"
+# The services start with them afterwards; the old ones do not fit the new compose.yaml.
+docker compose pull --quiet
+
 say "Building the upgrade image"
 docker build -t "$tool" - <<EOF
 FROM $base
