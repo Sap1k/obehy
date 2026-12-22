@@ -1,5 +1,6 @@
 # Monthly updates, merged by hand. The cooldown matches the 7-day rule in pyproject.toml,
 # rust/.cargo/config.toml and web/.npmrc; security updates ignore it.
+# It clones with submodules: a broken one fails every update (.gitmodules, `update = none`).
 version: 2
 updates:
   - package-ecosystem: uv

@@ -320,7 +320,9 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
   migrations wait for approval and run when the Python services start. Trivy fails CI on a known
   vulnerability with a fix; no version younger than 7 days goes in, security fixes aside.
   PostgreSQL 18 with PostGIS 3.7 is ready: `deploy/upgrade-postgres-18.sh` upgrades in place.
-  Remaining: its rehearsal, the first CI run, then the development database and the server.
+  CI rehearses it (`rehearse-postgres-18.yml`: the upgrade, and a failure that brings 17 back).
+  Remaining: the development database, then the server (new `deploy/`); then delete the script
+  and its rehearsal.
 - **2026-12-20** — The worker follows in-seat runs on every mode (`docs/TRIP_LINKS.md`). Runs
   are now built from trip links: `static.trip_link`, which is derived on load and in migration
   0034. A link is an in-seat transfer or a later part of a train path. The API's chain and the
