@@ -96,12 +96,14 @@ jobs:
   # The images deploy/compose.yaml runs: built, tried, scanned, and only then pushed, as
   # sha-<commit>. `latest`, which the server follows, is moved by deploy.yml.
   images:
+    name: image (${{ matrix.target }})
     needs: [python, rust, web, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     strategy:
+      fail-fast: false
       matrix:
         # `inputs` is what the image is made of: a commit that changes none of it does not
         # restart the service. Keep it in step with the Dockerfiles' COPY lines.
@@ -123,6 +125,7 @@ jobs:
             inputs: >-
               web deploy/nginx.conf
     env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
       IMAGE: ghcr.io/sap1k/${{ matrix.package }}:sha-${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

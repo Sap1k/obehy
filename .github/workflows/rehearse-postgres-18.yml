@@ -60,7 +60,7 @@ jobs:
           sed -i 's/^docker compose up -d --remove-orphans$/docker compose up -d --remove-orphans db/' upgrade-postgres-18.sh
           if echo upgrade | ./upgrade-postgres-18.sh; then result=works; else result=fails; fi
           echo "$result"; [ "$result" = "${{ matrix.case }}" ]
-          ls -la ref-*.dump || true
+          test -s ref-obehy-17.dump
       - name: The right version runs, with everything in it
         working-directory: deploy
         run: |

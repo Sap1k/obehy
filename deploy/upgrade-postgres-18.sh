@@ -63,7 +63,7 @@ settings=$(sql "SELECT string_agg(name || ' = ' || setting, ', ') FROM pg_file_s
 
 # The vehicle registry is the one thing that neither a release nor time brings back.
 for db in $databases; do
-    size=$(sql "SELECT coalesce(sum(pg_total_relation_size(c.oid)) / 1048576, 0)::bigint FROM pg_class c
+    size=$(sql "SELECT coalesce(ceil(sum(pg_total_relation_size(c.oid)) / 1048576), 0)::bigint FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'ref' AND c.relkind = 'r'" "$db")
     [ "$size" -gt 0 ] || continue
     if [ $((free - needed)) -gt "$size" ]; then
@@ -111,6 +111,7 @@ others=$(echo "$running" | grep -v "^$old" || true)
 docker stop -t 600 "$old" >/dev/null
 
 say "Preparing PostgreSQL 18"
+echo "Warnings about a collation version mismatch are expected: the text indexes are rebuilt below."
 in_volume "$user" "$encoding" "$collate" "$ctype" "$checksums" <<'EOF'
 cd /var/lib/postgresql
 [ "$(cat PG_VERSION)" = 17 ]
