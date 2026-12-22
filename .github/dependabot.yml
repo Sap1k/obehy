@@ -65,6 +65,9 @@ updates:
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: "*node"
         update-types: [version-update:semver-major]
+      # Odd minors of nginx are its development line.
+      - dependency-name: "*nginx"
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   - package-ecosystem: docker-compose
     directories: [/, /deploy]
