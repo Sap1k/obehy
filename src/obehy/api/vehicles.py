@@ -57,8 +57,13 @@ def _rows(snap: Snapshot, limits: Limits, **filters: Any) -> list[DictRow]:
     return snap.all("vehicles", params | filters)
 
 
-def _vehicle(r: DictRow) -> schema.Vehicle:
+def _vehicle(r: DictRow, *, whole: bool = True) -> schema.Vehicle:
+    """A vehicle; not `whole`, only what a map draws (a viewport has over a thousand)."""
+
     on_trip = r["route_id"] is not None
+    shown = line(r) if on_trip else None
+    if shown is not None and shown.short_name and not whole:
+        shown = shown.model_copy(update={"long_name": None})
     return schema.Vehicle(
         vehicle_id=r["vehicle_id"],
         feed=r["feed"],
@@ -71,12 +76,11 @@ def _vehicle(r: DictRow) -> schema.Vehicle:
         bearing=r["bearing"],
         trip_id=r["trip_id"] if on_trip else None,
         service_date=r["service_date"] if on_trip else None,
-        line=line(r) if on_trip else None,
+        line=shown,
         trip_short_name=r["trip_short_name"] if on_trip else None,
         headsign=r["headsign"],
         **asdict(punctuality.of_seconds(r["delay_s"])),
-        traits=traits(r),
-        sources=sorted(set(r["sources"])),
+        traits=traits(r) if whole else None,
         distance_m=None if r["distance_m"] is None else round(r["distance_m"]),
     )
 
@@ -147,7 +151,9 @@ def vehicles(
             east=box.east,
             north=box.north,
         )
-    return schema.Vehicles(**envelope(snap), vehicles=[_vehicle(r) for r in rows])
+    return schema.Vehicles(
+        **envelope(snap), vehicles=[_vehicle(r, whole=q is not None) for r in rows]
+    )
 
 
 @router.get(

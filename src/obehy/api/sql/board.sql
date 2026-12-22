@@ -87,10 +87,9 @@ SELECT l.trip_id, l.service_date, l.location_id, l.sequence, l.route_id, ro.shor
        coalesce(l.call ->> 'status', 'scheduled') AS status,
        l.call ->> 'source_class' AS source_class, l.stale, l.sources, bp.public_code AS platform,
        -- What the station board shows now (realtime): `<platform>/<track>`, or the one shown,
-       -- without its sector; the sector; and both as the board writes them.
+       -- without its sector; and the sector.
        l.call -> 'platform' ->> 'code' AS live_platform,
        l.call -> 'platform' ->> 'sector' AS live_sector,
-       nullif(concat_ws('/', l.call -> 'platform' ->> 'platform', l.call -> 'platform' ->> 'track'), '') AS live_platform_text,
        l.trip_wheelchair,
        ARRAY(
            SELECT DISTINCT a.kind::text FROM active.assignment a

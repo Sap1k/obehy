@@ -185,8 +185,7 @@ The policy default is set from that report.
   realtime state). They override the scheduled boarding point's `public_code`.
 - **Sectors.** The boards say where along the platform a train stops, as a mark (`3J`) or a range
   (`2 / B-D`). The timetable never does, so stops have none. The API gives `live_platform` as
-  `public_code` writes it (`2/3`), `live_sector` (`J`; the track's, else the platform's) and
-  `live_platform_text`, the board's own values (`2/3J`).
+  `public_code` writes it (`2/3`) and `live_sector` (`J`; the track's, else the platform's).
 - **Mapping.** The static package publishes every platform and track the boards show as a
   boarding point keyed `sr70:board` = `<code>:<platform>:<track>` (`-` for a side not shown;
   jrutil-rs CZPTT-R123–R125, from the reviewed map `czptt-tracks.csv`). The row's values,

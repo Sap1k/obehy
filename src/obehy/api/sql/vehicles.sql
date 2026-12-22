@@ -1,6 +1,6 @@
 -- Current vehicles of the active release seen since a time, in some states, inside a viewport
 -- or one vehicle: one row per vehicle (the worker resolves which vehicle each source report
--- is), every source reporting it, and its profile's traits. A vehicle's trip is the feed trip
+-- is) and its profile's traits. A vehicle's trip is the feed trip
 -- it is on.
 --
 -- A vehicle two sources report may be bound differently by each (DÚK and PID disagreeing about
@@ -16,7 +16,7 @@
 -- ("22", "6819" of "Os 6819") first, then the fleet number or plate, a line it starts, any match;
 -- in each, the nearest to `lat`, `lon` first when given.
 WITH reports AS (
-    SELECT v.*, array_agg(v.source) OVER (PARTITION BY v.vehicle_id) AS sources
+    SELECT v.*
     FROM rt.vehicle_state_current v
     WHERE v.release_id = %(release_id)s AND v.last_seen >= %(seen_since)s
         AND (%(vehicle_id)s::text IS NULL OR v.vehicle_id = %(vehicle_id)s)
@@ -24,7 +24,7 @@ WITH reports AS (
 binding AS (
     SELECT DISTINCT ON (r.vehicle_id)
            r.vehicle_id, r.feed, r.source, r.source_vehicle_id, r.status, r.key_namespace, r.key,
-           r.service_date, r.trip_id, r.represents, r.sources
+           r.service_date, r.trip_id, r.represents
     FROM reports r
     ORDER BY r.vehicle_id, r.represents DESC,
         array_position(
@@ -42,7 +42,7 @@ fix AS (
 SELECT b.vehicle_id, b.feed, b.source, b.status, f.last_seen, f.position_at, f.latitude,
        f.longitude, f.bearing, b.trip_id, b.service_date, t.route_id, ro.short_name,
        ro.long_name, ro.mode, ro.color, ro.text_color, t.short_name AS trip_short_name,
-       t.headsign, s.delay_s, b.sources, p.low_floor, p.air_conditioning,
+       t.headsign, s.delay_s, p.low_floor, p.air_conditioning,
        p.wheelchair_accessible, p.manufacturer, p.model, p.operator, p.licence_plate, p.fleet_number,
        m.distance_m
 FROM binding b

@@ -70,13 +70,13 @@ best AS (
 shown AS (
     SELECT location_id, group_id, rank FROM best ORDER BY rank LIMIT %(limit)s
 )
-SELECT l.location_id, l.name, l.kind, l.domain, l.municipality_name AS municipality,
-       l.district_name AS district, l.latitude, l.longitude, l.coordinate_precision,
+SELECT l.location_id, l.name, l.kind, l.municipality_name AS municipality,
+       l.latitude, l.longitude,
        ST_Distance(l.geom::geography, (SELECT point FROM asked)) AS distance_m,
        ARRAY(SELECT m.mode FROM active.location_mode m WHERE m.location_id = l.location_id)
            AS modes,
        (SELECT jsonb_agg(jsonb_build_object(
-                   'location_id', ml.location_id, 'name', ml.name, 'domain', ml.domain,
+                   'location_id', ml.location_id, 'name', ml.name,
                    'modes', ARRAY(SELECT m.mode FROM active.location_mode m
                                   WHERE m.location_id = ml.location_id))
                    ORDER BY g.station DESC, ml.name, g.location_id)

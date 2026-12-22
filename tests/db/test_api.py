@@ -709,11 +709,7 @@ def test_a_rail_part_departs_with_the_run_realtime(client: TestClient) -> None:
         ("czptt:trip:1:2", "2026-10-07T06:16:00+02:00", "2026-10-07T06:19:00+02:00", "predicted")
     ]
     assert (board[0]["delay_min"], board[0]["punctuality"]) == (3, "late")
-    assert [board[0][k] for k in ("live_platform", "live_sector", "live_platform_text")] == [
-        "2/3",
-        "J",
-        "2/3J",
-    ]
+    assert (board[0]["live_platform"], board[0]["live_sector"]) == ("2/3", "J")
     # The run from part 1 on: Zákupy, where part 1 ends and part 2 starts, is one call with
     # part 2's departure; every call long passed (the 7th is weeks ago).
     run = _get(client, "/trips/czptt:trip:1:1/2026-10-07", include="run")["run"]
@@ -740,10 +736,10 @@ def test_a_merged_run_call_takes_the_live_platform_of_the_trip_it_goes_on_as(
     assert part["calls"][-1]["live_platform"] is None
     run = _get(client, "/trips/czptt:trip:1:1/2026-10-07", include="run")["run"]
     assert [
-        (c["call"]["live_platform"], c["call"]["live_sector"], c["call"]["live_platform_text"])
+        (c["call"]["live_platform"], c["call"]["live_sector"])
         for c in run["calls"]
         if c["call"]["location_id"] == "czptt:location:CZ54002"
-    ] == [("2/3", "J", "2/3J")]
+    ] == [("2/3", "J")]
 
 
 def test_a_rail_part_shows_the_whole_run_with_the_parts_before_it(client: TestClient) -> None:
@@ -867,100 +863,85 @@ def test_a_trip_id_of_an_older_timetable_is_gone_with_its_key(client: TestClient
     _get(client, "/trips/jdf:trip:never/2026-10-06", 404)
 
 
-def _enrich(client: TestClient, legs: list[dict[str, str]], status: int = 200) -> Any:
-    response = client.post("/api/v1/journeys/enrich", json={"legs": legs})
+def _match(client: TestClient, trip_id: str, status: int = 200, **stops: Any) -> Any:
+    response = client.post("/api/v1/trips/match", json={"trip_id": trip_id, **stops})
     assert response.status_code == status, response.text
     return response.json()
 
 
-def test_motis_legs_resolve_to_trips_or_say_why_not(client: TestClient) -> None:
+def test_a_motis_trip_is_answered_whole_with_its_stops_placed(client: TestClient) -> None:
+    # motis.obehy.cz: our own IDs; boards at a post of stop 1, alights at stop 2.
     response = client.post(
-        "/api/v1/journeys/enrich",
+        "/api/v1/trips/match",
         json={
-            "legs": [
-                # motis.obehy.cz: our own IDs; boards at a post of stop 1, alights at stop 2.
-                {
-                    "trip_id": "20261006_06:00_jdf_jdf:trip:1",
-                    "from_stop_id": "jdf_jdf:stop:1:post:1",
-                    "to_stop_id": "jdf_jdf:stop:2",
-                },
-                # Transitous: PID's own trip and stop IDs, resolved by key; no alighting stop.
-                # Its stops each told which call they are, by key: an unknown one is none.
-                {
-                    "trip_id": "20261006_06:00_cz-PID_P1",
-                    "from_stop_id": "cz-PID_U1Z1",
-                    "stop_ids": ["cz-PID_U1Z1", "cz-PID_U9Z9"],
-                },
-                # An older timetable version's trip ID: found through its journey key.
-                {"trip_id": "20261006_06:00_cz-JDF-merged_jdf:trip:old"},
-                {"trip_id": "20261007_06:00_jdf_jdf:trip:1"},
-                {"trip_id": "20261006_06:00_jdf_jdf:trip:never"},
-                {"trip_id": "20261006_09:14_de-DELFI_3461130415"},
-                {"trip_id": "jdf:trip:1"},
-            ]
+            "trip_id": "20261006_06:00_jdf_jdf:trip:1",
+            "from_stop_id": "jdf_jdf:stop:1:post:1",
+            "to_stop_id": "jdf_jdf:stop:2",
         },
     )
-    assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
-    legs = response.json()["legs"]
-    trips = [leg["trip"]["trip_id"] if leg["trip"] else None for leg in legs]
-    assert [(leg["outcome"], trip) for leg, trip in zip(legs, trips, strict=True)] == [
-        ("resolved", "jdf:trip:1"),
-        ("resolved", "jdf:trip:1"),
-        ("resolved", "jdf:trip:1"),
-        ("not_running", None),
-        ("not_found", None),
-        ("unknown_dataset", None),
-        ("malformed", None),
-    ]
-    first, pid, old = legs[:3]
-    assert (first["stop_sequences"], pid["stop_sequences"]) == ([], [1, None])
-    assert first["motis_trip_id"] == "20261006_06:00_jdf_jdf:trip:1"
-    assert first["journey"] == {"namespace": "cis:line_trip", "key": "000001:1"}
-    assert first["realtime"]["delay_min"] == 10 and first["leg_calls"]
-    assert [(c["sequence"], c["estimated_departure"]) for c in first["calls"]] == [
-        (1, "2026-10-06T06:10:00+02:00"),
-        (2, "2026-10-06T06:25:00+02:00"),
-    ]
-    assert [v["vehicle_id"] for v in first["vehicles"]] == ["duk:1001"]
-    # Without both stops the client gets the whole trip and is told so.
-    assert not pid["leg_calls"] and len(pid["calls"]) == 2
-    assert old["trip"] == {"trip_id": "jdf:trip:1", "service_date": "2026-10-06"}
-    assert legs[3]["detail"] == "jdf:trip:1 does not run on 2026-10-07"
+    ours = response.json()
+    asked = _get(client, "/trips/jdf:trip:1/2026-10-06")
+    assert ours["trip"] | {"generated_at": None} == asked | {"generated_at": None}
+    assert (ours["board_sequence"], ours["alight_sequence"]) == (1, 2)
+    assert (ours["stop_sequences"], ours["reason"]) == ([], None)
+    # Transitous: PID's own trip and stop IDs, resolved by key; no alighting stop. Its stops each
+    # told which call they are, by key: an unknown one is none.
+    pid = _match(
+        client,
+        "20261006_06:00_cz-PID_P1",
+        from_stop_id="cz-PID_U1Z1",
+        stop_ids=["cz-PID_U1Z1", "cz-PID_U9Z9"],
+    )
+    assert pid["trip"]["trip_id"] == "jdf:trip:1" and pid["stop_sequences"] == [1, None]
+    assert (pid["board_sequence"], pid["alight_sequence"]) == (None, None)
+    # An older timetable version's trip ID: found through its journey key.
+    old = _match(client, "20261006_06:00_cz-JDF-merged_jdf:trip:old")["trip"]
+    assert (old["trip_id"], old["service_date"]) == ("jdf:trip:1", "2026-10-06")
+
+
+@pytest.mark.parametrize(
+    ("trip_id", "reason"),
+    [
+        ("20261007_06:00_jdf_jdf:trip:1", "not_running"),
+        ("20261006_06:00_jdf_jdf:trip:never", "not_found"),
+        ("20261006_09:14_de-DELFI_3461130415", "unknown_dataset"),
+        ("jdf:trip:1", "malformed"),
+    ],
+)
+def test_a_motis_trip_without_ours_says_why(client: TestClient, trip_id: str, reason: str) -> None:
+    answer = _match(client, trip_id, stop_ids=["jdf_jdf:stop:1"])
+    assert (answer["trip"], answer["reason"], answer["stop_sequences"]) == (None, reason, [])
 
 
 def test_an_overlaid_feeds_stops_are_found_by_key(client: TestClient) -> None:
     # PID's stop U1Z1 is stop 1; a post of stop 2 names its stop place.
-    (leg,) = _enrich(
+    trip = "20261006_06:00_cz-PID_P1"
+    ride = _match(
         client,
-        [
-            {
-                "trip_id": "20261006_06:00_cz-PID_P1",
-                "from_stop_id": "cz-PID_U1Z1",
-                "to_stop_id": "cz-JDF-merged_jdf:stop:2:post:1",
-            }
-        ],
-    )["legs"]
-    assert leg["leg_calls"] and [c["sequence"] for c in leg["calls"]] == [1, 2]
-    # Alighting before boarding is no span: the whole trip, untrimmed.
-    (back,) = _enrich(
-        client,
-        [
-            {
-                "trip_id": "20261006_06:00_cz-PID_P1",
-                "from_stop_id": "cz-JDF-merged_jdf:stop:2",
-                "to_stop_id": "cz-PID_U1Z1",
-            }
-        ],
-    )["legs"]
-    assert not back["leg_calls"] and len(back["calls"]) == 2
+        trip,
+        from_stop_id="cz-PID_U1Z1",
+        to_stop_id="cz-JDF-merged_jdf:stop:2:post:1",
+    )
+    assert (ride["board_sequence"], ride["alight_sequence"]) == (1, 2)
+    # Alighting before boarding is no ride.
+    back = _match(client, trip, from_stop_id="cz-JDF-merged_jdf:stop:2", to_stop_id="cz-PID_U1Z1")
+    assert (back["board_sequence"], back["alight_sequence"]) == (None, None)
 
 
-def test_enrichment_takes_a_bounded_number_of_legs(client: TestClient) -> None:
-    leg = {"trip_id": "20261006_06:00_jdf_jdf:trip:1"}
-    problem = _enrich(client, [leg] * 61, 422)
-    assert "at most 60 legs" in problem["detail"]
-    _enrich(client, [], 422)
+def test_a_trips_live_part_is_the_trips_own(client: TestClient) -> None:
+    bus = _get(client, "/trips/jdf:trip:1/2026-10-06/live")
+    whole = _get(client, "/trips/jdf:trip:1/2026-10-06")
+    assert bus["realtime"]["delay_min"] == 10
+    assert [bus[k] for k in ("realtime", "vehicles", "alerts")] == [
+        whole[k] for k in ("realtime", "vehicles", "alerts")
+    ]
+    assert bus["platforms"] == []
+    # Only the calls a station board shows a platform for.
+    (shown,) = _get(client, "/trips/czptt:trip:1:2/2026-10-07/live")["platforms"]
+    assert (shown["live_platform"], shown["live_sector"]) == ("2/3", "J")
+    _get(client, "/trips/jdf:trip:old/2026-10-06/live", 410)
+    _get(client, "/trips/jdf:trip:1/2026-10-07/live", 404)
 
 
 def test_vehicles_fresh_in_the_viewport_of_this_release(client: TestClient) -> None:
@@ -969,6 +950,9 @@ def test_vehicles_fresh_in_the_viewport_of_this_release(client: TestClient) -> N
     assert (bus["vehicle_id"], bus["trip_id"], bus["delay_min"]) == ("duk:1001", "jdf:trip:1", 10)
     assert bus["punctuality"] == "very_late"
     assert bus["line"]["short_name"] == "1" and bus["headsign"] == "Nový Bor"
+    # Only what a map draws: the rest is the vehicle's own answer.
+    assert (bus["traits"], bus["line"]["long_name"]) == (None, None)
+    assert _get(client, "/vehicles/duk:1001")["vehicle"]["traits"]["operator"] is not None
     shown = _get(client, "/vehicles", bbox=box, include="unmatched")["vehicles"]
     assert [(v["vehicle_id"], v["state"], v["line"]) for v in shown][1:] == [
         ("duk:1003", "unmatched", None)
@@ -1012,7 +996,8 @@ def test_the_openapi_document_names_every_endpoint(database_url: str) -> None:
         "/api/v1/trips/{trip_id}/{service_date}/composition",
         "/api/v1/trips/{trip_id}/{service_date}/circulation",
         "/api/v1/trips/{trip_id}/history",
-        "/api/v1/journeys/enrich",
+        "/api/v1/trips/match",
+        "/api/v1/trips/{trip_id}/{service_date}/live",
         "/api/v1/lines",
         "/api/v1/lines/{route_id}",
         "/api/v1/lines/{route_id}/timetable",
@@ -1525,11 +1510,7 @@ def test_debug_shows_why_a_vehicle_is_what_it_is(client: TestClient) -> None:
 
 def test_one_registered_vehicle_seen_by_two_sources(client: TestClient) -> None:
     (bus,) = _get(client, "/vehicles", bbox="14.5,50.5,14.75,50.75")["vehicles"]
-    assert (bus["vehicle_id"], bus["sources"], bus["source"]) == (
-        "duk:1001",
-        ["duk", "mpvnet"],
-        "duk",  # the freshest report
-    )
+    assert (bus["vehicle_id"], bus["source"]) == ("duk:1001", "duk")  # the freshest report
     detail = _get(client, "/vehicles/duk:1001")
     assert [(r["source"], r["bound_by"]) for r in detail["reports"]] == [
         ("duk", "source"),
@@ -1627,7 +1608,6 @@ def test_one_marker_per_journey_and_a_stable_trip_per_vehicle(
     # The trip of the best-ranked report, the position of the freshest.
     assert (bus["trip_id"], bus["state"], bus["source"]) == ("jdf:trip:1", "positioning", "pid")
     assert (bus["latitude"], bus["longitude"], bus["bearing"]) == (50.661, 14.561, 45)
-    assert sorted(bus["sources"]) == ["duk", "pid"]
 
 
 def test_a_cancelled_trip_on_the_board_and_in_its_detail(client: TestClient) -> None:

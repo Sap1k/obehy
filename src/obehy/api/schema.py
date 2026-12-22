@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, computed_field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, computed_field
 
 from obehy.api import labels
 from obehy.api.punctuality import Punctuality
@@ -20,6 +20,9 @@ CallStatus = Literal["scheduled", "predicted", "actual", "inferred", "no_realtim
 # Every time is answered in Prague time, whether read as a timestamp or from a stored instant.
 Time = Annotated[datetime, AfterValidator(lambda value: value.astimezone(PRAGUE))]
 Colour = Annotated[str, AfterValidator(lambda value: labels.colour(value) or value)]
+# Positions as a map needs them: to about a metre, bearings to a degree.
+Degrees = Annotated[float, AfterValidator(lambda value: round(value, 5))]
+Bearing = Annotated[int, BeforeValidator(lambda value: round(value) % 360)]
 Plate = Annotated[str, AfterValidator(lambda value: labels.plate(value) or value)]
 # A journey's realtime lifecycle (the core's, `realtime/model.py`).
 Lifecycle = Literal["forecast", "pre_trip", "running", "finished", "cancelled"]
@@ -193,12 +196,11 @@ class Alerts(Envelope):
 
 
 class GroupMember(BaseModel):
-    """A stop of a station group (BASE_PLAN.md section 7.4): what it is called, which domain it
-    is in, and what calls there."""
+    """A stop of a station group (BASE_PLAN.md section 7.4): what it is called and what calls
+    there."""
 
     location_id: str
     name: str
-    domain: str
     modes: Modes = Field(default_factory=list[str])
 
 
@@ -206,12 +208,9 @@ class Stop(BaseModel):
     location_id: str
     name: str
     kind: str
-    domain: str
     municipality: str | None
-    district: str | None
-    latitude: float | None
-    longitude: float | None
-    coordinate_precision: str
+    latitude: Degrees | None
+    longitude: Degrees | None
     distance_m: float | None = Field(default=None, description="From the `near` point")
     modes: Modes = Field(
         default_factory=list[str],
@@ -236,8 +235,8 @@ class BoardingPoint(BaseModel):
     location_id: str
     name: str
     public_code: str | None
-    latitude: float | None
-    longitude: float | None
+    latitude: Degrees | None
+    longitude: Degrees | None
 
 
 class Line(BaseModel):
@@ -289,9 +288,9 @@ class TripVehicle(BaseModel):
         default=None,
         description="The source time of the position: a client keeps a newer one it already has",
     )
-    latitude: float | None
-    longitude: float | None
-    bearing: float | None
+    latitude: Degrees | None
+    longitude: Degrees | None
+    bearing: Bearing | None
     traits: VehicleTraits = Field(default_factory=VehicleTraits)
     sources: list[str] = Field(default_factory=list, description="Sources reporting it now")
     physical: bool = Field(
@@ -353,10 +352,6 @@ class Departure(BaseModel):
         description="The sector of `live_platform` the train stops in, when the board says it: "
         "`J`, `B-D`",
     )
-    live_platform_text: str | None = Field(
-        default=None,
-        description="`live_platform` with its sector and marks as the board writes them: `2/3J`",
-    )
     vehicle: TripVehicle | None = None
     step_free: StepFree | None = Field(
         default=None,
@@ -403,8 +398,8 @@ class TripCall(BaseModel):
     sequence: int
     location_id: str
     name: str
-    latitude: float | None
-    longitude: float | None
+    latitude: Degrees | None
+    longitude: Degrees | None
     boarding: Boarding
     alighting: Boarding
     flags: list[str] = Field(
@@ -416,9 +411,6 @@ class TripCall(BaseModel):
         default=None, description="The platform the station board shows now, as a departure's"
     )
     live_sector: str | None = Field(default=None, description="Its sector, as a departure's")
-    live_platform_text: str | None = Field(
-        default=None, description="As the board writes them, as a departure's"
-    )
     scheduled_arrival: Time | None
     scheduled_departure: Time | None
     estimated_arrival: Time | None
@@ -563,75 +555,63 @@ class Trip(Envelope):
     shape: dict[str, Any] | None = Field(default=None, description="GeoJSON LineString.")
 
 
-EnrichOutcome = Literal[
-    "resolved", "not_running", "not_found", "ambiguous", "unknown_dataset", "malformed"
-]
+class LivePlatform(BaseModel):
+    """What the station board shows now for a call of the trip."""
+
+    sequence: int
+    platform: str | None = Field(description="The scheduled one, as the call's")
+    live_platform: str = Field(description="As a call's `live_platform`")
+    live_sector: str | None
 
 
-class EnrichLegRequest(BaseModel):
-    """A transit leg of a MOTIS itinerary (or a MOTIS stop time), as MOTIS named it."""
+class TripLive(Envelope):
+    """What changes on a trip while it runs, for a client that has the trip already."""
 
-    trip_id: str = Field(description="The leg's MOTIS `tripId`, verbatim")
+    trip_id: str
+    service_date: date
+    realtime: TripRealtime | None
+    vehicles: list[TripVehicle]
+    platforms: list[LivePlatform] = Field(description="The calls a station board shows one for")
+    alerts: list[Alert] = Field(description="As the trip's `alerts`")
+
+
+class TripMatchRequest(BaseModel):
+    """A trip as MOTIS names it (an itinerary's transit leg or a stop time)."""
+
+    trip_id: str = Field(description="The MOTIS `tripId`, verbatim")
+    stop_ids: list[str] = Field(
+        default_factory=list[str],
+        max_length=500,
+        description="The MOTIS trip's stop IDs in order, to be told which call each is",
+    )
     from_stop_id: str | None = Field(
         default=None, description="The leg's MOTIS `from.stopId`: where the passenger boards"
     )
     to_stop_id: str | None = Field(
         default=None, description="The leg's MOTIS `to.stopId`: where the passenger alights"
     )
-    stop_ids: list[str] = Field(
-        default_factory=list[str],
-        description="The MOTIS trip's stop IDs in order, to be told which Oběhy call each is",
-    )
 
 
-class EnrichRequest(BaseModel):
-    legs: list[EnrichLegRequest] = Field(
-        min_length=1, description="At most the limit's `enrich_legs_max` legs"
-    )
+class TripMatch(Envelope):
+    """The Oběhy trip a MOTIS trip is, whole, or none: the client then has MOTIS's data alone."""
 
-
-class EnrichedLeg(BaseModel):
-    """What Oběhy knows of one leg's trip. Anything but `resolved` leaves the client with the
-    MOTIS data alone; `detail` says why."""
-
-    motis_trip_id: str
-    outcome: EnrichOutcome = Field(
-        description="resolved; not_running (the trip does not run on the date); not_found; "
-        "ambiguous (a key names several trips); unknown_dataset (not an Oběhy-known MOTIS "
-        "dataset: abroad, or a feed without keys); malformed (not a MOTIS trip ID)"
-    )
-    detail: str | None = None
-    trip: TripRef | None = Field(
-        default=None, description="The Oběhy trip: `/trips/{trip_id}/{service_date}`"
-    )
-    journey: JourneyKey | None = None
-    line: Line | None = None
-    agency: str | None = None
-    trip_short_name: str | None = None
-    headsign: str | None = None
-    realtime: TripRealtime | None = None
-    vehicles: list[TripVehicle] = Field(default_factory=list[TripVehicle])
-    composition: bool = Field(
-        default=False, description="A composition source answers for this trip (`…/composition`)"
-    )
-    calls: list[TripCall] = Field(
-        default_factory=list[TripCall],
-        description="The leg's calls, boarding to alighting, when both stops were found on the "
-        "trip (`leg_calls`); otherwise every passenger call of the trip",
-    )
-    leg_calls: bool = Field(
-        default=False, description="Whether `calls` are the leg's span, not the whole trip"
+    trip: Trip | None
+    reason: str | None = Field(
+        default=None,
+        description="Why there is none, for logs (more may come): not_running (not on that "
+        "date), not_found, ambiguous (a key names several trips), unknown_dataset (abroad, or a "
+        "feed without keys), malformed (not a MOTIS trip ID)",
     )
     stop_sequences: list[int | None] = Field(
         default_factory=list[int | None],
         description="Per asked `stop_ids`, the sequence of the trip's call it is, by stop key, in "
         "order (a stop either side leaves out does not shift the rest); null: not a call of it",
     )
-    alerts: list[Alert] = Field(default_factory=list[Alert], description="As a trip's `alerts`")
-
-
-class Enrichment(Envelope):
-    legs: list[EnrichedLeg] = Field(description="One per leg asked, in the order asked")
+    board_sequence: int | None = Field(
+        default=None,
+        description="The call boarded at; null, as `alight_sequence`, unless both were found",
+    )
+    alight_sequence: int | None = None
 
 
 class CompositionCall(BaseModel):
@@ -766,9 +746,9 @@ class Vehicle(BaseModel):
         default=None,
         description="The source time of the position: a client keeps a newer one it already has",
     )
-    latitude: float | None
-    longitude: float | None
-    bearing: float | None
+    latitude: Degrees | None
+    longitude: Degrees | None
+    bearing: Bearing | None
     trip_id: str | None
     service_date: date | None
     line: Line | None
@@ -776,8 +756,9 @@ class Vehicle(BaseModel):
     headsign: str | None
     delay_min: int | None = Field(description="How late its journey runs now, in shown minutes")
     punctuality: Punctuality = Field(description="Its band")
-    traits: VehicleTraits = Field(default_factory=VehicleTraits)
-    sources: list[str] = Field(default_factory=list, description="Sources reporting it now")
+    traits: VehicleTraits | None = Field(
+        default=None, description="Null in a viewport: they are in a search and `/vehicles/{id}`"
+    )
     distance_m: int | None = Field(
         default=None, description="Metres from `near`, when a search gives it"
     )
@@ -863,8 +844,8 @@ class Lines(Envelope):
 class PatternStop(BaseModel):
     location_id: str
     name: str
-    latitude: float | None
-    longitude: float | None
+    latitude: Degrees | None
+    longitude: Degrees | None
 
 
 class Pattern(BaseModel):

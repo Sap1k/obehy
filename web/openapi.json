@@ -1564,18 +1564,6 @@
             "description": "The platform the station board shows now, written as `platform` is: `<platform>/<track>` where it shows both, else the one it shows; null when no board has shown one",
             "title": "Live Platform"
           },
-          "live_platform_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`live_platform` with its sector and marks as the board writes them: `2/3J`",
-            "title": "Live Platform Text"
-          },
           "live_sector": {
             "anyOf": [
               {
@@ -1846,263 +1834,6 @@
         "title": "Departures",
         "type": "object"
       },
-      "EnrichLegRequest": {
-        "description": "A transit leg of a MOTIS itinerary (or a MOTIS stop time), as MOTIS named it.",
-        "properties": {
-          "from_stop_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The leg's MOTIS `from.stopId`: where the passenger boards",
-            "title": "From Stop Id"
-          },
-          "stop_ids": {
-            "description": "The MOTIS trip's stop IDs in order, to be told which Oběhy call each is",
-            "items": {
-              "type": "string"
-            },
-            "title": "Stop Ids",
-            "type": "array"
-          },
-          "to_stop_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The leg's MOTIS `to.stopId`: where the passenger alights",
-            "title": "To Stop Id"
-          },
-          "trip_id": {
-            "description": "The leg's MOTIS `tripId`, verbatim",
-            "title": "Trip Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "trip_id"
-        ],
-        "title": "EnrichLegRequest",
-        "type": "object"
-      },
-      "EnrichRequest": {
-        "properties": {
-          "legs": {
-            "description": "At most the limit's `enrich_legs_max` legs",
-            "items": {
-              "$ref": "#/components/schemas/EnrichLegRequest"
-            },
-            "minItems": 1,
-            "title": "Legs",
-            "type": "array"
-          }
-        },
-        "required": [
-          "legs"
-        ],
-        "title": "EnrichRequest",
-        "type": "object"
-      },
-      "EnrichedLeg": {
-        "description": "What Oběhy knows of one leg's trip. Anything but `resolved` leaves the client with the\nMOTIS data alone; `detail` says why.",
-        "properties": {
-          "agency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Agency"
-          },
-          "alerts": {
-            "description": "As a trip's `alerts`",
-            "items": {
-              "$ref": "#/components/schemas/Alert"
-            },
-            "title": "Alerts",
-            "type": "array"
-          },
-          "calls": {
-            "description": "The leg's calls, boarding to alighting, when both stops were found on the trip (`leg_calls`); otherwise every passenger call of the trip",
-            "items": {
-              "$ref": "#/components/schemas/TripCall"
-            },
-            "title": "Calls",
-            "type": "array"
-          },
-          "composition": {
-            "default": false,
-            "description": "A composition source answers for this trip (`…/composition`)",
-            "title": "Composition",
-            "type": "boolean"
-          },
-          "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detail"
-          },
-          "headsign": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Headsign"
-          },
-          "journey": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/JourneyKey"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "leg_calls": {
-            "default": false,
-            "description": "Whether `calls` are the leg's span, not the whole trip",
-            "title": "Leg Calls",
-            "type": "boolean"
-          },
-          "line": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Line"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "motis_trip_id": {
-            "title": "Motis Trip Id",
-            "type": "string"
-          },
-          "outcome": {
-            "description": "resolved; not_running (the trip does not run on the date); not_found; ambiguous (a key names several trips); unknown_dataset (not an Oběhy-known MOTIS dataset: abroad, or a feed without keys); malformed (not a MOTIS trip ID)",
-            "enum": [
-              "resolved",
-              "not_running",
-              "not_found",
-              "ambiguous",
-              "unknown_dataset",
-              "malformed"
-            ],
-            "title": "Outcome",
-            "type": "string"
-          },
-          "realtime": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TripRealtime"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "stop_sequences": {
-            "description": "Per asked `stop_ids`, the sequence of the trip's call it is, by stop key, in order (a stop either side leaves out does not shift the rest); null: not a call of it",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "title": "Stop Sequences",
-            "type": "array"
-          },
-          "trip": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TripRef"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The Oběhy trip: `/trips/{trip_id}/{service_date}`"
-          },
-          "trip_short_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Trip Short Name"
-          },
-          "vehicles": {
-            "items": {
-              "$ref": "#/components/schemas/TripVehicle"
-            },
-            "title": "Vehicles",
-            "type": "array"
-          }
-        },
-        "required": [
-          "motis_trip_id",
-          "outcome"
-        ],
-        "title": "EnrichedLeg",
-        "type": "object"
-      },
-      "Enrichment": {
-        "properties": {
-          "generated_at": {
-            "format": "date-time",
-            "title": "Generated At",
-            "type": "string"
-          },
-          "legs": {
-            "description": "One per leg asked, in the order asked",
-            "items": {
-              "$ref": "#/components/schemas/EnrichedLeg"
-            },
-            "title": "Legs",
-            "type": "array"
-          },
-          "release_id": {
-            "description": "The active release the answer was read from.",
-            "title": "Release Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "release_id",
-          "generated_at",
-          "legs"
-        ],
-        "title": "Enrichment",
-        "type": "object"
-      },
       "Feature": {
         "description": "One source code as the timetable states it (a JDF fixed code, a CZPTT central note or\ntrain activity), with its official Czech text and the typed meanings it carries.",
         "properties": {
@@ -2256,12 +1987,8 @@
         "type": "object"
       },
       "GroupMember": {
-        "description": "A stop of a station group (BASE_PLAN.md section 7.4): what it is called, which domain it\nis in, and what calls there.",
+        "description": "A stop of a station group (BASE_PLAN.md section 7.4): what it is called and what calls\nthere.",
         "properties": {
-          "domain": {
-            "title": "Domain",
-            "type": "string"
-          },
           "location_id": {
             "title": "Location Id",
             "type": "string"
@@ -2280,8 +2007,7 @@
         },
         "required": [
           "location_id",
-          "name",
-          "domain"
+          "name"
         ],
         "title": "GroupMember",
         "type": "object"
@@ -3319,6 +3045,51 @@
           "lines"
         ],
         "title": "Lines",
+        "type": "object"
+      },
+      "LivePlatform": {
+        "description": "What the station board shows now for a call of the trip.",
+        "properties": {
+          "live_platform": {
+            "description": "As a call's `live_platform`",
+            "title": "Live Platform",
+            "type": "string"
+          },
+          "live_sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Sector"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The scheduled one, as the call's",
+            "title": "Platform"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sequence",
+          "platform",
+          "live_platform",
+          "live_sector"
+        ],
+        "title": "LivePlatform",
         "type": "object"
       },
       "MarkedNote": {
@@ -4396,10 +4167,6 @@
       },
       "Stop": {
         "properties": {
-          "coordinate_precision": {
-            "title": "Coordinate Precision",
-            "type": "string"
-          },
           "distance_m": {
             "anyOf": [
               {
@@ -4411,21 +4178,6 @@
             ],
             "description": "From the `near` point",
             "title": "Distance M"
-          },
-          "district": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "District"
-          },
-          "domain": {
-            "title": "Domain",
-            "type": "string"
           },
           "group": {
             "anyOf": [
@@ -4500,12 +4252,9 @@
           "location_id",
           "name",
           "kind",
-          "domain",
           "municipality",
-          "district",
           "latitude",
-          "longitude",
-          "coordinate_precision"
+          "longitude"
         ],
         "title": "Stop",
         "type": "object"
@@ -5240,18 +4989,6 @@
             "description": "The platform the station board shows now, as a departure's",
             "title": "Live Platform"
           },
-          "live_platform_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "As the board writes them, as a departure's",
-            "title": "Live Platform Text"
-          },
           "live_sector": {
             "anyOf": [
               {
@@ -5469,6 +5206,205 @@
         "title": "TripHistory",
         "type": "object"
       },
+      "TripLive": {
+        "description": "What changes on a trip while it runs, for a client that has the trip already.",
+        "properties": {
+          "alerts": {
+            "description": "As the trip's `alerts`",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "platforms": {
+            "description": "The calls a station board shows one for",
+            "items": {
+              "$ref": "#/components/schemas/LivePlatform"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "realtime": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TripRealtime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_id": {
+            "description": "The active release the answer was read from.",
+            "title": "Release Id",
+            "type": "string"
+          },
+          "service_date": {
+            "format": "date",
+            "title": "Service Date",
+            "type": "string"
+          },
+          "trip_id": {
+            "title": "Trip Id",
+            "type": "string"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/TripVehicle"
+            },
+            "title": "Vehicles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "release_id",
+          "generated_at",
+          "trip_id",
+          "service_date",
+          "realtime",
+          "vehicles",
+          "platforms",
+          "alerts"
+        ],
+        "title": "TripLive",
+        "type": "object"
+      },
+      "TripMatch": {
+        "description": "The Oběhy trip a MOTIS trip is, whole, or none: the client then has MOTIS's data alone.",
+        "properties": {
+          "alight_sequence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alight Sequence"
+          },
+          "board_sequence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The call boarded at; null, as `alight_sequence`, unless both were found",
+            "title": "Board Sequence"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is none, for logs (more may come): not_running (not on that date), not_found, ambiguous (a key names several trips), unknown_dataset (abroad, or a feed without keys), malformed (not a MOTIS trip ID)",
+            "title": "Reason"
+          },
+          "release_id": {
+            "description": "The active release the answer was read from.",
+            "title": "Release Id",
+            "type": "string"
+          },
+          "stop_sequences": {
+            "description": "Per asked `stop_ids`, the sequence of the trip's call it is, by stop key, in order (a stop either side leaves out does not shift the rest); null: not a call of it",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Stop Sequences",
+            "type": "array"
+          },
+          "trip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trip"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "release_id",
+          "generated_at",
+          "trip"
+        ],
+        "title": "TripMatch",
+        "type": "object"
+      },
+      "TripMatchRequest": {
+        "description": "A trip as MOTIS names it (an itinerary's transit leg or a stop time).",
+        "properties": {
+          "from_stop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The leg's MOTIS `from.stopId`: where the passenger boards",
+            "title": "From Stop Id"
+          },
+          "stop_ids": {
+            "description": "The MOTIS trip's stop IDs in order, to be told which call each is",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Stop Ids",
+            "type": "array"
+          },
+          "to_stop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The leg's MOTIS `to.stopId`: where the passenger alights",
+            "title": "To Stop Id"
+          },
+          "trip_id": {
+            "description": "The MOTIS `tripId`, verbatim",
+            "title": "Trip Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id"
+        ],
+        "title": "TripMatchRequest",
+        "type": "object"
+      },
       "TripPart": {
         "properties": {
           "run_part": {
@@ -5633,7 +5569,7 @@
           "bearing": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -5832,7 +5768,7 @@
           "bearing": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -5958,14 +5894,6 @@
             "title": "Source",
             "type": "string"
           },
-          "sources": {
-            "description": "Sources reporting it now",
-            "items": {
-              "type": "string"
-            },
-            "title": "Sources",
-            "type": "array"
-          },
           "state": {
             "enum": [
               "running",
@@ -5978,7 +5906,15 @@
             "type": "string"
           },
           "traits": {
-            "$ref": "#/components/schemas/VehicleTraits"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleTraits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null in a viewport: they are in a search and `/vehicles/{id}`"
           },
           "trip_id": {
             "anyOf": [
@@ -7750,47 +7686,6 @@
         ]
       }
     },
-    "/api/v1/journeys/enrich": {
-      "post": {
-        "operationId": "enrich_api_v1_journeys_enrich_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnrichRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Enrichment"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        },
-        "summary": "What Oběhy knows of the trips of MOTIS itinerary legs, leg by leg",
-        "tags": [
-          "journeys"
-        ]
-      }
-    },
     "/api/v1/lines": {
       "get": {
         "operationId": "lines_api_v1_lines_get",
@@ -8641,6 +8536,47 @@
         ]
       }
     },
+    "/api/v1/trips/match": {
+      "post": {
+        "operationId": "match_api_v1_trips_match_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripMatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripMatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "The Oběhy trip a MOTIS trip is, with which of its calls each MOTIS stop is",
+        "tags": [
+          "trips"
+        ]
+      }
+    },
     "/api/v1/trips/{trip_id}/history": {
       "get": {
         "operationId": "trip_history_api_v1_trips__trip_id__history_get",
@@ -9023,6 +8959,78 @@
           }
         },
         "summary": "A trip's composition from a call onward: units with their spans, and segments",
+        "tags": [
+          "trips"
+        ]
+      }
+    },
+    "/api/v1/trips/{trip_id}/{service_date}/live": {
+      "get": {
+        "operationId": "trip_live_api_v1_trips__trip_id___service_date__live_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "title": "Trip Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "service_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Service Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripLive"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoneTrip"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What changes on a trip while it runs: delay, vehicles, platforms, alerts",
         "tags": [
           "trips"
         ]

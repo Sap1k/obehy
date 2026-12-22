@@ -1,4 +1,4 @@
-"""MOTIS trip and stop IDs (`obehy.api.motis`) and the leg span of an enriched trip."""
+"""MOTIS trip and stop IDs (`obehy.api.motis`) and the span ridden of a matched trip."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from obehy.api.journeys import leg_span, stop_sequences
 from obehy.api.motis import Dataset, load_datasets, parse_stop_id, parse_trip_id
+from obehy.api.motis_trips import leg_span, stop_sequences
 from obehy.api.schema import TripCall
 
 KNOWN = (

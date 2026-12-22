@@ -5,7 +5,7 @@ import {
   IconTrain,
   IconWheelchair,
 } from "@tabler/icons-react";
-import type { TripVehicle } from "../api/client";
+import type { TripVehicle, Vehicle } from "../api/client";
 import { plateUrl } from "../lib/plates";
 import classes from "./VehicleCard.module.css";
 
@@ -27,7 +27,7 @@ export function VehicleCard({
   vehicle,
   mode,
 }: {
-  vehicle: Omit<TripVehicle, "physical">;
+  vehicle: Pick<TripVehicle, "vehicle_id"> & Pick<Vehicle, "traits">;
   mode: string;
 }) {
   const traits = vehicle.traits ?? {};

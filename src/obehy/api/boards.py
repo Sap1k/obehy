@@ -160,7 +160,6 @@ def _board(
             platform=r["platform"],
             live_platform=r["live_platform"],
             live_sector=r["live_sector"],
-            live_platform_text=r["live_platform_text"],
             vehicle=(vehicle := vehicles.get((r["trip_id"], r["service_date"]))),
             sources=list(r["sources"] or []),
             step_free=step_free(

@@ -1,4 +1,4 @@
-# MOTIS datasets the API can enrich (`POST /api/v1/journeys/enrich`, src/obehy/api/motis.py).
+# MOTIS datasets whose trips the API can match (`POST /api/v1/trips/match`, src/obehy/api/motis.py).
 # A MOTIS instance prefixes each dataset's trip and stop IDs with its own tag, so the tags are
 # listed per instance rather than parsed. Versioned like the API limits: a change of meaning is a
 # new file.

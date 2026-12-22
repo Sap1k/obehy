@@ -25,8 +25,7 @@ def group_members(snap: Snapshot, location_id: str) -> list[schema.Stop]:
         for r in snap.all("stop_group_members", {"location_id": location_id})
     ]
     group = [
-        schema.GroupMember(location_id=m.location_id, name=m.name, domain=m.domain, modes=m.modes)
-        for m in members
+        schema.GroupMember(location_id=m.location_id, name=m.name, modes=m.modes) for m in members
     ]
     for m in members:
         m.group = group

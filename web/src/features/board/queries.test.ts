@@ -6,12 +6,9 @@ const stop = {
   location_id: "jdf:stop:1",
   name: "Děčín hl.n.",
   kind: "stop_place",
-  domain: "rail",
   municipality: null,
-  district: null,
   latitude: null,
   longitude: null,
-  coordinate_precision: "exact",
 };
 
 function answer(rows: number, next: string | null) {

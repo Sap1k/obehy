@@ -313,6 +313,13 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-22** — `/api/v1` made lean before the app's release. `POST /trips/match` replaces
+  `/journeys/enrich`: the app opens one MOTIS trip at a time and gets the whole Oběhy trip and its
+  stops' calls in one answer. `/trips/{trip_id}/{service_date}/live` is what changes on a trip
+  already shown. A viewport's vehicles carry what a map draws (no traits, no long line name beside
+  a short one); positions are to about a metre, bearings to a degree. Gone, read by no client:
+  `live_platform_text`, a vehicle's `sources`, a stop's `domain`, `district` and
+  `coordinate_precision`.
 - **2026-12-22** — Dependencies brought up to date, and a green push to main now goes live by
   itself (README, "Updates" and "Dependencies"). Python 3.14, Node 26, TypeScript 6, MapLibre
   GL 6; orval generates the web app's API client. CI builds, tries and scans the three images,

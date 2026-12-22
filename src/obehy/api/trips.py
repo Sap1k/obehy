@@ -109,7 +109,6 @@ def trip_call(
         platform=row["platform"],
         live_platform=row["live_platform"],
         live_sector=row["live_sector"],
-        live_platform_text=row["live_platform_text"],
         scheduled_arrival=row["scheduled_arrival"],
         scheduled_departure=row["scheduled_departure"],
         estimated_arrival=row["estimated_arrival"],
@@ -276,7 +275,7 @@ def trip_history(
 
 @dataclass(frozen=True, slots=True)
 class Assembled:
-    """What a trip on a date is shown with, read once for a trip page and an enriched leg."""
+    """What a trip on a date is shown with, read once for the trip and for what is live on it."""
 
     row: DictRow
     journey: schema.JourneyKey | None
@@ -445,7 +444,7 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
             start = len(calls) - 1 if merged else len(calls)
         if merged:
             last, first = calls[-1].call, own[0]
-            board = last if last.live_platform_text else first
+            board = last if last.live_platform else first
             calls[-1] = calls[-1].model_copy(
                 update={
                     # The stop they meet at is where it goes on as the other line.
@@ -457,7 +456,6 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
                             "platform": last.platform or first.platform,
                             "live_platform": board.live_platform,
                             "live_sector": board.live_sector,
-                            "live_platform_text": board.live_platform_text,
                             "passed": first.passed,
                         }
                     ),
@@ -485,6 +483,110 @@ def _run(snap: Snapshot, limits: Limits, trip: TripOnDate, shown: Assembled) -> 
     )
 
 
+def _running(snap: Snapshot, trip_id: str, service_date: date) -> TripOnDate | JSONResponse:
+    """The trip as it runs on the date; 410 for one of an older timetable, 404 for none."""
+
+    found = trip_on(snap, trip_id, service_date)
+    if found is None:
+        journey = gone(snap, trip_id, service_date)
+        if journey is None:
+            raise HTTPException(404, f"no trip {trip_id}")
+        body = schema.GoneTrip(
+            title="Gone",
+            status=410,
+            detail=f"{trip_id} is from an older timetable version",
+            service_date=service_date,
+            journey=journey,
+            by_key=by_key_path(journey.namespace, journey.key, service_date),
+        )
+        return JSONResponse(
+            body.model_dump(mode="json"), status_code=410, media_type="application/problem+json"
+        )
+    if not found.runs:
+        raise HTTPException(404, f"{trip_id} does not run on {service_date}")
+    return found
+
+
+def whole_trip(
+    snap: Snapshot, limits: Limits, trip: TripOnDate, included: frozenset[str] = frozenset()
+) -> schema.Trip:
+    """A running trip as `/trips/{trip_id}/{service_date}` answers it."""
+
+    shown = assemble(snap, limits, trip)
+    row, journey = shown.row, shown.journey
+    params = {
+        "trip_id": trip.trip_id,
+        "service_date": trip.service_date,
+        "release_id": snap.release_id,
+    }
+    parts = (
+        snap.all("trip_parts", {"run_key": row["run_key"], "service_date": trip.service_date})
+        if row["run_key"] is not None
+        else []
+    )
+    links = (
+        []
+        if journey is None
+        else snap.all(
+            "trip_links",
+            {"namespace": journey.namespace, "key": journey.key, "service_date": trip.service_date},
+        )
+    )
+    shape = None
+    if "shape" in included and row["shape_id"] is not None:
+        geometry = snap.one("trip_shape", {"shape_id": row["shape_id"]})
+        shape = None if geometry is None else geometry["geometry"]
+    return schema.Trip(
+        **envelope(snap),
+        trip_id=trip.trip_id,
+        service_date=trip.service_date,
+        journey=journey,
+        line=line(row),
+        agency=row["agency"],
+        trip_short_name=row["trip_short_name"],
+        headsign=row["headsign"],
+        wheelchair_accessible=tristate(row["wheelchair_accessible"]),
+        bikes_allowed=tristate(row["bikes_allowed"]),
+        amenities=amenities(shown.features),
+        realtime=shown.realtime,
+        vehicles=shown.vehicles,
+        run_parts=[schema.TripPart.model_validate(p) for p in parts]
+        or [schema.TripPart(trip_id=trip.trip_id, run_part=None)],
+        composition=shown.composition,
+        calls=shown.calls,
+        next_call=next_call(shown.calls),
+        run=_run(snap, limits, trip, shown) if "run" in included else None,
+        features=shown.features,
+        notes=note_groups(load_codes(), shown.features),
+        connections=[
+            schema.Connection(
+                direction=c["direction"],
+                at_sequence=c["at_sequence"],
+                wait_minutes=c["wait_minutes"],
+                line=c["line"],
+                destination=c["destination"],
+                note=c["note"],
+                trip=None
+                if c["target_trip_id"] is None
+                else schema.TripRef(trip_id=c["target_trip_id"], service_date=trip.service_date),
+            )
+            for c in snap.all("trip_connections", params)
+        ],
+        links=[
+            schema.JourneyLink(
+                kind=k["kind"],
+                journey=schema.JourneyKey(namespace=k["namespace"], key=k["key"]),
+                trip=None
+                if k["trip_id"] is None
+                else schema.TripRef(trip_id=k["trip_id"], service_date=trip.service_date),
+            )
+            for k in links
+        ],
+        alerts=shown.alerts,
+        shape=shape,
+    )
+
+
 @router.get(
     "/trips/{trip_id}/{service_date}",
     response_model=schema.Trip,
@@ -505,92 +607,43 @@ def trip(
         ),
     ] = None,
 ) -> schema.Trip | JSONResponse:
-    included = {part.strip() for part in (include or "").split(",") if part.strip()}
+    included = frozenset(part.strip() for part in (include or "").split(","))
     realtime_cache(response, limits)
-    found = trip_on(snap, trip_id, service_date)
-    if found is None:
-        journey = gone(snap, trip_id, service_date)
-        if journey is None:
-            raise HTTPException(404, f"no trip {trip_id}")
-        body = schema.GoneTrip(
-            title="Gone",
-            status=410,
-            detail=f"{trip_id} is from an older timetable version",
-            service_date=service_date,
-            journey=journey,
-            by_key=by_key_path(journey.namespace, journey.key, service_date),
-        )
-        return JSONResponse(
-            body.model_dump(mode="json"), status_code=410, media_type="application/problem+json"
-        )
-    if not found.runs:
-        raise HTTPException(404, f"{trip_id} does not run on {service_date}")
+    found = _running(snap, trip_id, service_date)
+    if isinstance(found, JSONResponse):
+        return found
+    return whole_trip(snap, limits, found, included)
+
+
+@router.get(
+    "/trips/{trip_id}/{service_date}/live",
+    response_model=schema.TripLive,
+    responses={404: {"model": schema.Problem}, 410: {"model": schema.GoneTrip}},
+    summary="What changes on a trip while it runs: delay, vehicles, platforms, alerts",
+)
+def trip_live(
+    response: Response, snap: SnapshotDep, limits: LimitsDep, trip_id: str, service_date: date
+) -> schema.TripLive | JSONResponse:
+    realtime_cache(response, limits)
+    found = _running(snap, trip_id, service_date)
+    if isinstance(found, JSONResponse):
+        return found
     shown = assemble(snap, limits, found)
-    row, journey = shown.row, shown.journey
-    params = {"trip_id": trip_id, "service_date": service_date, "release_id": snap.release_id}
-    parts = (
-        snap.all("trip_parts", {"run_key": row["run_key"], "service_date": service_date})
-        if row["run_key"] is not None
-        else []
-    )
-    links = (
-        []
-        if journey is None
-        else snap.all(
-            "trip_links",
-            {"namespace": journey.namespace, "key": journey.key, "service_date": service_date},
-        )
-    )
-    shape = None
-    if "shape" in included and row["shape_id"] is not None:
-        geometry = snap.one("trip_shape", {"shape_id": row["shape_id"]})
-        shape = None if geometry is None else geometry["geometry"]
-    return schema.Trip(
+    return schema.TripLive(
         **envelope(snap),
         trip_id=trip_id,
         service_date=service_date,
-        journey=journey,
-        line=line(row),
-        agency=row["agency"],
-        trip_short_name=row["trip_short_name"],
-        headsign=row["headsign"],
-        wheelchair_accessible=tristate(row["wheelchair_accessible"]),
-        bikes_allowed=tristate(row["bikes_allowed"]),
-        amenities=amenities(shown.features),
         realtime=shown.realtime,
         vehicles=shown.vehicles,
-        run_parts=[schema.TripPart.model_validate(p) for p in parts]
-        or [schema.TripPart(trip_id=trip_id, run_part=None)],
-        composition=shown.composition,
-        calls=shown.calls,
-        next_call=next_call(shown.calls),
-        run=_run(snap, limits, found, shown) if "run" in included else None,
-        features=shown.features,
-        notes=note_groups(load_codes(), shown.features),
-        connections=[
-            schema.Connection(
-                direction=c["direction"],
-                at_sequence=c["at_sequence"],
-                wait_minutes=c["wait_minutes"],
-                line=c["line"],
-                destination=c["destination"],
-                note=c["note"],
-                trip=None
-                if c["target_trip_id"] is None
-                else schema.TripRef(trip_id=c["target_trip_id"], service_date=service_date),
+        platforms=[
+            schema.LivePlatform(
+                sequence=c.sequence,
+                platform=c.platform,
+                live_platform=c.live_platform,
+                live_sector=c.live_sector,
             )
-            for c in snap.all("trip_connections", params)
-        ],
-        links=[
-            schema.JourneyLink(
-                kind=k["kind"],
-                journey=schema.JourneyKey(namespace=k["namespace"], key=k["key"]),
-                trip=None
-                if k["trip_id"] is None
-                else schema.TripRef(trip_id=k["trip_id"], service_date=service_date),
-            )
-            for k in links
+            for c in shown.calls
+            if c.live_platform is not None
         ],
         alerts=shown.alerts,
-        shape=shape,
     )

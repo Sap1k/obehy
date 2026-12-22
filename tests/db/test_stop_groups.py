@@ -213,13 +213,11 @@ def test_search_shows_a_group_once_as_the_stop_found(client: TestClient) -> None
         {
             "location_id": "czptt:location:CZ1",
             "name": "Ves",
-            "domain": "heavy_rail",
             "modes": ["rail"],
         },
         {
             "location_id": "jdf:stop:ves2",
             "name": "Ves,,žel.st.",
-            "domain": "surface",
             "modes": ["bus"],
         },
     ]

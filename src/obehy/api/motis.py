@@ -1,4 +1,4 @@
-"""MOTIS trip and stop IDs, and which of them name Oběhy trips (`journeys.py`).
+"""MOTIS trip and stop IDs, and which of them name Oběhy trips (`motis_trips.py`).
 
 MOTIS names a trip `{YYYYMMDD}_{HH:MM}_{tag}_{trip_id}`: the GTFS service date, the GTFS time of
 the trip's first departure (past 24:00 after midnight) and the dataset's own trip ID prefixed

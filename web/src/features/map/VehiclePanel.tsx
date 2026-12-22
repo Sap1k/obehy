@@ -205,19 +205,15 @@ function VehicleSection({
   return (
     <section className={tripClasses.section}>
       <h3 className={tripClasses.sectionTitle}>Vozidlo</h3>
-      <VehicleCard
-        vehicle={
-          vehicle ?? {
-            vehicle_id: vehicleId,
-            bearing: null,
-            last_seen: detail?.generated_at ?? new Date().toISOString(),
-            latitude: null,
-            longitude: null,
-            state: "not_in_service",
-          }
-        }
-        mode={mode ?? vehicle?.line?.mode ?? "bus"}
-      />
+      {/* The map's row says nothing of the vehicle itself: that comes with its own answer. */}
+      {vehicle && !vehicle.traits ? (
+        <Skeleton height={44} />
+      ) : (
+        <VehicleCard
+          vehicle={vehicle ?? { vehicle_id: vehicleId }}
+          mode={mode ?? vehicle?.line?.mode ?? "bus"}
+        />
+      )}
       {children}
       {source && (
         <Link

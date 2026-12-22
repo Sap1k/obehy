@@ -31,7 +31,6 @@ const tram = (id: string, headsign: string, fleet: string): Vehicle => ({
   delay_min: 0,
   punctuality: "on_time",
   traits: { fleet_number: fleet },
-  sources: ["pid"],
 });
 
 /** The API: what it answers for a path. */

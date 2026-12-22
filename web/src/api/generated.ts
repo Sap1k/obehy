@@ -249,8 +249,6 @@ export interface Departure {
   line: Line;
   /** The platform the station board shows now, written as `platform` is: `<platform>/<track>` where it shows both, else the one it shows; null when no board has shown one */
   live_platform?: string | null;
-  /** `live_platform` with its sector and marks as the board writes them: `2/3J` */
-  live_platform_text?: string | null;
   /** The sector of `live_platform` the train stops in, when the board says it: `J`, `B-D` */
   live_sector?: string | null;
   /** The stop place of this row (multi-stop boards) */
@@ -280,22 +278,18 @@ export interface Departure {
 }
 
 /**
- * A stop of a station group (BASE_PLAN.md section 7.4): what it is called, which domain it
- * is in, and what calls there.
+ * A stop of a station group (BASE_PLAN.md section 7.4): what it is called and what calls
+ * there.
  */
 export interface GroupMember {
-  domain: string;
   location_id: string;
   modes?: string[];
   name: string;
 }
 
 export interface Stop {
-  coordinate_precision: string;
   /** From the `near` point */
   distance_m?: number | null;
-  district: string | null;
-  domain: string;
   /** A railway station and the stop in front of it, stations first, this stop among them: in search, a stop place and its boards; null when it stands alone */
   group?: GroupMember[] | null;
   kind: string;
@@ -464,226 +458,6 @@ export interface Departures {
   /** Every stop place of a multi-stop board */
   stops: Stop[];
   until: string;
-}
-
-/**
- * A transit leg of a MOTIS itinerary (or a MOTIS stop time), as MOTIS named it.
- */
-export interface EnrichLegRequest {
-  /** The leg's MOTIS `from.stopId`: where the passenger boards */
-  from_stop_id?: string | null;
-  /** The MOTIS trip's stop IDs in order, to be told which Oběhy call each is */
-  stop_ids?: string[];
-  /** The leg's MOTIS `to.stopId`: where the passenger alights */
-  to_stop_id?: string | null;
-  /** The leg's MOTIS `tripId`, verbatim */
-  trip_id: string;
-}
-
-export interface EnrichRequest {
-  /**
-     * At most the limit's `enrich_legs_max` legs
-     * @minItems 1
-     */
-  legs: EnrichLegRequest[];
-}
-
-export type TripCallAlighting = typeof TripCallAlighting[keyof typeof TripCallAlighting];
-
-
-export const TripCallAlighting = {
-  regular: 'regular',
-  none: 'none',
-  phone: 'phone',
-  ask_driver: 'ask_driver',
-} as const;
-
-export type TripCallBoarding = typeof TripCallBoarding[keyof typeof TripCallBoarding];
-
-
-export const TripCallBoarding = {
-  regular: 'regular',
-  none: 'none',
-  phone: 'phone',
-  ask_driver: 'ask_driver',
-} as const;
-
-/**
- * Its band, as a departure's
- */
-export type TripCallPunctuality = typeof TripCallPunctuality[keyof typeof TripCallPunctuality];
-
-
-export const TripCallPunctuality = {
-  early: 'early',
-  on_time: 'on_time',
-  late: 'late',
-  very_late: 'very_late',
-  unknown: 'unknown',
-  cancelled: 'cancelled',
-} as const;
-
-export type TripCallSourceClass = typeof TripCallSourceClass[keyof typeof TripCallSourceClass] | null;
-
-
-export const TripCallSourceClass = {
-  gps: 'gps',
-  source: 'source',
-} as const;
-
-export type TripCallStatus = typeof TripCallStatus[keyof typeof TripCallStatus];
-
-
-export const TripCallStatus = {
-  scheduled: 'scheduled',
-  predicted: 'predicted',
-  actual: 'actual',
-  inferred: 'inferred',
-  no_realtime: 'no_realtime',
-  cancelled: 'cancelled',
-} as const;
-
-export interface TripCall {
-  alighting: TripCallAlighting;
-  boarding: TripCallBoarding;
-  /** At the time a rider meets (its departure, at the last call its arrival): shown minutes late; null without a live estimate */
-  delay_min: number | null;
-  estimated_arrival: string | null;
-  estimated_departure: string | null;
-  /** request_stop, on_request, conditional, exit_only, boarding_only, not_stopping, border_control_only */
-  flags: string[];
-  latitude: number | null;
-  /** The platform the station board shows now, as a departure's */
-  live_platform?: string | null;
-  /** As the board writes them, as a departure's */
-  live_platform_text?: string | null;
-  /** Its sector, as a departure's */
-  live_sector?: string | null;
-  location_id: string;
-  longitude: number | null;
-  name: string;
-  /** The vehicle has left it: as realtime says, else once its expected time is behind (`[trips] passed_after_s`); a cancelled call never is */
-  passed: boolean;
-  platform: string | null;
-  /** Its band, as a departure's */
-  punctuality: TripCallPunctuality;
-  scheduled_arrival: string | null;
-  scheduled_departure: string | null;
-  sequence: number;
-  source_class: TripCallSourceClass;
-  status: TripCallStatus;
-}
-
-/**
- * resolved; not_running (the trip does not run on the date); not_found; ambiguous (a key names several trips); unknown_dataset (not an Oběhy-known MOTIS dataset: abroad, or a feed without keys); malformed (not a MOTIS trip ID)
- */
-export type EnrichedLegOutcome = typeof EnrichedLegOutcome[keyof typeof EnrichedLegOutcome];
-
-
-export const EnrichedLegOutcome = {
-  resolved: 'resolved',
-  not_running: 'not_running',
-  not_found: 'not_found',
-  ambiguous: 'ambiguous',
-  unknown_dataset: 'unknown_dataset',
-  malformed: 'malformed',
-} as const;
-
-export type TripRealtimeLifecycle = typeof TripRealtimeLifecycle[keyof typeof TripRealtimeLifecycle];
-
-
-export const TripRealtimeLifecycle = {
-  forecast: 'forecast',
-  pre_trip: 'pre_trip',
-  running: 'running',
-  finished: 'finished',
-  cancelled: 'cancelled',
-} as const;
-
-/**
- * Its band; unknown when stale
- */
-export type TripRealtimePunctuality = typeof TripRealtimePunctuality[keyof typeof TripRealtimePunctuality];
-
-
-export const TripRealtimePunctuality = {
-  early: 'early',
-  on_time: 'on_time',
-  late: 'late',
-  very_late: 'very_late',
-  unknown: 'unknown',
-  cancelled: 'cancelled',
-} as const;
-
-/**
- * A source the trip's realtime came from.
- */
-export interface RealtimeSource {
-  /** When it last brought anything new */
-  heard_at: string | null;
-  label: Label | null;
-  /** Its positions drive the trip's progress */
-  leads_position: boolean;
-  /** When it last gave a usable position */
-  position_at: string | null;
-  /** The delay it last reported itself */
-  reported_delay_s: number | null;
-  source: string;
-}
-
-export interface TripRealtime {
-  /** How late the journey runs now, the lateness its predictions start from, in shown minutes */
-  delay_min: number | null;
-  lifecycle: TripRealtimeLifecycle;
-  off_route: boolean;
-  /** Its band; unknown when stale */
-  punctuality: TripRealtimePunctuality;
-  sources: RealtimeSource[];
-  stale: boolean;
-  updated_at: string;
-}
-
-export interface TripRef {
-  service_date: string;
-  trip_id: string;
-}
-
-/**
- * What Oběhy knows of one leg's trip. Anything but `resolved` leaves the client with the
- * MOTIS data alone; `detail` says why.
- */
-export interface EnrichedLeg {
-  agency?: string | null;
-  /** As a trip's `alerts` */
-  alerts?: Alert[];
-  /** The leg's calls, boarding to alighting, when both stops were found on the trip (`leg_calls`); otherwise every passenger call of the trip */
-  calls?: TripCall[];
-  /** A composition source answers for this trip (`…/composition`) */
-  composition?: boolean;
-  detail?: string | null;
-  headsign?: string | null;
-  journey?: JourneyKey | null;
-  /** Whether `calls` are the leg's span, not the whole trip */
-  leg_calls?: boolean;
-  line?: Line | null;
-  motis_trip_id: string;
-  /** resolved; not_running (the trip does not run on the date); not_found; ambiguous (a key names several trips); unknown_dataset (not an Oběhy-known MOTIS dataset: abroad, or a feed without keys); malformed (not a MOTIS trip ID) */
-  outcome: EnrichedLegOutcome;
-  realtime?: TripRealtime | null;
-  /** Per asked `stop_ids`, the sequence of the trip's call it is, by stop key, in order (a stop either side leaves out does not shift the rest); null: not a call of it */
-  stop_sequences?: (number | null)[];
-  /** The Oběhy trip: `/trips/{trip_id}/{service_date}` */
-  trip?: TripRef | null;
-  trip_short_name?: string | null;
-  vehicles?: TripVehicle[];
-}
-
-export interface Enrichment {
-  generated_at: string;
-  /** One per leg asked, in the order asked */
-  legs: EnrichedLeg[];
-  /** The active release the answer was read from. */
-  release_id: string;
 }
 
 export interface LineSummary {
@@ -1062,6 +836,388 @@ export interface Stops {
 }
 
 /**
+ * A trip as MOTIS names it (an itinerary's transit leg or a stop time).
+ */
+export interface TripMatchRequest {
+  /** The leg's MOTIS `from.stopId`: where the passenger boards */
+  from_stop_id?: string | null;
+  /**
+     * The MOTIS trip's stop IDs in order, to be told which call each is
+     * @maxItems 500
+     */
+  stop_ids?: string[];
+  /** The leg's MOTIS `to.stopId`: where the passenger alights */
+  to_stop_id?: string | null;
+  /** The MOTIS `tripId`, verbatim */
+  trip_id: string;
+}
+
+export type AmenitiesBicycles = typeof AmenitiesBicycles[keyof typeof AmenitiesBicycles] | null;
+
+
+export const AmenitiesBicycles = {
+  prohibited: 'prohibited',
+  reservation_required: 'reservation_required',
+  reservation_available: 'reservation_available',
+  allowed: 'allowed',
+} as const;
+
+export type AmenitiesReservation = typeof AmenitiesReservation[keyof typeof AmenitiesReservation] | null;
+
+
+export const AmenitiesReservation = {
+  required: 'required',
+  available: 'available',
+} as const;
+
+export type AmenitiesWheelchair = typeof AmenitiesWheelchair[keyof typeof AmenitiesWheelchair] | null;
+
+
+export const AmenitiesWheelchair = {
+  booking_required: 'booking_required',
+  booking_recommended: 'booking_recommended',
+  accessible: 'accessible',
+  partly: 'partly',
+} as const;
+
+/**
+ * What holds for the whole trip; features of some calls only stay in `features`.
+ */
+export interface Amenities {
+  bicycles: AmenitiesBicycles;
+  conditional: boolean;
+  integrated_transport: IntegratedSystem[];
+  luggage: boolean;
+  /** Runs only on request (demand responsive) */
+  on_request: boolean;
+  /** The calendar designations, as printed */
+  operates: Label[];
+  refreshments: boolean;
+  reservation: AmenitiesReservation;
+  self_service_ticketing: boolean;
+  wheelchair: AmenitiesWheelchair;
+}
+
+export type TripCallAlighting = typeof TripCallAlighting[keyof typeof TripCallAlighting];
+
+
+export const TripCallAlighting = {
+  regular: 'regular',
+  none: 'none',
+  phone: 'phone',
+  ask_driver: 'ask_driver',
+} as const;
+
+export type TripCallBoarding = typeof TripCallBoarding[keyof typeof TripCallBoarding];
+
+
+export const TripCallBoarding = {
+  regular: 'regular',
+  none: 'none',
+  phone: 'phone',
+  ask_driver: 'ask_driver',
+} as const;
+
+/**
+ * Its band, as a departure's
+ */
+export type TripCallPunctuality = typeof TripCallPunctuality[keyof typeof TripCallPunctuality];
+
+
+export const TripCallPunctuality = {
+  early: 'early',
+  on_time: 'on_time',
+  late: 'late',
+  very_late: 'very_late',
+  unknown: 'unknown',
+  cancelled: 'cancelled',
+} as const;
+
+export type TripCallSourceClass = typeof TripCallSourceClass[keyof typeof TripCallSourceClass] | null;
+
+
+export const TripCallSourceClass = {
+  gps: 'gps',
+  source: 'source',
+} as const;
+
+export type TripCallStatus = typeof TripCallStatus[keyof typeof TripCallStatus];
+
+
+export const TripCallStatus = {
+  scheduled: 'scheduled',
+  predicted: 'predicted',
+  actual: 'actual',
+  inferred: 'inferred',
+  no_realtime: 'no_realtime',
+  cancelled: 'cancelled',
+} as const;
+
+export interface TripCall {
+  alighting: TripCallAlighting;
+  boarding: TripCallBoarding;
+  /** At the time a rider meets (its departure, at the last call its arrival): shown minutes late; null without a live estimate */
+  delay_min: number | null;
+  estimated_arrival: string | null;
+  estimated_departure: string | null;
+  /** request_stop, on_request, conditional, exit_only, boarding_only, not_stopping, border_control_only */
+  flags: string[];
+  latitude: number | null;
+  /** The platform the station board shows now, as a departure's */
+  live_platform?: string | null;
+  /** Its sector, as a departure's */
+  live_sector?: string | null;
+  location_id: string;
+  longitude: number | null;
+  name: string;
+  /** The vehicle has left it: as realtime says, else once its expected time is behind (`[trips] passed_after_s`); a cancelled call never is */
+  passed: boolean;
+  platform: string | null;
+  /** Its band, as a departure's */
+  punctuality: TripCallPunctuality;
+  scheduled_arrival: string | null;
+  scheduled_departure: string | null;
+  sequence: number;
+  source_class: TripCallSourceClass;
+  status: TripCallStatus;
+}
+
+export type ConnectionDirection = typeof ConnectionDirection[keyof typeof ConnectionDirection];
+
+
+export const ConnectionDirection = {
+  waits_for: 'waits_for',
+  connects_to: 'connects_to',
+} as const;
+
+export interface TripRef {
+  service_date: string;
+  trip_id: string;
+}
+
+/**
+ * A connection the timetable promises at one call (JDF návaznosti, CZPTT claims).
+ */
+export interface Connection {
+  at_sequence: number | null;
+  destination: string | null;
+  direction: ConnectionDirection;
+  line: string | null;
+  note: string | null;
+  /** The resolved trip, when the claim names one */
+  trip: TripRef | null;
+  wait_minutes: number | null;
+}
+
+export type JourneyLinkKind = typeof JourneyLinkKind[keyof typeof JourneyLinkKind];
+
+
+export const JourneyLinkKind = {
+  continues_as: 'continues_as',
+  continued_from: 'continued_from',
+  splits_from: 'splits_from',
+  joins: 'joins',
+} as const;
+
+/**
+ * A train continuing under another number, splitting or joining.
+ */
+export interface JourneyLink {
+  journey: JourneyKey;
+  kind: JourneyLinkKind;
+  trip: TripRef | null;
+}
+
+/**
+ * plain: shown as its sign alone (its text in the legend); stated: its sign with its text; detail: on request
+ */
+export type MarkedNoteTier = typeof MarkedNoteTier[keyof typeof MarkedNoteTier];
+
+
+export const MarkedNoteTier = {
+  plain: 'plain',
+  stated: 'stated',
+  detail: 'detail',
+} as const;
+
+/**
+ * A code the timetable marks with a sign (a JDF fixed code, a CZPTT central note).
+ */
+export interface MarkedNote {
+  /** The API's icon of the code's meaning */
+  icon: string;
+  /** `system:code`, the sign's key */
+  key: string;
+  text: string;
+  /** plain: shown as its sign alone (its text in the legend); stated: its sign with its text; detail: on request */
+  tier: MarkedNoteTier;
+}
+
+/**
+ * A trip's timetable notes grouped for reading (codes repeat per call range; each is
+ * listed once; the stopping codes of single calls are the calls' flags, not notes).
+ */
+export interface NoteGroups {
+  /** The longer texts */
+  long: string[];
+  /** The codes marked with a sign, in print order */
+  marked: MarkedNote[];
+  /** When it runs, in week order */
+  operates: MarkedNote[];
+}
+
+export type TripRealtimeLifecycle = typeof TripRealtimeLifecycle[keyof typeof TripRealtimeLifecycle];
+
+
+export const TripRealtimeLifecycle = {
+  forecast: 'forecast',
+  pre_trip: 'pre_trip',
+  running: 'running',
+  finished: 'finished',
+  cancelled: 'cancelled',
+} as const;
+
+/**
+ * Its band; unknown when stale
+ */
+export type TripRealtimePunctuality = typeof TripRealtimePunctuality[keyof typeof TripRealtimePunctuality];
+
+
+export const TripRealtimePunctuality = {
+  early: 'early',
+  on_time: 'on_time',
+  late: 'late',
+  very_late: 'very_late',
+  unknown: 'unknown',
+  cancelled: 'cancelled',
+} as const;
+
+/**
+ * A source the trip's realtime came from.
+ */
+export interface RealtimeSource {
+  /** When it last brought anything new */
+  heard_at: string | null;
+  label: Label | null;
+  /** Its positions drive the trip's progress */
+  leads_position: boolean;
+  /** When it last gave a usable position */
+  position_at: string | null;
+  /** The delay it last reported itself */
+  reported_delay_s: number | null;
+  source: string;
+}
+
+export interface TripRealtime {
+  /** How late the journey runs now, the lateness its predictions start from, in shown minutes */
+  delay_min: number | null;
+  lifecycle: TripRealtimeLifecycle;
+  off_route: boolean;
+  /** Its band; unknown when stale */
+  punctuality: TripRealtimePunctuality;
+  sources: RealtimeSource[];
+  stale: boolean;
+  updated_at: string;
+}
+
+/**
+ * An alert a run shows: its parts' own and their lines', and the severe ones of its stops
+ * still ahead (a stop's others are on its board).
+ */
+export interface RunAlert {
+  alert: Alert;
+  /** For a stop's alert, the index in `run.calls` of the call it is shown at (the first not passed there); null for a part's or its line's */
+  call: number | null;
+  /** The part's line it concerns (the trip's for a stop's) */
+  line: Line;
+  trip_short_name: string | null;
+}
+
+/**
+ * A call of the trip's run: the trips one rides through without changing, before and after
+ * it (in-seat transfers, a train path's parts), in order. Where a part starts at the stop the
+ * previous one ends at, the two are one call with the later part's departure.
+ */
+export interface RunCall {
+  call: TripCall;
+  /** Where a part on another line than the part before it begins (the stop the two meet at, when they do): the line it goes on as */
+  continues_as: Line | null;
+  /** The part the call is of */
+  trip_id: string;
+}
+
+export interface TripRun {
+  alerts: RunAlert[];
+  calls: RunCall[];
+  /** Index of the first call not passed */
+  next: number | null;
+  /** Index of the trip's own first call: the previous part's last where the two meet, as they are one call */
+  start: number;
+}
+
+export interface TripPart {
+  run_part: number | null;
+  trip_id: string;
+}
+
+/**
+ * GeoJSON LineString.
+ */
+export type TripShape = { [key: string]: unknown } | null;
+
+export interface Trip {
+  agency: string | null;
+  /** Current alerts of the trip or its line, and the severe ones of its stops (a stop's others are on its board) */
+  alerts: Alert[];
+  amenities: Amenities;
+  bikes_allowed: boolean | null;
+  calls: TripCall[];
+  /** A composition source answers for this trip (`…/composition`): asking is worth it. Declared by the source, not asked of it. */
+  composition: boolean;
+  connections: Connection[];
+  features: Feature[];
+  generated_at: string;
+  headsign: string | null;
+  journey: JourneyKey | null;
+  line: Line;
+  links: JourneyLink[];
+  /** Index in `calls` of the first not passed */
+  next_call: number | null;
+  notes: NoteGroups;
+  realtime: TripRealtime | null;
+  /** The active release the answer was read from. */
+  release_id: string;
+  /** With `include=run`: the run the trip is part of, the parts before and after it (in-seat transfers, a train path's parts) merged into one list of calls, and the run's alerts */
+  run?: TripRun | null;
+  /** All parts of a rail run on the date, in order. */
+  run_parts: TripPart[];
+  service_date: string;
+  /** GeoJSON LineString. */
+  shape?: TripShape;
+  trip_id: string;
+  trip_short_name: string | null;
+  vehicles: TripVehicle[];
+  wheelchair_accessible: boolean | null;
+}
+
+/**
+ * The Oběhy trip a MOTIS trip is, whole, or none: the client then has MOTIS's data alone.
+ */
+export interface TripMatch {
+  alight_sequence?: number | null;
+  /** The call boarded at; null, as `alight_sequence`, unless both were found */
+  board_sequence?: number | null;
+  generated_at: string;
+  /** Why there is none, for logs (more may come): not_running (not on that date), not_found, ambiguous (a key names several trips), unknown_dataset (abroad, or a feed without keys), malformed (not a MOTIS trip ID) */
+  reason?: string | null;
+  /** The active release the answer was read from. */
+  release_id: string;
+  /** Per asked `stop_ids`, the sequence of the trip's call it is, by stop key, in order (a stop either side leaves out does not shift the rest); null: not a call of it */
+  stop_sequences?: (number | null)[];
+  trip: Trip | null;
+}
+
+/**
  * Its band; unknown when not measured
  */
 export type HistoryDelayPunctuality = typeof HistoryDelayPunctuality[keyof typeof HistoryDelayPunctuality];
@@ -1185,211 +1341,6 @@ export interface TripHistory {
   stops: HistoryStop[];
   trip_id: string;
   until: string;
-}
-
-/**
- * GeoJSON LineString.
- */
-export type TripShape = { [key: string]: unknown } | null;
-
-export type AmenitiesBicycles = typeof AmenitiesBicycles[keyof typeof AmenitiesBicycles] | null;
-
-
-export const AmenitiesBicycles = {
-  prohibited: 'prohibited',
-  reservation_required: 'reservation_required',
-  reservation_available: 'reservation_available',
-  allowed: 'allowed',
-} as const;
-
-export type AmenitiesReservation = typeof AmenitiesReservation[keyof typeof AmenitiesReservation] | null;
-
-
-export const AmenitiesReservation = {
-  required: 'required',
-  available: 'available',
-} as const;
-
-export type AmenitiesWheelchair = typeof AmenitiesWheelchair[keyof typeof AmenitiesWheelchair] | null;
-
-
-export const AmenitiesWheelchair = {
-  booking_required: 'booking_required',
-  booking_recommended: 'booking_recommended',
-  accessible: 'accessible',
-  partly: 'partly',
-} as const;
-
-/**
- * What holds for the whole trip; features of some calls only stay in `features`.
- */
-export interface Amenities {
-  bicycles: AmenitiesBicycles;
-  conditional: boolean;
-  integrated_transport: IntegratedSystem[];
-  luggage: boolean;
-  /** Runs only on request (demand responsive) */
-  on_request: boolean;
-  /** The calendar designations, as printed */
-  operates: Label[];
-  refreshments: boolean;
-  reservation: AmenitiesReservation;
-  self_service_ticketing: boolean;
-  wheelchair: AmenitiesWheelchair;
-}
-
-export type ConnectionDirection = typeof ConnectionDirection[keyof typeof ConnectionDirection];
-
-
-export const ConnectionDirection = {
-  waits_for: 'waits_for',
-  connects_to: 'connects_to',
-} as const;
-
-/**
- * A connection the timetable promises at one call (JDF návaznosti, CZPTT claims).
- */
-export interface Connection {
-  at_sequence: number | null;
-  destination: string | null;
-  direction: ConnectionDirection;
-  line: string | null;
-  note: string | null;
-  /** The resolved trip, when the claim names one */
-  trip: TripRef | null;
-  wait_minutes: number | null;
-}
-
-export type JourneyLinkKind = typeof JourneyLinkKind[keyof typeof JourneyLinkKind];
-
-
-export const JourneyLinkKind = {
-  continues_as: 'continues_as',
-  continued_from: 'continued_from',
-  splits_from: 'splits_from',
-  joins: 'joins',
-} as const;
-
-/**
- * A train continuing under another number, splitting or joining.
- */
-export interface JourneyLink {
-  journey: JourneyKey;
-  kind: JourneyLinkKind;
-  trip: TripRef | null;
-}
-
-/**
- * plain: shown as its sign alone (its text in the legend); stated: its sign with its text; detail: on request
- */
-export type MarkedNoteTier = typeof MarkedNoteTier[keyof typeof MarkedNoteTier];
-
-
-export const MarkedNoteTier = {
-  plain: 'plain',
-  stated: 'stated',
-  detail: 'detail',
-} as const;
-
-/**
- * A code the timetable marks with a sign (a JDF fixed code, a CZPTT central note).
- */
-export interface MarkedNote {
-  /** The API's icon of the code's meaning */
-  icon: string;
-  /** `system:code`, the sign's key */
-  key: string;
-  text: string;
-  /** plain: shown as its sign alone (its text in the legend); stated: its sign with its text; detail: on request */
-  tier: MarkedNoteTier;
-}
-
-/**
- * A trip's timetable notes grouped for reading (codes repeat per call range; each is
- * listed once; the stopping codes of single calls are the calls' flags, not notes).
- */
-export interface NoteGroups {
-  /** The longer texts */
-  long: string[];
-  /** The codes marked with a sign, in print order */
-  marked: MarkedNote[];
-  /** When it runs, in week order */
-  operates: MarkedNote[];
-}
-
-/**
- * An alert a run shows: its parts' own and their lines', and the severe ones of its stops
- * still ahead (a stop's others are on its board).
- */
-export interface RunAlert {
-  alert: Alert;
-  /** For a stop's alert, the index in `run.calls` of the call it is shown at (the first not passed there); null for a part's or its line's */
-  call: number | null;
-  /** The part's line it concerns (the trip's for a stop's) */
-  line: Line;
-  trip_short_name: string | null;
-}
-
-/**
- * A call of the trip's run: the trips one rides through without changing, before and after
- * it (in-seat transfers, a train path's parts), in order. Where a part starts at the stop the
- * previous one ends at, the two are one call with the later part's departure.
- */
-export interface RunCall {
-  call: TripCall;
-  /** Where a part on another line than the part before it begins (the stop the two meet at, when they do): the line it goes on as */
-  continues_as: Line | null;
-  /** The part the call is of */
-  trip_id: string;
-}
-
-export interface TripRun {
-  alerts: RunAlert[];
-  calls: RunCall[];
-  /** Index of the first call not passed */
-  next: number | null;
-  /** Index of the trip's own first call: the previous part's last where the two meet, as they are one call */
-  start: number;
-}
-
-export interface TripPart {
-  run_part: number | null;
-  trip_id: string;
-}
-
-export interface Trip {
-  agency: string | null;
-  /** Current alerts of the trip or its line, and the severe ones of its stops (a stop's others are on its board) */
-  alerts: Alert[];
-  amenities: Amenities;
-  bikes_allowed: boolean | null;
-  calls: TripCall[];
-  /** A composition source answers for this trip (`…/composition`): asking is worth it. Declared by the source, not asked of it. */
-  composition: boolean;
-  connections: Connection[];
-  features: Feature[];
-  generated_at: string;
-  headsign: string | null;
-  journey: JourneyKey | null;
-  line: Line;
-  links: JourneyLink[];
-  /** Index in `calls` of the first not passed */
-  next_call: number | null;
-  notes: NoteGroups;
-  realtime: TripRealtime | null;
-  /** The active release the answer was read from. */
-  release_id: string;
-  /** With `include=run`: the run the trip is part of, the parts before and after it (in-seat transfers, a train path's parts) merged into one list of calls, and the run's alerts */
-  run?: TripRun | null;
-  /** All parts of a rail run on the date, in order. */
-  run_parts: TripPart[];
-  service_date: string;
-  /** GeoJSON LineString. */
-  shape?: TripShape;
-  trip_id: string;
-  trip_short_name: string | null;
-  vehicles: TripVehicle[];
-  wheelchair_accessible: boolean | null;
 }
 
 /**
@@ -1620,6 +1571,35 @@ export interface Composition {
 }
 
 /**
+ * What the station board shows now for a call of the trip.
+ */
+export interface LivePlatform {
+  /** As a call's `live_platform` */
+  live_platform: string;
+  live_sector: string | null;
+  /** The scheduled one, as the call's */
+  platform: string | null;
+  sequence: number;
+}
+
+/**
+ * What changes on a trip while it runs, for a client that has the trip already.
+ */
+export interface TripLive {
+  /** As the trip's `alerts` */
+  alerts: Alert[];
+  generated_at: string;
+  /** The calls a station board shows one for */
+  platforms: LivePlatform[];
+  realtime: TripRealtime | null;
+  /** The active release the answer was read from. */
+  release_id: string;
+  service_date: string;
+  trip_id: string;
+  vehicles: TripVehicle[];
+}
+
+/**
  * Its band
  */
 export type VehiclePunctuality = typeof VehiclePunctuality[keyof typeof VehiclePunctuality];
@@ -1663,10 +1643,9 @@ export interface Vehicle {
   punctuality: VehiclePunctuality;
   service_date: string | null;
   source: string;
-  /** Sources reporting it now */
-  sources?: string[];
   state: VehicleState;
-  traits?: VehicleTraits;
+  /** Null in a viewport: they are in a search and `/vehicles/{id}` */
+  traits?: VehicleTraits | null;
   trip_id: string | null;
   /** The train number (Os 6819) */
   trip_short_name?: string | null;
@@ -2193,30 +2172,6 @@ export const departuresOf = async (params: DeparturesOfParams, options?: Paramet
 
 
 
-export const getEnrichUrl = () => {
-
-
-
-
-  return `/api/v1/journeys/enrich`
-}
-
-/**
- * @summary What Oběhy knows of the trips of MOTIS itinerary legs, leg by leg
- */
-export const enrich = async (enrichRequest: EnrichRequest, options?: Parameters<typeof request>[1]): Promise<Enrichment> => {
-
-  return request<Enrichment>(getEnrichUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(enrichRequest)
-  }
-);}
-
-
-
 export const getLinesUrl = (params: LinesParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2529,6 +2484,30 @@ export const tripByKey = async (namespace: string,
 
 
 
+export const getMatchUrl = () => {
+
+
+
+
+  return `/api/v1/trips/match`
+}
+
+/**
+ * @summary The Oběhy trip a MOTIS trip is, with which of its calls each MOTIS stop is
+ */
+export const match = async (tripMatchRequest: TripMatchRequest, options?: Parameters<typeof request>[1]): Promise<TripMatch> => {
+
+  return request<TripMatch>(getMatchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tripMatchRequest)
+  }
+);}
+
+
+
 export const getTripHistoryUrl = (tripId: string,
     params?: TripHistoryParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2648,6 +2627,32 @@ export const composition = async (tripId: string,
     params?: CompositionParams, options?: Parameters<typeof request>[1]): Promise<Composition> => {
 
   return request<Composition>(getCompositionUrl(tripId,serviceDate,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getTripLiveUrl = (tripId: string,
+    serviceDate: string,) => {
+
+
+
+
+  return `/api/v1/trips/${encodeURIComponent(String(tripId))}/${encodeURIComponent(String(serviceDate))}/live`
+}
+
+/**
+ * @summary What changes on a trip while it runs: delay, vehicles, platforms, alerts
+ */
+export const tripLive = async (tripId: string,
+    serviceDate: string, options?: Parameters<typeof request>[1]): Promise<TripLive> => {
+
+  return request<TripLive>(getTripLiveUrl(tripId,serviceDate),
   {
     ...options,
     method: 'GET'

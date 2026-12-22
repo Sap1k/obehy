@@ -1,6 +1,6 @@
 -- Stop places with coordinates inside a viewport.
-SELECT l.location_id, l.name, l.kind, l.domain, l.municipality_name AS municipality,
-       l.district_name AS district, l.latitude, l.longitude, l.coordinate_precision,
+SELECT l.location_id, l.name, l.kind, l.municipality_name AS municipality,
+       l.latitude, l.longitude,
        ARRAY(SELECT m.mode FROM active.location_mode m WHERE m.location_id = l.location_id)
            AS modes
 FROM active.location l
