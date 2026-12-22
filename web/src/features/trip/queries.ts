@@ -38,7 +38,7 @@ export function useTrip(
   });
 }
 
-/** A trip's path (GeoJSON LineString or MultiLineString), as [lon, lat] lines. */
+/** A trip's path (a GeoJSON LineString), as [lon, lat] lines. */
 export function useTripShape(tripId: string | undefined, date: string | undefined) {
   return useQuery({
     queryKey: ["trip-shape", tripId, date],
@@ -49,11 +49,8 @@ export function useTripShape(tripId: string | undefined, date: string | undefine
   });
 }
 
-export function pathsOf(shape: unknown): [number, number][][] {
-  const g = shape as { type?: string; coordinates?: unknown } | null | undefined;
-  if (g?.type === "LineString") return [g.coordinates as [number, number][]];
-  if (g?.type === "MultiLineString") return g.coordinates as [number, number][][];
-  return [];
+export function pathsOf(shape: Trip["shape"]): [number, number][][] {
+  return shape ? [shape.coordinates] : [];
 }
 
 /** How many `pending` answers the strip waits through (about a minute at the API's 3 s) before

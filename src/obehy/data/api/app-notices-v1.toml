@@ -1,0 +1,12 @@
+# What the Android app says when it starts, to those whose build is too old for something. The
+# newest entry (the lowest here) covering a build is shown to it; the app shows it again after
+# three days, and one with a new id at once. A push puts it live.
+#
+# [[notice]]
+# id = "live-map-2027-03"
+# builds_to = 12                # this build (versionCode) and older
+# broken = ["GET /vehicles"]    # what no longer works in them on purpose: the compatibility check
+#                               # (api/app_releases.py) lets only these through. Left out: a warning.
+# title = { cs = "Čas přestoupit", en = "Time to change" }
+# text = { cs = "Živá mapa už jede jen v nové verzi.", en = "The live map now runs only in the new version." }
+notice = []

@@ -2213,6 +2213,7 @@ PID, DÚK, SŽ or another provider.
 /api/v1/trips/<trip_id>/history             its journey's recorded runs under every trip ID
                                             it had: actual times, delays, vehicles; per stop
                                             the on-time share, median and 90th percentile
+GET  /api/v1/app/notice?build=               what the app tells those with an old build (or null)
 POST /api/v1/trips/match                    a MOTIS trip (Transitous, motis.obehy.cz) → the whole
                                             Oběhy trip and which call each stop is, or why none
                                             (unknown dataset, not found, …); for the native app

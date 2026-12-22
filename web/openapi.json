@@ -371,6 +371,49 @@
         "title": "Amenities",
         "type": "object"
       },
+      "AppNotice": {
+        "description": "What the app says to those whose build is too old for something.",
+        "properties": {
+          "id": {
+            "description": "The same message again has the same id",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "title": "AppNotice",
+        "type": "object"
+      },
+      "AppNoticeAnswer": {
+        "properties": {
+          "notice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppNotice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when there is nothing to say"
+          }
+        },
+        "required": [
+          "notice"
+        ],
+        "title": "AppNoticeAnswer",
+        "type": "object"
+      },
       "Arrivals": {
         "properties": {
           "alerts": {
@@ -2730,6 +2773,40 @@
         "title": "LineDetail",
         "type": "object"
       },
+      "LineString": {
+        "description": "A path as GeoJSON.",
+        "properties": {
+          "coordinates": {
+            "description": "[longitude, latitude]",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "type": {
+            "const": "LineString",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "LineString",
+        "type": "object"
+      },
       "LineSummary": {
         "properties": {
           "agency": {
@@ -3376,14 +3453,12 @@
           "shape": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/LineString"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Shape"
+            ]
           },
           "stops": {
             "items": {
@@ -4828,15 +4903,12 @@
           "shape": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/LineString"
               },
               {
                 "type": "null"
               }
-            ],
-            "description": "GeoJSON LineString.",
-            "title": "Shape"
+            ]
           },
           "trip_id": {
             "title": "Trip Id",
@@ -6712,6 +6784,51 @@
         "summary": "One alert, also once withdrawn or over",
         "tags": [
           "alerts"
+        ]
+      }
+    },
+    "/api/v1/app/notice": {
+      "get": {
+        "operationId": "notice_api_v1_app_notice_get",
+        "parameters": [
+          {
+            "description": "The app's build number (versionCode)",
+            "in": "query",
+            "name": "build",
+            "required": true,
+            "schema": {
+              "description": "The app's build number (versionCode)",
+              "minimum": 1,
+              "title": "Build",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppNoticeAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the app tells those with an old build when it starts",
+        "tags": [
+          "app"
         ]
       }
     },

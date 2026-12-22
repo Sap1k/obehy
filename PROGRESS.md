@@ -313,6 +313,9 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
 
 ## Recent log
 
+- **2026-12-22** — Old versions of the app. `GET /api/v1/app/notice` tells a build what no longer
+  works in it (`app-notices-v1.toml`), and the tests hold the API against what every released build asks
+  and reads (`data/api/app-releases/`, empty until the first release). README, "Old versions of the app".
 - **2026-12-22** — `/api/v1` made lean before the app's release. `POST /trips/match` replaces
   `/journeys/enrich`: the app opens one MOTIS trip at a time and gets the whole Oběhy trip and its
   stops' calls in one answer. `/trips/{trip_id}/{service_date}/live` is what changes on a trip

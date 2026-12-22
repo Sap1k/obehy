@@ -242,13 +242,35 @@ worker: 202 until answered) and `circulation`, and `trips/<trip_id>/history`; `P
 (a MOTIS trip → the Oběhy trip it is, for the native app); `lines?q=`, `lines/<route_id>` with its
 `timetable[?date=]` and `trips`; `vehicles?bbox=`, `vehicles/<vehicle_id>` and its `days`;
 `circulations` (a source's oběhy on a date, by company and mode or by route) and its `scopes`;
-`alerts?line=|stop=|trip=` and `alerts/<id>`; and
+`alerts?line=|stop=|trip=` and `alerts/<id>`;
+`app/notice?build=` (what the Android app tells those with an old build); and
 `debug/…` (raw rows, uncached, shapes may change). The interactive docs are
 `/api/v1/docs`; the OpenAPI document is
 `/api/v1/openapi.json`. Trip IDs go into paths percent-encoded (CZPTT IDs contain `%`).
 Limits are in `src/obehy/data/api/api-v1.toml`, the readable static codes in `codes-v1.toml`
 next to it. On the server, `deploy/compose.yaml` runs it as the `api` service and nginx
 forwards `/api/` to it.
+
+For now the API is for Oběhy's own apps, and its shape follows them. The feeds are for everyone.
+
+### Old versions of the app
+
+Old builds of the Android app stay on phones, so `/api/v1` must keep serving them. What each released
+build asks and reads is kept in `src/obehy/data/api/app-releases/`, and the tests fail when the API no
+longer gives it (`src/obehy/api/app_releases.py`).
+
+- Adding fields, parameters and operations is always fine.
+- A new meaning takes a new name: the tests don't see what a field means.
+- To change or drop something an old build uses, keep the old next to the new, or break it on purpose:
+  add a notice to `src/obehy/data/api/app-notices-v1.toml` that covers those builds and names the
+  operation under `broken`. The app shows it when it starts. Warn first when there's time, about a month
+  ahead, with a notice without `broken`.
+
+When the app is released, before its tag is pushed:
+
+```powershell
+uv run obehy api add-app-release ../app/core/network/api-contract.json
+```
 
 ## Web frontend
 

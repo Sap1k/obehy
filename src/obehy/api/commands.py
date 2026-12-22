@@ -33,6 +33,11 @@ def add_parsers(commands: Any) -> None:
         "openapi", help="write the OpenAPI document (the frontend's types come from it)"
     )
     openapi.add_argument("--out", type=Path, help="default: standard output")
+    release = api_commands.add_parser(
+        "add-app-release",
+        help="keep what a released build of the app reads, for the compatibility check",
+    )
+    release.add_argument("contract", type=Path, help="the app's core/network/api-contract.json")
 
 
 def openapi_document() -> str:
@@ -61,6 +66,16 @@ def run(args: argparse.Namespace) -> int:
         else:
             out.write_text(document, encoding="utf-8", newline="\n")
         return 0
+    if args.api_command == "add-app-release":
+        from obehy.api.app_releases import add_release
+
+        text = cast(Path, args.contract).read_text(encoding="utf-8")
+        path, problems = add_release(text, json.loads(openapi_document()))
+        for problem in problems:
+            print(f"error: {problem}", file=sys.stderr)
+        if not problems:
+            print(path)
+        return 1 if problems else 0
 
     import uvicorn
 

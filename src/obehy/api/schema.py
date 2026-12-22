@@ -8,7 +8,7 @@ boarding codes) are given in readable form (`api/codes.py`), never as raw symbol
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, computed_field
 
@@ -61,9 +61,28 @@ class Problem(BaseModel):
     detail: str | None = None
 
 
+class LineString(BaseModel):
+    """A path as GeoJSON."""
+
+    type: Literal["LineString"]
+    coordinates: list[tuple[float, float]] = Field(description="[longitude, latitude]")
+
+
 class Label(BaseModel):
     cs: str
     en: str
+
+
+class AppNotice(BaseModel):
+    """What the app says to those whose build is too old for something."""
+
+    id: str = Field(description="The same message again has the same id")
+    title: Label
+    text: Label
+
+
+class AppNoticeAnswer(BaseModel):
+    notice: AppNotice | None = Field(description="Null when there is nothing to say")
 
 
 class IntegratedSystem(BaseModel):
@@ -552,7 +571,7 @@ class Trip(Envelope):
         description="Current alerts of the trip or its line, and the severe ones of its stops"
         " (a stop's others are on its board)"
     )
-    shape: dict[str, Any] | None = Field(default=None, description="GeoJSON LineString.")
+    shape: LineString | None = None
 
 
 class LivePlatform(BaseModel):
@@ -857,7 +876,7 @@ class Pattern(BaseModel):
     first_departure: Time | None = Field(description="Of its first trip, at its first stop")
     last_departure: Time | None = Field(description="Of its last trip, at its first stop")
     stops: list[PatternStop]
-    shape: dict[str, Any] | None = None
+    shape: LineString | None = None
 
 
 class LineDay(BaseModel):

@@ -16,7 +16,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
+from obehy.api import app_releases
 from obehy.api.app import create_app
+from obehy.api.app_notices import load_notices
 from obehy.api.db import Snapshot
 from obehy.realtime.jobs import prune_alerts
 from obehy.reference import duk_register, vehicle_list
@@ -998,6 +1000,7 @@ def test_the_openapi_document_names_every_endpoint(database_url: str) -> None:
         "/api/v1/trips/{trip_id}/history",
         "/api/v1/trips/match",
         "/api/v1/trips/{trip_id}/{service_date}/live",
+        "/api/v1/app/notice",
         "/api/v1/lines",
         "/api/v1/lines/{route_id}",
         "/api/v1/lines/{route_id}/timetable",
@@ -1935,3 +1938,47 @@ def test_answers_from_later_calls_close_earlier_ones_into_segments(
     assert pieces == [(1, 2, [0, 1]), (2, 3, [2])]
     # The train changes at the second call: two stretches.
     assert [s["segments"] for s in answer["stretches"]] == [[0], [1]]
+
+
+def _refused(client: TestClient, request: app_releases.Request) -> bool:
+    """Whether the API can't be asked this. What it names doesn't exist here: 404 is fine then,
+    unless it's the path the API doesn't know."""
+
+    answer = client.request(
+        request.method,
+        app_releases.PREFIX + request.path,
+        params=request.query or None,
+        json=request.body,
+    )
+    unknown = answer.status_code == 404 and answer.json()["detail"] == "Not Found"
+    return unknown or answer.status_code in {405, 415, 422} or answer.status_code >= 500
+
+
+@pytest.mark.parametrize(
+    ("path", "query", "refused"),
+    [
+        ("/stops", {"q": "Praha", "limit": "50"}, False),
+        ("/trips/a%253Ab/2026-10-06", {}, False),
+        ("/vehicles", {"bbox": "14,50,17,53"}, True),
+        ("/nothing", {}, True),
+    ],
+)
+def test_what_counts_as_refused(
+    client: TestClient, path: str, query: dict[str, str], refused: bool
+) -> None:
+    request = app_releases.Request(method="GET", path=path, query=query, answer="string")
+    assert _refused(client, request) is refused
+
+
+def test_no_request_of_a_released_version_of_the_app_is_refused(client: TestClient) -> None:
+    """What the OpenAPI document doesn't say, such as a limit lowered below what an old version
+    asks for (the rest: tests/unit/test_api_app_releases.py)."""
+
+    refused = [
+        f"{contract.version} (build {contract.build}): {request.name} {request.query}"
+        for contract in app_releases.released()
+        for request in contract.requests
+        if not app_releases.broken_on_purpose(contract, request, load_notices())
+        and _refused(client, request)
+    ]
+    assert not refused, "\n".join(refused)

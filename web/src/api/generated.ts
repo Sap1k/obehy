@@ -123,6 +123,21 @@ export interface Problem {
   type?: string;
 }
 
+/**
+ * What the app says to those whose build is too old for something.
+ */
+export interface AppNotice {
+  /** The same message again has the same id */
+  id: string;
+  text: Label;
+  title: Label;
+}
+
+export interface AppNoticeAnswer {
+  /** Null when there is nothing to say */
+  notice: AppNotice | null;
+}
+
 export interface Line {
   /** `#RRGGBB` */
   color: string | null;
@@ -549,14 +564,25 @@ export interface Feature {
   to_sequence: number | null;
 }
 
+/**
+ * A path as GeoJSON.
+ */
+export interface LineString {
+  /**
+     * [longitude, latitude]
+     * @items.minItems 2
+     * @items.maxItems 2
+     */
+  coordinates: [number, number][];
+  type: 'LineString';
+}
+
 export interface PatternStop {
   latitude: number | null;
   location_id: string;
   longitude: number | null;
   name: string;
 }
-
-export type PatternShape = { [key: string]: unknown } | null;
 
 /**
  * One stop sequence the line runs (passenger calls), with the trips of the date on it.
@@ -570,7 +596,7 @@ export interface Pattern {
   headsign: string | null;
   /** Of its last trip, at its first stop */
   last_departure: string | null;
-  shape?: PatternShape;
+  shape?: LineString | null;
   stops: PatternStop[];
   trips: number;
 }
@@ -1160,11 +1186,6 @@ export interface TripPart {
   trip_id: string;
 }
 
-/**
- * GeoJSON LineString.
- */
-export type TripShape = { [key: string]: unknown } | null;
-
 export interface Trip {
   agency: string | null;
   /** Current alerts of the trip or its line, and the severe ones of its stops (a stop's others are on its board) */
@@ -1192,8 +1213,7 @@ export interface Trip {
   /** All parts of a rail run on the date, in order. */
   run_parts: TripPart[];
   service_date: string;
-  /** GeoJSON LineString. */
-  shape?: TripShape;
+  shape?: LineString | null;
   trip_id: string;
   trip_short_name: string | null;
   vehicles: TripVehicle[];
@@ -1817,6 +1837,14 @@ export type AlertsParams = {
   at?: string | null;
 };
 
+export type NoticeParams = {
+  /**
+   * The app's build number (versionCode)
+   * @minimum 1
+   */
+  build: number;
+};
+
 export type ArrivalsOfParams = {
   /** Comma-separated stop place IDs */
   stops: string;
@@ -2030,6 +2058,37 @@ export const getAlertUrl = (alertId: string,) => {
 export const alert = async (alertId: string, options?: Parameters<typeof request>[1]): Promise<Alert> => {
 
   return request<Alert>(getAlertUrl(alertId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getNoticeUrl = (params: NoticeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/app/notice?${stringifiedParams}` : `/api/v1/app/notice`
+}
+
+/**
+ * @summary What the app tells those with an old build when it starts
+ */
+export const notice = async (params: NoticeParams, options?: Parameters<typeof request>[1]): Promise<AppNoticeAnswer> => {
+
+  return request<AppNoticeAnswer>(getNoticeUrl(params),
   {
     ...options,
     method: 'GET'

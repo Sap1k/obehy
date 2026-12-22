@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException
 
 from obehy.api import (
     alerts,
+    app_notices,
     boards,
     circulations,
     compositions,
@@ -121,6 +122,7 @@ def create_app(
         lines,
         vehicles,
         alerts,
+        app_notices,
         debug,
     ):
         app.include_router(module.router, prefix=PREFIX)
