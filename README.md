@@ -212,8 +212,6 @@ commit with migrations first waits for approval (Actions, environment `productio
 - **Stay on a version:** `OBEHY_TAG=sha-<commit>` in the server's `.env`, then `docker compose up -d`.
 - **Changes to `compose.yaml`** still have to be copied to the server, followed by
   `docker compose up -d --remove-orphans`.
-- **From PostgreSQL 17:** copy the new `deploy/`, leave everything running, and run
-  `./upgrade-postgres-18.sh` there. It upgrades in place and asks before it stops anything.
 
 ## Dependencies
 

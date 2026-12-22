@@ -319,10 +319,9 @@ and static acceptance (MobilityData GTFS validator, MOTIS import) is still open.
   pushes them, and `scripts/promote-images.sh` moves `latest`, which Watchtower follows;
   migrations wait for approval and run when the Python services start. Trivy fails CI on a known
   vulnerability with a fix; no version younger than 7 days goes in, security fixes aside.
-  PostgreSQL 18 with PostGIS 3.7 is ready: `deploy/upgrade-postgres-18.sh` upgrades in place.
-  CI rehearses it (`rehearse-postgres-18.yml`: the upgrade, and a failure that brings 17 back).
-  Remaining: the development database, then the server (new `deploy/`); then delete the script
-  and its rehearsal.
+  The server runs PostgreSQL 18 with PostGIS 3.7, upgraded in place with `pg_upgrade --link`
+  (the script is in git history, `deploy/upgrade-postgres-18.sh`); the development database is
+  recreated empty.
 - **2026-12-20** — The worker follows in-seat runs on every mode (`docs/TRIP_LINKS.md`). Runs
   are now built from trip links: `static.trip_link`, which is derived on load and in migration
   0034. A link is an in-seat transfer or a later part of a train path. The API's chain and the
