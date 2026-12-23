@@ -1,0 +1,2017 @@
+{
+  "build": 3,
+  "version": "0.1.0c",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/trips/match",
+      "query": {},
+      "body": {
+        "trip_id": "20261222_08:00_jdf_1",
+        "stop_ids": [
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop",
+          "stop"
+        ],
+        "from_stop_id": "stop",
+        "to_stop_id": "stop"
+      },
+      "answer": {
+        "object": "TripMatch"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/trips/czptt:trip:Pa%253A0054/2026-12-22/live",
+      "query": {},
+      "answer": {
+        "object": "ObehyTripLive"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/trips/czptt:trip:Pa%253A0054/2026-12-22",
+      "query": {
+        "include": "shape,run"
+      },
+      "answer": {
+        "object": "ObehyTrip"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vehicles",
+      "query": {
+        "bbox": "14,50,15,51"
+      },
+      "answer": {
+        "object": "ObehyVehicles"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vehicles",
+      "query": {
+        "bbox": "14.5,50,15,50.5"
+      },
+      "answer": {
+        "object": "ObehyVehicles"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vehicles",
+      "query": {
+        "bbox": "14.25,50,14.5,50.25"
+      },
+      "answer": {
+        "object": "ObehyVehicles"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vehicles",
+      "query": {
+        "q": "22",
+        "near": "50.08,14.42",
+        "limit": "20"
+      },
+      "answer": {
+        "object": "ObehyVehicles"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vehicles/duk:1001",
+      "query": {},
+      "answer": {
+        "object": "ObehyVehicleDetail"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stops",
+      "query": {
+        "bbox": "14,50,14.7,50.7"
+      },
+      "answer": {
+        "object": "ObehyStops"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stops",
+      "query": {
+        "q": "Praha",
+        "near": "50.08,14.42",
+        "limit": "30"
+      },
+      "answer": {
+        "object": "ObehyStops"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stops",
+      "query": {
+        "near": "50.08,14.42",
+        "radius": "1500",
+        "limit": "6"
+      },
+      "answer": {
+        "object": "ObehyStops"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stop-places/jdf:stop:1/departures",
+      "query": {
+        "limit": "200",
+        "from": "2026-12-22T08:00:00+01:00",
+        "group": "true"
+      },
+      "answer": {
+        "object": "ObehyDepartures"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stop-places/jdf:stop:1/departures",
+      "query": {
+        "limit": "20",
+        "cursor": "eyJlIjoiMjAyNi0xMS0yMFQyMzowMTowMi4yNTQ0NTUrMDA6MDAiLCJzIjoiMjAyNi0xMS0yMFQyMzowMTowMCswMDowMCIsInQiOiJvdmVybGF5OnBpZC1ndGZzOnRyaXA6Y2JiYjA3MDM1YzJmNTdhZmIwOGEiLCJkIjoiMjAyNi0xMS0yMCIsImwiOiJqZGY6c3RvcDoyNDMyNSIsInEiOjE4fQ"
+      },
+      "answer": {
+        "object": "ObehyDepartures"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stop-places/jdf:stop:1/arrivals",
+      "query": {
+        "limit": "200",
+        "from": "2026-12-22T08:00:00+01:00",
+        "group": "true"
+      },
+      "answer": {
+        "object": "ObehyArrivals"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/trips/czptt:trip:Pa%253A0054/2026-12-22/composition",
+      "query": {
+        "from": "czptt:stop:1"
+      },
+      "answer": {
+        "object": "ObehyComposition"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/trips/czptt:trip:Pa%253A0054/history",
+      "query": {
+        "from": "czptt:stop:1",
+        "to": "czptt:stop:2"
+      },
+      "answer": {
+        "object": "ObehyTripHistory"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/app/notice",
+      "query": {
+        "build": "1"
+      },
+      "answer": {
+        "object": "ObehyNoticeAnswer"
+      }
+    }
+  ],
+  "types": {
+    "Alert": {
+      "alert_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "severity": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "effect": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "header": {
+        "type": {
+          "map": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "description": {
+        "type": {
+          "map": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "informs": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "AlertTarget"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "AlertTarget": {
+      "kind": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "Connection": {
+      "direction": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "at_sequence": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "wait_minutes": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "line": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "destination": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "note": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "Label": {
+      "cs": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "en": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "Line": {
+      "route_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "short_name": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "long_name": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "mode": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "color": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "text_color": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "NoteGroups": {
+      "operates": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyMarkedNote"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "marked": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyMarkedNote"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "long": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyArrivals": {
+      "generated_at": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "stop": {
+        "type": {
+          "object": "ObehyStop"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "arrivals": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyDeparture"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "next": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "alerts": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "Alert"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "stop_alerts": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "until": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyCabEnds": {
+      "front": {
+        "type": "boolean",
+        "optional": false,
+        "nullable": false
+      },
+      "rear": {
+        "type": "boolean",
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyComposition": {
+      "status": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "retry_after_s": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "units": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyCompositionUnit"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "segments": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyCompositionSegment"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "stretches": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyCompositionStretch"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "here_segment": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "here_stretch": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyCompositionCall": {
+      "sequence": {
+        "type": "integer",
+        "optional": false,
+        "nullable": false
+      },
+      "name": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyCompositionSegment": {
+      "from_call": {
+        "type": {
+          "object": "ObehyCompositionCall"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "to_call": {
+        "type": {
+          "object": "ObehyCompositionCall"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "vehicles": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehySegmentVehicle"
+            },
+            "nullable": false
+          }
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyCompositionStretch": {
+      "from_call": {
+        "type": {
+          "object": "ObehyCompositionCall"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "to_call": {
+        "type": {
+          "object": "ObehyCompositionCall"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "segments": {
+        "type": {
+          "list": {
+            "type": "integer",
+            "nullable": false
+          }
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyCompositionUnit": {
+      "label": {
+        "type": {
+          "object": "Label"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "source": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "kind": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "vehicle_type": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "coach_number": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "classes": {
+        "type": {
+          "list": {
+            "type": "integer",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "features": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyUnitFeature"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "destination": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "details": {
+        "type": {
+          "map": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "from_call": {
+        "type": {
+          "object": "ObehyCompositionCall"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "to_call": {
+        "type": {
+          "object": "ObehyCompositionCall"
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyDeparture": {
+      "trip_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "service_date": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "location_id": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "sequence": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "line": {
+        "type": {
+          "object": "Line"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "trip_short_name": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "headsign": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "origin": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "via": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "scheduled": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "estimated": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "delay_min": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "punctuality": {
+        "type": "string",
+        "optional": true,
+        "nullable": false
+      },
+      "status": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "platform": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "live_platform": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "live_sector": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "step_free": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyDepartures": {
+      "generated_at": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "stop": {
+        "type": {
+          "object": "ObehyStop"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "departures": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyDeparture"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "next": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "alerts": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "Alert"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "stop_alerts": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "until": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyGroupMember": {
+      "location_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "name": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "modes": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyHistoryDay": {
+      "service_date": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "cancelled": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      },
+      "worked_by": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyHistoryVehicle"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "segment": {
+        "type": {
+          "object": "ObehyHistoryRun"
+        },
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyHistoryDelay": {
+      "delay_min": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "punctuality": {
+        "type": "string",
+        "optional": true,
+        "nullable": false
+      },
+      "estimated": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyHistoryRun": {
+      "start": {
+        "type": {
+          "object": "ObehyHistoryDelay"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "end": {
+        "type": {
+          "object": "ObehyHistoryDelay"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "worst": {
+        "type": {
+          "object": "ObehyHistoryDelay"
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyHistorySegment": {
+      "start_location_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "end_location_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "runs": {
+        "type": "integer",
+        "optional": true,
+        "nullable": false
+      },
+      "on_time_share": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "median_delay_min": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "p90_delay_s": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyHistoryStop": {
+      "location_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "name": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "runs": {
+        "type": "integer",
+        "optional": true,
+        "nullable": false
+      },
+      "on_time_share": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "median_delay_s": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "p90_delay_s": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "max_delay_s": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyHistoryVehicle": {
+      "vehicle_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "display_name": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "physical": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyLineString": {
+      "type": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "coordinates": {
+        "type": {
+          "list": {
+            "type": {
+              "list": {
+                "type": "number",
+                "nullable": false
+              }
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyLivePlatform": {
+      "sequence": {
+        "type": "integer",
+        "optional": false,
+        "nullable": false
+      },
+      "platform": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "live_platform": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "live_sector": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyMarkedNote": {
+      "key": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "text": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "icon": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyNotice": {
+      "id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "title": {
+        "type": {
+          "object": "Label"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "text": {
+        "type": {
+          "object": "Label"
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyNoticeAnswer": {
+      "notice": {
+        "type": {
+          "object": "ObehyNotice"
+        },
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyRegistryEntry": {
+      "vehicle_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "public_label": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "model": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "manufacturer": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyRun": {
+      "calls": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyRunCall"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "start": {
+        "type": "integer",
+        "optional": true,
+        "nullable": false
+      },
+      "next": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyRunCall": {
+      "trip_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "continues_as": {
+        "type": {
+          "object": "Line"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "call": {
+        "type": {
+          "object": "TripCall"
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehySegmentVehicle": {
+      "unit": {
+        "type": "integer",
+        "optional": false,
+        "nullable": false
+      },
+      "cab": {
+        "type": {
+          "object": "ObehyCabEnds"
+        },
+        "optional": false,
+        "nullable": false
+      },
+      "partial": {
+        "type": "boolean",
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyStop": {
+      "location_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "name": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "kind": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "latitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "longitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "modes": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "municipality": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "distance_m": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "group": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyGroupMember"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyStops": {
+      "stops": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyStop"
+            },
+            "nullable": false
+          }
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "ObehyTrip": {
+      "trip_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "service_date": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "line": {
+        "type": {
+          "object": "Line"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "agency": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "trip_short_name": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "headsign": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "realtime": {
+        "type": {
+          "object": "TripRealtime"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "vehicles": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "TripVehicle"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "composition": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      },
+      "calls": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "TripCall"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "notes": {
+        "type": {
+          "object": "NoteGroups"
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "connections": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "Connection"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "alerts": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "Alert"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "next_call": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "run": {
+        "type": {
+          "object": "ObehyRun"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "shape": {
+        "type": {
+          "object": "ObehyLineString"
+        },
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyTripHistory": {
+      "since": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "until": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "days": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyHistoryDay"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "cancelled": {
+        "type": "integer",
+        "optional": true,
+        "nullable": false
+      },
+      "stops": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyHistoryStop"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "segment": {
+        "type": {
+          "object": "ObehyHistorySegment"
+        },
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyTripLive": {
+      "realtime": {
+        "type": {
+          "object": "TripRealtime"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "vehicles": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "TripVehicle"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "platforms": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyLivePlatform"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "alerts": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "Alert"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyUnitFeature": {
+      "feature": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "label": {
+        "type": {
+          "object": "Label"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "icon": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "text": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyVehicle": {
+      "vehicle_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "last_seen": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "position_at": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "latitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "longitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "bearing": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "trip_id": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "service_date": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "line": {
+        "type": {
+          "object": "Line"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "trip_short_name": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "headsign": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "delay_min": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "punctuality": {
+        "type": "string",
+        "optional": true,
+        "nullable": false
+      },
+      "traits": {
+        "type": {
+          "object": "VehicleTraits"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "distance_m": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "ObehyVehicleDetail": {
+      "vehicle_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "vehicle": {
+        "type": {
+          "object": "ObehyVehicle"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "registry": {
+        "type": {
+          "object": "ObehyRegistryEntry"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "reports": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyVehicleReport"
+            },
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyVehicleReport": {
+      "source": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "label": {
+        "type": {
+          "object": "Label"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "source_vehicle_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "physical": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "ObehyVehicles": {
+      "generated_at": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "vehicles": {
+        "type": {
+          "list": {
+            "type": {
+              "object": "ObehyVehicle"
+            },
+            "nullable": false
+          }
+        },
+        "optional": false,
+        "nullable": false
+      }
+    },
+    "TripCall": {
+      "sequence": {
+        "type": "integer",
+        "optional": false,
+        "nullable": false
+      },
+      "location_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "name": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "latitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "longitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "platform": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "live_platform": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "live_sector": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "scheduled_arrival": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "scheduled_departure": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "estimated_arrival": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "estimated_departure": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "source_class": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "flags": {
+        "type": {
+          "list": {
+            "type": "string",
+            "nullable": false
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "delay_min": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "punctuality": {
+        "type": "string",
+        "optional": true,
+        "nullable": false
+      },
+      "passed": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "TripMatch": {
+      "trip": {
+        "type": {
+          "object": "ObehyTrip"
+        },
+        "optional": true,
+        "nullable": true
+      },
+      "stop_sequences": {
+        "type": {
+          "list": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "board_sequence": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "alight_sequence": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      }
+    },
+    "TripRealtime": {
+      "lifecycle": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "off_route": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      },
+      "stale": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      },
+      "updated_at": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "delay_min": {
+        "type": "integer",
+        "optional": true,
+        "nullable": true
+      },
+      "punctuality": {
+        "type": "string",
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "TripVehicle": {
+      "vehicle_id": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "state": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "last_seen": {
+        "type": "string",
+        "optional": false,
+        "nullable": false
+      },
+      "position_at": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "latitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "longitude": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "bearing": {
+        "type": "number",
+        "optional": true,
+        "nullable": true
+      },
+      "traits": {
+        "type": {
+          "object": "VehicleTraits"
+        },
+        "optional": true,
+        "nullable": false
+      },
+      "physical": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": false
+      }
+    },
+    "VehicleTraits": {
+      "low_floor": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": true
+      },
+      "air_conditioning": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": true
+      },
+      "wheelchair_accessible": {
+        "type": "boolean",
+        "optional": true,
+        "nullable": true
+      },
+      "manufacturer": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "model": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "operator": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "licence_plate": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      },
+      "fleet_number": {
+        "type": "string",
+        "optional": true,
+        "nullable": true
+      }
+    }
+  }
+}
