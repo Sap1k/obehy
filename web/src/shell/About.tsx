@@ -4,6 +4,7 @@ import {
   IconDatabase,
   IconExternalLink,
   IconMail,
+  IconShieldLock,
   type Icon,
 } from "@tabler/icons-react";
 import delfi from "../assets/attributions/delfi.png";
@@ -39,6 +40,13 @@ const LINKS: { Icon: Icon; label: string; detail: string; href: string; external
     label: "Kontakt",
     detail: "admin@obehy.cz",
     href: "mailto:admin@obehy.cz",
+    external: false,
+  },
+  {
+    Icon: IconShieldLock,
+    label: "Ochrana soukromí",
+    detail: "Co posíláme a co si pamatujeme",
+    href: "/soukromi",
     external: false,
   },
 ];

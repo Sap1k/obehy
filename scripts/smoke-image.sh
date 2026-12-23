@@ -39,6 +39,8 @@ web)
     docker run -d --name smoke-web --network smoke -p 18080:80 -v "${RUNNER_TEMP:-/tmp}:/srv:ro" "$image" >/dev/null
     status / 200
     status /odjezdy/x 200
+    curl -s http://localhost:18080/soukromi | grep -q '<h1>Ochrana soukromí</h1>'
+    curl -s http://localhost:18080/privacy | grep -q '<h1>Privacy</h1>'
     status /api/v1/status 502
     api smoke-api api
     status /api/v1/status 200

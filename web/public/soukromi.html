@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Ochrana soukromí | Oběhy</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" hreflang="en" href="/privacy" />
+    <link rel="stylesheet" href="/document.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/">Oběhy</a>
+      <a href="/privacy" lang="en">English</a>
+    </header>
+    <main>
+      <h1>Ochrana soukromí</h1>
+      <p>Platí od 23. prosince 2026 pro aplikaci Oběhy pro Android, web obehy.cz a jeho API.</p>
+      <p>
+        <strong>Ve zkratce:</strong> Oběhy nemají účty, reklamy ani sledovací nástroje. Co hledáte a
+        kudy jezdíte, si pamatuje jen váš telefon. Aby aplikace našla spojení, musí se zeptat
+        serveru, a ten při tom vidí, na co se ptá.
+      </p>
+      <h2>Kdo za Oběhy stojí</h2>
+      <p>
+        Správcem údajů je Martin Štrobl. Napsat můžete na
+        <a href="mailto:admin@obehy.cz">admin@obehy.cz</a>.
+      </p>
+      <h2>Co zůstává v telefonu</h2>
+      <ul>
+        <li>historie hledání, nejdéle rok,</li>
+        <li>
+          uložená spojení (do týdne po příjezdu), oblíbené trasy, oblíbené a nedávné zastávky,
+        </li>
+        <li>právě sledovaná cesta,</li>
+        <li>nastavení aplikace.</li>
+      </ul>
+      <p>
+        Historii smažete v Nastavení, všechno ostatní odinstalováním aplikace. Hledání, uložená
+        spojení ani zastávky se nezálohují na účet Google a nepřenášejí do nového telefonu.
+        Nastavení se zálohovat může, pokud máte v telefonu zapnuté zálohování.
+      </p>
+      <h2>Co aplikace posílá na servery</h2>
+      <p>
+        Aplikace posílá jen to, co server potřebuje k odpovědi: odkud, kam a kdy chcete jet, hledaný
+        text, zobrazenou část mapy nebo spoj a zastávku, které jste otevřeli. Neposílá k tomu žádné
+        jméno ani číslo, podle kterého bychom vás poznali. Každý server ale vidí IP adresu vašeho
+        připojení a verzi aplikace. Spojení je vždy šifrované.
+      </p>
+      <p>Komu se co posílá, záleží na režimu aplikace:</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Komu</th>
+              <th scope="col">Co</th>
+              <th scope="col">Kdy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Oběhy (obehy.cz)</td>
+              <td>zastávky, spoje, část mapy, hledaný text</td>
+              <td>v režimech Oběhy a Transitous + Oběhy</td>
+            </tr>
+            <tr>
+              <td>Oběhy (motis.obehy.cz)</td>
+              <td>hledání spojení a míst</td>
+              <td>v režimu Oběhy</td>
+            </tr>
+            <tr>
+              <td><a href="https://transitous.org/privacy">Transitous</a></td>
+              <td>hledání spojení a míst, v režimu Jen Transitous i odjezdy a mapa</td>
+              <td>v režimech s Transitous</td>
+            </tr>
+            <tr>
+              <td><a href="https://openfreemap.org/privacy/">OpenFreeMap</a></td>
+              <td>která část mapy se má nakreslit</td>
+              <td>vždy, když se kreslí mapa</td>
+            </tr>
+            <tr>
+              <td>Váš vlastní server</td>
+              <td>totéž co Transitous</td>
+              <td>když si ho nastavíte</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Transitous a OpenFreeMap provozují jiní lidé podle vlastních zásad. Transitous uvádí, že
+        záznamy maže do 2 dnů, OpenFreeMap do 7 dnů.
+      </p>
+      <h2>Poloha</h2>
+      <p>
+        O polohu si aplikace řekne, teprve když ji chcete použít, a funguje i bez ní. Čte ji, jen
+        když ji máte otevřenou, nikdy na pozadí. Ani sledování cesty v oznámení polohu nepoužívá.
+      </p>
+      <ul>
+        <li>
+          <strong>Hledání z „Moje poloha“</strong> pošle vaši polohu serveru, který plánuje cestu.
+        </li>
+        <li>
+          <strong>Zastávky poblíž a našeptávání</strong> posílají polohu zaokrouhlenou zhruba na 100
+          metrů, aby byla blízká místa první.
+        </li>
+        <li>
+          <strong>Mapa</strong> se otevře kolem vás, takže si stáhne podklad a vozidla z okolí.
+          Protože se načítá předem, může k tomu dojít hned po spuštění aplikace.
+        </li>
+      </ul>
+      <p>
+        Polohu neukládáme do žádného profilu a nikomu ji neprodáváme. Povolení můžete kdykoli
+        odebrat v nastavení telefonu.
+      </p>
+      <h2>Co zaznamenávají naše servery</h2>
+      <p>
+        Servery Oběhů si k obraně proti přetížení a zneužití zapisují IP adresu, čas, verzi aplikace
+        nebo prohlížeče a kterou část služby jste použili, třeba odjezdy nebo mapu. Hledaný text,
+        polohu, zastávky ani spoje nezapisují. Záznamy mažeme nejpozději po 7 dnech a s ničím je
+        nespojujeme. Důvodem je náš oprávněný zájem na tom, aby služba fungovala a nikdo ji
+        nezneužíval (čl. 6 odst. 1 písm. f GDPR).
+      </p>
+      <p>
+        Provoz webu a API prochází přes Cloudflare, který pro nás chrání servery před útoky.
+        Zpracovává při tom IP adresy a celé požadavky, tedy i hledaný text a polohu, a přehledy o
+        provozu a útocích uchovává až 31 dní. Přitom se údaje mohou dostat i mimo EU, za podmínek
+        <a href="https://www.cloudflare.com/cloudflare-customer-dpa/"
+          >smlouvy o zpracování údajů s Cloudflare</a
+        >.
+      </p>
+      <h2>Web</h2>
+      <p>
+        Web obehy.cz nepoužívá sledovací cookies. V prohlížeči si pamatuje jen vzhled, poslední
+        místo na mapě a nedávné zastávky.
+      </p>
+      <h2>Aplikace z Google Play</h2>
+      <p>
+        Když aplikaci instalujete z Google Play, Google zpracovává údaje podle
+        <a href="https://policies.google.com/privacy">vlastních zásad</a>. Pokud máte v telefonu
+        povolené sdílení diagnostiky, posílá nám Google hlášení o pádech bez vaší totožnosti.
+      </p>
+      <h2>Sdílení</h2>
+      <p>
+        Spojení se pošle někomu dalšímu nebo uloží do kalendáře, jen když si o to v aplikaci
+        řeknete, a jen aplikaci, kterou vyberete.
+      </p>
+      <h2>Vaše práva</h2>
+      <p>
+        Můžete chtít přístup ke svým údajům, jejich opravu, výmaz nebo omezení a můžete vznést
+        námitku proti jejich zpracování. Napište na
+        <a href="mailto:admin@obehy.cz">admin@obehy.cz</a> a přidejte IP adresu a přibližný čas,
+        jinak záznamy nedokážeme najít. Stížnost můžete podat u
+        <a href="https://uoou.gov.cz/">Úřadu pro ochranu osobních údajů</a>.
+      </p>
+      <h2>Změny</h2>
+      <p>
+        Když se něco z toho změní, upravíme tuto stránku a datum nahoře. O důležité změně dáme vědět
+        v aplikaci.
+      </p>
+    </main>
+  </body>
+</html>

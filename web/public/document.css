@@ -1,0 +1,88 @@
+/* The pages outside the app (soukromi.html, privacy.html): plain HTML, so that they read without
+   JavaScript. The colours are the app's (src/theme/tokens.css). */
+:root {
+  --bg: #f4f7ef;
+  --text: #153438;
+  --secondary: #526760;
+  --border: #d4dfd7;
+  --link: #246568;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #102b2d;
+    --text: #f4f7ef;
+    --secondary: #b6c8bd;
+    --border: #365352;
+    --link: #c5ed62;
+  }
+}
+
+body {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    16px/26px system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+a {
+  color: var(--link);
+}
+
+h1 {
+  margin: 40px 0 16px;
+  font-size: 32px;
+  line-height: 40px;
+}
+
+h2 {
+  margin: 40px 0 8px;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+p,
+ul {
+  margin: 0 0 16px;
+}
+
+ul {
+  padding-left: 24px;
+}
+
+.table {
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--secondary);
+  font-weight: 600;
+}
