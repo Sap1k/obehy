@@ -49,7 +49,7 @@ CMD ["worker"]
 # --- server ------------------------------------------------------------------------------------
 # uv's build of the official python:3.14-slim (Debian trixie), from GHCR. pip goes: nothing uses
 # it, and scanners report the old packages it carries.
-FROM ghcr.io/astral-sh/uv:0.13.15-python3.14-trixie-slim@sha256:7e6ab7c586d3c3f04c87402afbd6ff91173fc7b127f4ee76e89c57e95a7cfca6 AS server
+FROM ghcr.io/astral-sh/uv:0.13.17-python3.14-trixie-slim@sha256:4648f52de7c1fa4f0c72f5db9e57aac7eb079ffa2c0be692b7fe39ac0fd50fd3 AS server
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends tzdata \
