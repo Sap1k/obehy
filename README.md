@@ -289,6 +289,13 @@ Its API client (`src/api/generated.ts`) is generated from the OpenAPI document b
 is stale). On the server the `web` service is the `obehy-web` image, which is nginx with the
 built app: it serves the app at `/`, next to the feeds and `/api/`.
 
+Its access log keeps an address, the time, the part of the site and the status, never a search or a
+place, for at most 7 days. To see who asks the most:
+
+```bash
+docker compose exec web sh -c "cat /var/log/obehy/*.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head"
+```
+
 ## Vehicle registry
 
 `obehy ref import <dataset>` mirrors a curated vehicle dataset into `ref.*` (`BASE_PLAN.md`

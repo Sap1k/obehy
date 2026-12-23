@@ -1,5 +1,6 @@
 *
 !web/
 !deploy/nginx.conf
+!deploy/obehy-web-logs
 web/node_modules
 web/dist

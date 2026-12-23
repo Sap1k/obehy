@@ -95,5 +95,7 @@ def run(args: argparse.Namespace) -> int:
         port=cast(int, args.port),
         proxy_headers=True,
         forwarded_allow_ips="*",
+        # nginx keeps what may be kept of a request (deploy/nginx.conf).
+        access_log=False,
     )
     return 0

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Keeps the web image's access log (deploy/nginx.conf) for at most 7 days. nginx's image runs it
+# before nginx starts, and the rest goes on beside it: a new file each day, and each gone 5 days
+# after its last line, which with the day it covers and the day between two looks makes 7.
+set -eu
+
+logs=/var/log/obehy
+
+turn() {
+    [ ! -f "$logs/access.log" ] || mv "$logs/access.log" "$logs/access-$(date +%Y%m%dT%H%M%S).log"
+    find "$logs" -name 'access-*.log' -mmin +7200 -delete
+}
+
+mkdir -p "$logs"
+turn
+while sleep 86400; do
+    turn
+    nginx -s reopen || true
+done &

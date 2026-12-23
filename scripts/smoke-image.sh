@@ -47,5 +47,16 @@ web)
     api smoke-api api
     docker rm -f smoke-other >/dev/null
     status /api/v1/status 200
+    # The log tells who asked for which part, and nothing of what they searched for or where they are.
+    curl -s -o /dev/null -H 'CF-Connecting-IP: 192.0.2.7' -e 'http://localhost/secret' \
+        'http://localhost:18080/api/v1/stop-places/secret/departures?near=secret'
+    curl -s -o /dev/null 'http://localhost:18080/odjezdy/secret?q=secret'
+    log=$(docker exec smoke-web cat /var/log/obehy/access.log)
+    grep -E '^192\.0\.2\.7 .* GET /api/v1/stop-places 200 ' <<<"$log"
+    grep -E ' GET /odjezdy 200 ' <<<"$log"
+    if { echo "$log"; docker logs smoke-web 2>&1; } | grep secret; then
+        echo "the logs hold what was asked"
+        exit 1
+    fi
     ;;
 esac
