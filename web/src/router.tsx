@@ -57,6 +57,13 @@ const mapIndexRoute = createRoute({
   component: () => null,
 });
 
+/** The map with the invitation to test the Android app open over it (Shell): a link to share. */
+const testingRoute = createRoute({
+  getParentRoute: () => mapRoute,
+  path: "/testovani",
+  component: () => null,
+});
+
 const vehicleRoute = createRoute({
   getParentRoute: () => mapRoute,
   path: "/vozidlo/$vehicleId",
@@ -125,7 +132,7 @@ const alertsRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  mapRoute.addChildren([mapIndexRoute, vehicleRoute]),
+  mapRoute.addChildren([mapIndexRoute, testingRoute, vehicleRoute]),
   departuresRoute,
   boardRoute.addChildren([tripRoute]),
   linesRoute,

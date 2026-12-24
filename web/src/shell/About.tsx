@@ -2,6 +2,7 @@ import { Modal } from "@mantine/core";
 import {
   IconBrandGithub,
   IconDatabase,
+  IconDeviceMobile,
   IconExternalLink,
   IconMail,
   IconShieldLock,
@@ -21,6 +22,13 @@ const REPOSITORY = "https://github.com/Sap1k/obehy";
 const COMMIT = import.meta.env.VITE_COMMIT ?? "";
 
 const LINKS: { Icon: Icon; label: string; detail: string; href: string; external: boolean }[] = [
+  {
+    Icon: IconDeviceMobile,
+    label: "Aplikace pro Android",
+    detail: "Přidejte se k testování",
+    href: "/testovani",
+    external: false,
+  },
   {
     Icon: IconBrandGithub,
     label: "Zdrojový kód",

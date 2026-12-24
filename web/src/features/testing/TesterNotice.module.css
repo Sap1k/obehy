@@ -1,0 +1,59 @@
+/* In the navbar: a card at its foot, in the navbar's dark colours. */
+.root {
+  display: flex;
+  align-items: flex-start;
+  margin: auto 0 16px;
+  border-radius: var(--ob-radius-md);
+  background: var(--ob-selection);
+  color: var(--ob-selection-text);
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  padding: 12px 0 12px 12px;
+  color: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+.icon {
+  flex: none;
+}
+
+.close {
+  flex: none;
+  margin: 8px 8px 0 4px;
+  color: inherit;
+  --cb-size: 28px;
+}
+
+.close:hover {
+  background: var(--ob-surface-subtle);
+}
+
+/* On the phone: a strip 48px tall (Shell.module.css takes it off the map's height). */
+@media (max-width: $mantine-breakpoint-sm) {
+  .root {
+    align-items: center;
+    height: 48px;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .open {
+    align-items: center;
+    height: 100%;
+    padding: 0 0 0 16px;
+  }
+
+  .close {
+    margin: 0 12px 0 4px;
+  }
+}

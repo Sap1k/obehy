@@ -84,6 +84,11 @@
   text-transform: uppercase;
 }
 
+/* The invitation above it (TesterNotice) takes the free space. */
+aside + .foot {
+  margin-top: 0;
+}
+
 /* The web: the map fills the main area under everything; the search and data status float
    over its top left, the tab's panels under them, side by side. */
 .main {
@@ -181,6 +186,11 @@
   .main[data-bleed] {
     height: calc(100dvh - 56px - 68px - env(safe-area-inset-bottom));
     padding: 0;
+  }
+
+  /* The invitation to test (TesterNotice) takes 48px between the bar and the map. */
+  .shell[data-notice] .main[data-bleed] {
+    height: calc(100dvh - 56px - 48px - 68px - env(safe-area-inset-bottom));
   }
 
   .main[data-bleed] .panels {

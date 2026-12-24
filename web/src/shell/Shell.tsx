@@ -20,6 +20,9 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { DataStatus } from "../components/DataStatus";
 import { Logo } from "../components/Logo";
 import { setPanelsRight } from "../features/map/store";
+import { TesterModal } from "../features/testing/TesterModal";
+import { TesterNotice } from "../features/testing/TesterNotice";
+import { TESTING_PATH, useTesting } from "../features/testing/useTesting";
 import { DukfinderWelcome } from "../features/welcome/DukfinderWelcome";
 import { Search } from "../features/search/Search";
 import { useQuery } from "@tanstack/react-query";
@@ -55,7 +58,7 @@ const COLLAPSED_KEY = "obehy.nav.collapsed";
 
 /** The map's paths: on the phone the map fills the main area there. */
 function isMapPath(pathname: string): boolean {
-  return pathname === "/" || pathname.startsWith("/vozidlo/");
+  return pathname === "/" || pathname === TESTING_PATH || pathname.startsWith("/vozidlo/");
 }
 
 /** Whether one of "Další"'s pages is shown. */
@@ -173,6 +176,7 @@ export function Shell() {
   const [searching, setSearching] = useState(false);
   const [about, setAbout] = useState(false);
   const [collapsed, setCollapsed] = usePersistentFlag(COLLAPSED_KEY, "local");
+  const testing = useTesting();
   const phone = usePhone();
   const onMap = isMapPath(useRouterState({ select: (s) => s.location.pathname }));
   // The Mapa tab is active on a vehicle too (its path is not under "/" for exact matching).
@@ -195,7 +199,11 @@ export function Shell() {
   }, [phone]);
 
   return (
-    <div className={classes.shell} data-collapsed={collapsed || undefined}>
+    <div
+      className={classes.shell}
+      data-collapsed={collapsed || undefined}
+      data-notice={(phone && testing.inviting) || undefined}
+    >
       <nav className={`${classes.navbar} ob-dark-scope`} aria-label="Hlavní">
         <Link to="/" className={classes.logo} aria-label="Oběhy">
           {!collapsed && <Logo height={40} />}
@@ -241,6 +249,9 @@ export function Shell() {
             <MoreMenu collapsed={collapsed} />
           </li>
         </ul>
+        {!phone && !collapsed && testing.inviting && (
+          <TesterNotice onOpen={testing.open} onDismiss={testing.dismiss} />
+        )}
         <div className={classes.foot}>
           <Tooltip label="O aplikaci" position="right" disabled={!collapsed} withArrow>
             <UnstyledButton
@@ -293,6 +304,10 @@ export function Shell() {
         </span>
       </header>
 
+      {phone && testing.inviting && (
+        <TesterNotice onOpen={testing.open} onDismiss={testing.dismiss} />
+      )}
+
       <main className={classes.main} data-bleed={onMap || undefined}>
         {/* One map for the app: on the phone shown on the map tab only (kept, idle, elsewhere). */}
         <div className={classes.stage} data-hidden={(phone && !onMap) || undefined}>
@@ -334,6 +349,7 @@ export function Shell() {
         <Search autoFocus onPicked={() => setSearching(false)} />
       </Modal>
       <About opened={about} onClose={() => setAbout(false)} />
+      <TesterModal opened={testing.opened} onClose={testing.close} />
       <DukfinderWelcome />
     </div>
   );
