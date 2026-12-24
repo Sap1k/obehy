@@ -85,10 +85,9 @@
   --ob-radius-md: 8px;
 }
 
-/* Mantine's own variables follow the tokens. */
-:root,
-[data-mantine-color-scheme="light"],
-[data-mantine-color-scheme="dark"],
+/* Mantine's own variables follow the tokens. Its scheme's values come later in the page and as
+   ":root[data-mantine-color-scheme]": the second ":root" outweighs them. */
+:root:root[data-mantine-color-scheme],
 .ob-dark-scope {
   --mantine-color-body: var(--ob-bg);
   --mantine-color-text: var(--ob-text);

@@ -1,4 +1,4 @@
-import { createTheme, type MantineColorsTuple } from "@mantine/core";
+import { Button, createTheme, type MantineColorsTuple } from "@mantine/core";
 
 // Petrol, from the Figma primitives (petrol/600 is the action colour at shade 6).
 const petrol: MantineColorsTuple = [
@@ -29,7 +29,21 @@ export const theme = createTheme({
   breakpoints: { xs: "36em", sm: "48em", md: "62em", lg: "75em", xl: "88em" },
   cursorType: "pointer",
   components: {
-    Button: { defaultProps: { radius: "sm" } },
+    Button: Button.extend({
+      defaultProps: { radius: "sm" },
+      // The action colours (tokens.css): Lime with dark text in the dark scheme, which Mantine's
+      // own filled button (one shade, white text) cannot be.
+      vars: (_theme, { variant = "filled", color }) =>
+        variant === "filled" && !color
+          ? {
+              root: {
+                "--button-bg": "var(--ob-action)",
+                "--button-hover": "var(--ob-action-hover)",
+                "--button-color": "var(--ob-action-on)",
+              },
+            }
+          : { root: {} },
+    }),
     TextInput: { defaultProps: { radius: "sm" } },
     SegmentedControl: { defaultProps: { radius: "sm" } },
     Popover: { defaultProps: { radius: "md", shadow: "md" } },
