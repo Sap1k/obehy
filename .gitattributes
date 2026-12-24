@@ -5,3 +5,4 @@ web/** text eol=lf
 tests/golden/** text eol=lf
 *.gz binary
 web/**/*.png binary
+web/**/*.webp binary
