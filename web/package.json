@@ -18,7 +18,7 @@
     "gen:api": "orval"
   },
   "dependencies": {
-    "@deck.gl/core": "9.4.2",
+    "@deck.gl/core": "10.0.0",
     "@deck.gl/layers": "9.4.2",
     "@deck.gl/maplibre": "9.4.2",
     "@fontsource-variable/manrope": "5.3.2",
