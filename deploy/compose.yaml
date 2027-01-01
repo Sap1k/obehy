@@ -143,7 +143,7 @@ services:
   # above. The Docker socket amounts to root on this host: keep the image pinned. For messages about
   # updates put WATCHTOWER_NOTIFICATION_URL in .env (watchtower.nickfedor.com, Notifications).
   watchtower:
-    image: ghcr.io/nicholas-fedor/watchtower:1.25.1@sha256:9d46211c4dcdb089b8a7e5245feb4be86e5c7c8ea099c13366cbd73db46106b6
+    image: ghcr.io/nicholas-fedor/watchtower:1.27.0@sha256:76381e88c66cfd3b79ea0878b4728f47400273d07d001a0eba39d74c126fa4d0
     restart: unless-stopped
     environment:
       WATCHTOWER_LABEL_ENABLE: "true"
