@@ -60,7 +60,7 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 memory-stats = "1.2"
 # R7, the memory soak: an allocator that returns memory, chosen by the soak (`--features
 # mimalloc`; docs/RUST_PORT.md "Memory").
-mimalloc = { version = "0.1.52", default-features = false }
+mimalloc = { version = "3.7.3", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
